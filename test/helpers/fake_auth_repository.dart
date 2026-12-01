@@ -22,8 +22,11 @@ Session sesionFalsa() => Session(
 /// real (QA F6): la lectura del perfil devuelve [perfil] o lanza
 /// [errorPerfil], y cuenta lecturas y cierres de sesión.
 class FakeAuthRepository implements SupabaseAuthRepository {
-  FakeAuthRepository({Session? sesion, this.perfil = vetProfile, this.errorPerfil})
-    : sesion = sesion ?? sesionFalsa();
+  FakeAuthRepository({
+    Session? sesion,
+    this.perfil = vetProfile,
+    this.errorPerfil,
+  }) : sesion = sesion ?? sesionFalsa();
 
   Session? sesion;
   AuthProfile perfil;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +23,8 @@ import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.
 import 'package:vetapp/features/auth/domain/auth_failure.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/plan/domain/mi_plan.dart';
+import 'package:vetapp/features/home/data/supabase_inicio_repository.dart'
+    show kMensajeSinConexionLectura;
 import 'package:vetapp/features/home/domain/inicio_failure.dart';
 import 'package:vetapp/features/home/domain/resumen_inicio.dart';
 import 'package:vetapp/features/home/presentation/screens/inicio_screen.dart';
@@ -37,6 +40,7 @@ import 'package:vetapp/features/vaccination/presentation/providers/vacuna_provid
 
 import 'helpers/fake_inventario.dart';
 import 'helpers/fake_auth.dart';
+import 'helpers/fake_auth_repository.dart';
 import 'helpers/fake_citas.dart';
 import 'helpers/fake_fotos.dart';
 import 'helpers/fake_inicio.dart';
@@ -54,6 +58,7 @@ Widget _appUnderTest({
   FakeCitaRepository? citas,
   MiPlan? plan,
   ThemeData? tema,
+  FakeAuthRepository? authRepo,
 }) {
   final routes = <RouteBase>[
     GoRoute(path: '/', builder: (_, _) => const InicioScreen()),
@@ -79,9 +84,13 @@ Widget _appUnderTest({
   ];
   final overrides = [
     ...planOverrides(plan: plan),
-    authProfileProvider.overrideWith(
-      () => FakeAuthProfileNotifier(profile: profile, error: error),
-    ),
+    // Con [authRepo] corre el AuthProfileNotifier real (QA F6).
+    if (authRepo != null)
+      authRepositoryProvider.overrideWithValue(authRepo)
+    else
+      authProfileProvider.overrideWith(
+        () => FakeAuthProfileNotifier(profile: profile, error: error),
+      ),
     vacunaRepositoryProvider.overrideWithValue(
       vacunas ?? FakeVacunaRepository(),
     ),
@@ -165,6 +174,8 @@ int _resumenes(List<({String metodo, Map<String, Object?> args})> l) =>
 double _top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 
 void main() {
+  _sinConexionTests();
+
   testWidgets('muestra nombre y clínica cuando hay perfil', (
     WidgetTester tester,
   ) async {
@@ -690,6 +701,149 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('stock bajo'), findsNothing);
+  });
+}
+
+/// Citas cuyas lecturas fallan por red solo cuando [sinRed] está activo.
+class _CitasCortables extends FakeCitaRepository {
+  _CitasCortables({super.citas});
+
+  bool sinRed = false;
+
+  @override
+  Future<List<Cita>> proximas({
+    required DateTime desdeUtc,
+    int limite = 5,
+  }) async {
+    if (sinRed) throw const SocketException('sin red');
+    return super.proximas(desdeUtc: desdeUtc, limite: limite);
+  }
+}
+
+void _sinConexionTests() {
+  group('sin conexión (F6)', () {
+    /// Monta Inicio con el AuthProfileNotifier real. Con [conDatos] los
+    /// bloques cargan cifras y citas antes de perder la red; sin él, los
+    /// bloques ya arrancan sin conexión (sin valor previo). Después, el
+    /// perfil también falla por red.
+    Future<({FakeAuthRepository auth, FakeInicioRepository inicio})> montar(
+      WidgetTester tester, {
+      required bool conDatos,
+    }) async {
+      _alto(tester);
+      final auth = FakeAuthRepository();
+      final inicio = _inicio42();
+      final citas = _CitasCortables(citas: _unaProxima().citas);
+      const sinRed = InicioFailure(
+        kMensajeSinConexionLectura,
+        sinConexion: true,
+      );
+      if (!conDatos) {
+        inicio.error = sinRed;
+        citas.sinRed = true;
+      }
+      await tester.pumpWidget(
+        _appUnderTest(authRepo: auth, inicio: inicio, citas: citas),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ana Ramírez'), findsOneWidget);
+
+      auth.errorPerfil = const SocketException('sin red');
+      inicio.error = sinRed;
+      citas.sinRed = true;
+      return (auth: auth, inicio: inicio);
+    }
+
+    void esperarSesionViva(
+      WidgetTester tester,
+      FakeAuthRepository auth, {
+      required int lecturasAntes,
+      required bool conDatos,
+    }) {
+      expect(auth.lecturasPerfil, greaterThan(lecturasAntes));
+      expect(auth.signOutLlamadas, 0);
+      expect(find.text('Ana Ramírez'), findsOneWidget);
+      expect(find.byType(AccesosRapidos), findsOneWidget);
+      if (conDatos) {
+        // Con datos previos los bloques conservan lo último que se vio.
+        expect(find.text('42'), findsOneWidget);
+        expect(find.byType(ProximaCitaFila), findsOneWidget);
+      } else {
+        // Métricas y próximas citas: cada bloque con su error sin conexión.
+        expect(find.text(kMensajeSinConexionLectura), findsNWidgets(2));
+        expect(find.text('Reintentar'), findsNWidgets(2));
+      }
+    }
+
+    Future<void> reanudar(WidgetTester tester) async {
+      for (final estado in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    for (final conDatos in [false, true]) {
+      final caso = conDatos ? 'con datos previos' : 'bloques sin datos';
+
+      testWidgets('deslizar sin red no cierra sesión ($caso)', (tester) async {
+        final m = await montar(tester, conDatos: conDatos);
+        final lecturas = m.auth.lecturasPerfil;
+        final resumenes = m.inicio.llamadas.length;
+
+        // Vista alta (2400): el indicador pide ~25 % del alto para disparar.
+        await tester.fling(find.byType(ListView), const Offset(0, 1000), 1000);
+        await tester.pumpAndSettle();
+
+        expect(m.inicio.llamadas.length, greaterThan(resumenes));
+        esperarSesionViva(
+          tester,
+          m.auth,
+          lecturasAntes: lecturas,
+          conDatos: conDatos,
+        );
+      });
+
+      testWidgets('reanudar sin red no cierra sesión ($caso)', (tester) async {
+        final m = await montar(tester, conDatos: conDatos);
+        final lecturas = m.auth.lecturasPerfil;
+
+        await reanudar(tester);
+
+        esperarSesionViva(
+          tester,
+          m.auth,
+          lecturasAntes: lecturas,
+          conDatos: conDatos,
+        );
+      });
+    }
+
+    testWidgets('deslizar y luego reanudar sin red no cierra sesión', (
+      tester,
+    ) async {
+      // Tras el pull el notifier se reconstruye y su escucha del ciclo de
+      // vida queda detrás de la de Inicio: reanudar no debe tropezar.
+      final m = await montar(tester, conDatos: true);
+      final lecturas = m.auth.lecturasPerfil;
+      await tester.fling(find.byType(ListView), const Offset(0, 1000), 1000);
+      await tester.pumpAndSettle();
+      await reanudar(tester);
+
+      esperarSesionViva(
+        tester,
+        m.auth,
+        lecturasAntes: lecturas + 1,
+        conDatos: true,
+      );
+    });
   });
 }
 

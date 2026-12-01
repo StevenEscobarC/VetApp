@@ -86,9 +86,11 @@ const clienteProfile = AuthProfile(
 
 /// Boots [VetApp] with [authProfileProvider] overridden by a
 /// [FakeAuthProfileNotifier] seeded with [profile] — no live Supabase
-/// dependency anywhere in the widget tree.
+/// dependency anywhere in the widget tree. With [error] the fake notifier's
+/// `build()` throws it (e.g. a network error on cold start, QA F6).
 Widget appUnderTest({
   AuthProfile? profile,
+  Object? error,
   List<Override> overrides = const [],
 }) {
   SharedPreferences.setMockInitialValues({});
@@ -96,7 +98,7 @@ Widget appUnderTest({
     retry: (retryCount, error) => null,
     overrides: [
       authProfileProvider.overrideWith(
-        () => FakeAuthProfileNotifier(profile: profile),
+        () => FakeAuthProfileNotifier(profile: profile, error: error),
       ),
       citaRepositoryProvider.overrideWithValue(FakeCitaRepository()),
       recordatoriosServiceProvider.overrideWithValue(
