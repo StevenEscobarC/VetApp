@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/colores_tema.dart';
 
 enum AppStatus { confirmed, pending, cancelled, completed, noShow }
 
@@ -17,36 +18,68 @@ class AppStatusChip extends StatelessWidget {
   final AppStatus status;
 
   ({Color color, IconData icon, String label}) get _spec => switch (status) {
-        AppStatus.confirmed => (
-            color: AppColors.success,
-            icon: Icons.check_circle_outline,
-            label: 'Confirmada',
-          ),
-        AppStatus.pending => (
-            color: AppColors.warning,
-            icon: Icons.schedule_outlined,
-            label: 'Pendiente',
-          ),
-        AppStatus.cancelled => (
-            color: AppColors.destructive,
-            icon: Icons.cancel_outlined,
-            label: 'Cancelada',
-          ),
-        AppStatus.completed => (
-            color: AppColors.primary,
-            icon: Icons.task_alt_outlined,
-            label: 'Completada',
-          ),
-        AppStatus.noShow => (
-            color: AppColors.textMuted,
-            icon: Icons.person_off_outlined,
-            label: 'No asistió',
-          ),
-      };
+    AppStatus.confirmed => (
+      color: AppColors.success,
+      icon: Icons.check_circle_outline,
+      label: 'Confirmada',
+    ),
+    AppStatus.pending => (
+      color: AppColors.warning,
+      icon: Icons.schedule_outlined,
+      label: 'Pendiente',
+    ),
+    AppStatus.cancelled => (
+      color: AppColors.destructive,
+      icon: Icons.cancel_outlined,
+      label: 'Cancelada',
+    ),
+    AppStatus.completed => (
+      color: AppColors.primary,
+      icon: Icons.task_alt_outlined,
+      label: 'Completada',
+    ),
+    AppStatus.noShow => (
+      color: AppColors.textMuted,
+      icon: Icons.person_off_outlined,
+      label: 'No asistió',
+    ),
+  };
+
+  /// Label and icon tones per status. Light keeps [_spec]'s color for both
+  /// (unchanged). Dark swaps the light-only text constants for existing dark
+  /// twins so the label reaches 4.5:1 and the icon 3:1 on the tinted chip
+  /// over `surfaceDark`/`backgroundDark` (QA F9, UI-SPEC SW-07, D-18). The
+  /// tint and border always keep the status color, and status is still icon
+  /// + label, never color alone.
+  ({Color icono, Color texto}) _tonos(BuildContext context, Color color) {
+    if (Theme.of(context).brightness != Brightness.dark) {
+      return (icono: color, texto: color);
+    }
+    final colorScheme = Theme.of(context).colorScheme;
+    return switch (status) {
+      AppStatus.confirmed => (
+        icono: ColoresTema.textoExito(context),
+        texto: ColoresTema.textoExito(context),
+      ),
+      // warning measures >= 4.5:1 on its tint over both dark backgrounds.
+      AppStatus.pending => (icono: color, texto: color),
+      // destructive stays on the icon (>= 3:1); the label uses onSurface.
+      AppStatus.cancelled => (icono: color, texto: colorScheme.onSurface),
+      AppStatus.completed => (
+        icono: color,
+        texto: ColoresTema.textoDinero(context),
+      ),
+      AppStatus.noShow => (
+        icono: ColoresTema.textoTenue(context),
+        texto: ColoresTema.textoTenue(context),
+      ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final spec = _spec;
+    final tonos = _tonos(context, spec.color);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
@@ -60,14 +93,14 @@ class AppStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(spec.icon, size: 16, color: spec.color),
+          Icon(spec.icon, size: 16, color: tonos.icono),
           const SizedBox(width: AppSpacing.xs),
           Text(
             spec.label,
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
-                ?.copyWith(color: spec.color, fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: tonos.texto,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

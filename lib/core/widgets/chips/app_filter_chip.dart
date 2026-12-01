@@ -27,6 +27,10 @@ class AppFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Unselected tones come from the colorScheme: in light it maps to the
+    // same AppColors constants (surface/border/foreground), in dark to the
+    // dark twins, so the label never renders cream-on-cream (QA F9).
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
@@ -38,16 +42,16 @@ class AppFilterChip extends StatelessWidget {
           vertical: AppSpacing.sm,
         ),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surface,
+          color: selected ? AppColors.primary : colorScheme.surface,
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           border: Border.all(
-            color: selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primary : colorScheme.outline,
           ),
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: selected ? AppColors.onPrimary : null,
+            color: selected ? AppColors.onPrimary : colorScheme.onSurface,
           ),
         ),
       ),
