@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../inventory/data/repositories/supabase_inventario_repository.dart'
+    show esErrorDeRed;
 import '../../../team/domain/codigo_invitacion.dart';
 import '../../domain/auth_failure.dart';
 
@@ -149,14 +151,24 @@ class SupabaseAuthRepository {
         activo: data['activo'] as bool? ?? true,
         matricula: data['matricula'] as String?,
       );
-    } catch (_) {
-      throw const AuthFailure('No encontramos tu perfil. Intenta de nuevo.');
+    } catch (error, stack) {
+      Error.throwWithStackTrace(errorAlLeerPerfil(error), stack);
     }
   }
 
   Future<void> signOut() => _client.auth.signOut();
 
   String _messageFor(AuthException error) => mensajeErrorAuth(error);
+}
+
+/// Traduce un fallo al leer `perfiles`. Un error de red (sin señal, timeout)
+/// pasa intacto: no dice nada del perfil, y convertirlo en [AuthFailure]
+/// hacía que [AuthProfileNotifier] cerrara la sesión al deslizar o reanudar
+/// sin conexión (QA F6). Cualquier otra cosa (sin fila, error de PostgREST,
+/// forma inesperada) sí es un problema real del perfil.
+Object errorAlLeerPerfil(Object error) {
+  if (esErrorDeRed(error)) return error;
+  return const AuthFailure('No encontramos tu perfil. Intenta de nuevo.');
 }
 
 /// Arma la metadata de `auth.signUp`. Con código de invitación (solo
