@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: completed
-stopped_at: "Phase 7 complete (17/17, verified 4/4, signed off) — next: Phase 8 Dashboard y Diseño Visual"
+stopped_at: "Phase 8 complete (21/21 plans, smoke 301 PASS, QA re-test PASS, signed off 2026-11-30) — next: Phase 9"
 last_updated: "2026-11-16T00:00:00.000Z"
 last_activity: "2026-11-16 -- Phase 7 closed (smoke 293 PASS, +1468 tests, VERIFICATION 4/4, usuario: Aprobado)"
 progress:
@@ -21,7 +21,7 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-24)
 
 **Core value:** El veterinario puede llevar toda su consulta — pacientes, historia clínica, agenda — desde el celular, sin depender de un computador ni de una recepcionista.
-**Current focus:** Phase 8 — Dashboard y Diseño Visual (sin empezar)
+**Current focus:** Phase 8 complete — next phase per ROADMAP
 
 ## Current Position
 

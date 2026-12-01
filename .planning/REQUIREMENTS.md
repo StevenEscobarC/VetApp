@@ -88,10 +88,10 @@ Requisitos para el primer release real (reemplazo del UI mockeado por datos real
 
 ### Dashboard y diseño (DASH)
 
-- [ ] **DASH-01**: El veterinario ve un resumen al iniciar sesión (consultas del mes, ingresos del mes, pacientes nuevos)
-- [ ] **DASH-02**: El veterinario ve sus próximas citas desde el dashboard
-- [ ] **DASH-03**: El veterinario tiene accesos rápidos para crear paciente, cita o factura desde el dashboard
-- [ ] **DASH-04**: Todas las pantallas de la app usan el diseño visual definitivo (paleta terracota/crema, tipografía Caprasimo + Figtree) del mockup aprobado
+- [x] **DASH-01**: El veterinario ve un resumen al iniciar sesión (consultas del mes, ingresos del mes, pacientes nuevos)
+- [x] **DASH-02**: El veterinario ve sus próximas citas desde el dashboard
+- [x] **DASH-03**: El veterinario tiene accesos rápidos para crear paciente, cita o factura desde el dashboard
+- [x] **DASH-04**: Todas las pantallas de la app usan el diseño visual definitivo (paleta terracota/crema, tipografía Caprasimo + Figtree) del mockup aprobado
 
 ### Directorio de veterinarias (DIR)
 
@@ -160,7 +160,7 @@ Exclusiones explícitas. Documentadas para prevenir scope creep.
 | PLAN-01..06 | Phase 5.1 — Planes y límites | Pending |
 | INV-01..03 | Phase 6 — Inventario | Complete |
 | BILL-01..04 | Phase 7 — Facturación | Complete |
-| DASH-01..04 | Phase 8 — Dashboard y Diseño Visual | Pending |
+| DASH-01..04 | Phase 8 — Dashboard y Diseño Visual | Complete |
 | DIR-01..06 | Phase 9 — Directorio de Veterinarias | Pending |
 | REV-01..05 | Phase 9 — Directorio de Veterinarias | Pending |
 

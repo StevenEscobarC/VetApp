@@ -1,7 +1,7 @@
 ---
 phase: 8
 slug: dashboard-y-dise-o-visual
-status: automated-complete
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-11-17
@@ -242,4 +242,4 @@ INFO (D-16: Linear unless trivial):
 - [x] Feedback latency < 60s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending (08-16)
+**Approval:** approved (2026-11-30, "Aprobado"). F8 en dispositivo BLOCKED (sin sesión de colega); cubierto por smoke T40 y pruebas de widget de candado.

@@ -29,7 +29,7 @@ Decimal phases appear between their surrounding integers in numeric order.
  (completed 2026-10-31)
 - [x] **Phase 6: Inventario** - Control de stock de medicamentos/insumos con alertas de mínimo (completed 2026-11-13)
 - [x] **Phase 7: Facturación** - Cotizaciones/facturas en PDF con descuento automático de inventario (completed 2026-11-16)
-- [ ] **Phase 8: Dashboard y Diseño Visual** - Resumen operativo real y diseño terracota/crema aplicado a toda la app
+- [x] **Phase 8: Dashboard y Diseño Visual** - Resumen operativo real y diseño terracota/crema aplicado a toda la app
 - [ ] **Phase 9: Directorio de Veterinarias** - El cliente explora, busca y califica las clínicas de la plataforma, con reseñas públicas
 
 ## Phase Details
