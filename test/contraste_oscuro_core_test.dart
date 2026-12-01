@@ -56,7 +56,10 @@ void main() {
       ) async {
         await _pump(tester, _filtros(), tema: AppTheme.dark, fondo: fondo);
         esperarContrasteAA(tester, find.text('Efectivo'), base: fondo);
-        expect(_decoracionDe(tester, 'Efectivo').color, isNot(AppColors.surface));
+        expect(
+          _decoracionDe(tester, 'Efectivo').color,
+          isNot(AppColors.surface),
+        );
         // Selected keeps onPrimary on primary (the approved brand pair).
         expect(colorDeTexto(tester, find.text('Nequi')), AppColors.onPrimary);
         expect(_decoracionDe(tester, 'Nequi').color, AppColors.primary);
