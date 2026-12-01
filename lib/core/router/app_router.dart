@@ -46,6 +46,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authProfileProvider);
       final location = state.matchedLocation;
 
+      // Only network errors escape AuthProfileNotifier.build (see its doc):
+      // the session is kept and Inicio's profile error card offers
+      // 'Reintentar'. Checked before the loading branch because a retry
+      // alternates loading/error. Once the profile loads, the redirect
+      // re-routes normally (e.g. a cliente to /cliente). QA F6.
+      if (auth.hasError && !auth.hasValue) {
+        return location == '/inicio' ? null : '/inicio';
+      }
+
       if (auth.isLoading && !auth.hasValue) {
         return location == '/splash' ? null : '/splash';
       }
