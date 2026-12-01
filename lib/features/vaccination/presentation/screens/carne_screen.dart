@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/status/dosis_estado_chip.dart';
@@ -81,7 +81,9 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
-            content: Text('Registra al menos una dosis para compartir el carné'),
+            content: Text(
+              'Registra al menos una dosis para compartir el carné',
+            ),
           ),
         );
       return;
@@ -134,9 +136,8 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
                         label: 'Reintentar',
                         variant: AppButtonVariant.outline,
                         expand: false,
-                        onPressed: () => ref.invalidate(
-                          carneProvider(widget.mascotaId),
-                        ),
+                        onPressed: () =>
+                            ref.invalidate(carneProvider(widget.mascotaId)),
                       ),
                     ],
                   ),
@@ -190,7 +191,7 @@ class _Esqueleto extends StatelessWidget {
           Container(
             height: 96,
             decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
+              color: ColoresTema.superficieSuave(context),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
           ),
@@ -227,9 +228,9 @@ class _Contenido extends StatelessWidget {
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.surfaceMuted,
+                  color: ColoresTema.superficieSuave(context),
                 ),
                 child: const Icon(Icons.vaccines_outlined, size: 32),
               ),
@@ -241,7 +242,7 @@ class _Contenido extends StatelessWidget {
                 'que ya trae en su carné de papel.',
                 textAlign: TextAlign.center,
                 style: textTheme.bodyLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],
@@ -265,7 +266,7 @@ class _Contenido extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
+              color: ColoresTema.superficieSuave(context),
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             ),
             child: Row(
@@ -276,7 +277,7 @@ class _Contenido extends StatelessWidget {
                   Text(
                     '${carne.pendientes} pendientes',
                     style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: ColoresTema.textoSecundario(context),
                     ),
                   ),
                 ],
@@ -352,11 +353,7 @@ class _GrupoState extends State<_Grupo> {
           ),
           if (_abierto)
             for (final d in otras) ...[
-              DosisCard(
-                dosis: d,
-                mascotaId: carne.mascotaId,
-                hoy: carne.hoy,
-              ),
+              DosisCard(dosis: d, mascotaId: carne.mascotaId, hoy: carne.hoy),
               const SizedBox(height: AppSpacing.sm),
             ],
         ],

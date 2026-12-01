@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -170,8 +170,7 @@ class _PacientesBody extends ConsumerWidget {
         itemBuilder: (context, index) {
           final mascota = visibles[index];
           final partesSecundarias = [
-            if (mascota.raza != null && mascota.raza!.isNotEmpty)
-              mascota.raza!,
+            if (mascota.raza != null && mascota.raza!.isNotEmpty) mascota.raza!,
             if (formatearEdad(mascota.edadEnAnios).isNotEmpty)
               formatearEdad(mascota.edadEnAnios),
           ];
@@ -209,7 +208,7 @@ class _PacientesBody extends ConsumerWidget {
                       Text(
                         secundaria,
                         style: textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                       if (mascota.duenoNombre != null) ...[
@@ -217,7 +216,7 @@ class _PacientesBody extends ConsumerWidget {
                         Text(
                           mascota.duenoNombre!,
                           style: textTheme.bodyMedium?.copyWith(
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           ),
                         ),
                       ],

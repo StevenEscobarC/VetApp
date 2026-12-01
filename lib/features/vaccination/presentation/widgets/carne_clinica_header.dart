@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../clinic/presentation/widgets/clinica_logo.dart';
 import '../../domain/entities/carne.dart';
 
@@ -39,7 +39,7 @@ class CarneClinicaHeader extends StatelessWidget {
                 child: Text(
                   partes.join(' · '),
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: ColoresTema.textoSecundario(context),
                   ),
                 ),
               ),

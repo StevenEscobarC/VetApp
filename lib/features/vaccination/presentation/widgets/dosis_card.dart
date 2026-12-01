@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -42,21 +43,23 @@ class DosisCard extends StatelessWidget {
     final vencida = bio?.estado == EstadoCarne.vencida;
 
     final colorStripe = anulada
-        ? AppColors.border
+        ? ColoresTema.borde(context)
         : switch (estado) {
             DosisEstado.vencida => AppColors.destructive,
             DosisEstado.proxima => AppColors.warning,
             DosisEstado.alDia => AppColors.success,
-            _ => AppColors.border,
+            _ => ColoresTema.borde(context),
           };
-    final colorTexto = anulada ? AppColors.textMuted : null;
+    final colorTexto = anulada ? ColoresTema.textoTenue(context) : null;
     final tachado = anulada ? TextDecoration.lineThrough : null;
     final estiloCuerpo = textTheme.bodyLarge?.copyWith(
       color: colorTexto,
       decoration: tachado,
     );
     final estiloLabel = textTheme.labelMedium?.copyWith(
-      color: anulada ? AppColors.textMuted : AppColors.textSecondary,
+      color: anulada
+          ? ColoresTema.textoTenue(context)
+          : ColoresTema.textoSecundario(context),
       decoration: tachado,
     );
     final etiqueta = _etiqueta;
@@ -179,14 +182,14 @@ class DosisCard extends StatelessWidget {
                               Text(
                                 'Anulada: ${dosis.motivoAnulacion ?? ''}',
                                 style: textTheme.labelMedium?.copyWith(
-                                  color: AppColors.textMuted,
+                                  color: ColoresTema.textoTenue(context),
                                 ),
                               ),
                               if (dosis.anuladaAt != null)
                                 Text(
                                   formatearFecha(aBogota(dosis.anuladaAt!)),
                                   style: textTheme.labelMedium?.copyWith(
-                                    color: AppColors.textMuted,
+                                    color: ColoresTema.textoTenue(context),
                                   ),
                                 ),
                             ],
@@ -248,14 +251,14 @@ class _Tag extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
       ),
       child: Text(
         texto,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
           fontWeight: FontWeight.w600,
-          color: anulada ? AppColors.textMuted : null,
+          color: anulada ? ColoresTema.textoTenue(context) : null,
         ),
       ),
     );
