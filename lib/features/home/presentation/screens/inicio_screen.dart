@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -19,7 +20,8 @@ import '../../../plan/presentation/widgets/plan_banner.dart';
 import '../../../vaccination/presentation/providers/alertas_providers.dart';
 import '../../../vaccination/presentation/widgets/vacunas_pendientes_card.dart';
 import '../../data/supabase_inicio_repository.dart'
-    show kMensajeSinConexionLectura;
+    show kErrorResumenInicio, kMensajeSinConexionLectura;
+import '../../domain/inicio_failure.dart';
 import '../providers/inicio_providers.dart';
 import '../widgets/accesos_rapidos.dart';
 import '../widgets/inicio_colores.dart';
@@ -38,19 +40,19 @@ class InicioScreen extends ConsumerStatefulWidget {
 }
 
 class _InicioScreenState extends ConsumerState<InicioScreen> {
-  late final AppLifecycleListener _ciclo;
+  late final AlReanudar _ciclo;
 
   @override
   void initState() {
     super.initState();
     // Resumen y próximas citas ya se releen solos al volver (sus providers
     // escuchan el ciclo de vida); aquí van el perfil, el plan y las alertas.
-    _ciclo = AppLifecycleListener(onResume: _invalidarAlertas);
+    _ciclo = AlReanudar(_invalidarAlertas);
   }
 
   @override
   void dispose() {
-    _ciclo.dispose();
+    _ciclo.quitar();
     super.dispose();
   }
 
@@ -67,12 +69,47 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
     ref.read(inicioRevisionProvider.notifier).incrementar();
     _invalidarAlertas();
     // Los errores salen en su bloque: el indicador siempre se detiene.
+    final fallos = await Future.wait([
+      _falloDe(ref.read(inicioResumenProvider.future)),
+      _falloDe(ref.read(proximasCitasProvider.future)),
+    ]);
+    if (!mounted) return;
+    _avisarRefrescoFallido(errorResumen: fallos[0], errorCitas: fallos[1]);
+  }
+
+  static Future<Object?> _falloDe(Future<Object?> lectura) async {
     try {
-      await Future.wait([
-        ref.read(inicioResumenProvider.future),
-        ref.read(proximasCitasProvider.future),
-      ]);
-    } catch (_) {}
+      await lectura;
+      return null;
+    } catch (e) {
+      return e;
+    }
+  }
+
+  /// Un bloque con cifras previas las conserva al fallar (sin parpadeo), así
+  /// que sin este aviso el refresco fallido pasaría en silencio (D-14). Los
+  /// bloques sin datos ya muestran su [BloqueError]. Solo textos fijos: nunca
+  /// el de la excepción.
+  void _avisarRefrescoFallido({Object? errorResumen, Object? errorCitas}) {
+    final textos = <String>[
+      if (errorResumen != null && ref.read(inicioResumenProvider).hasValue)
+        _textoAviso(errorResumen, kErrorResumenInicio),
+      if (errorCitas != null && ref.read(proximasCitasProvider).hasValue)
+        _textoAviso(errorCitas, kErrorProximasCitas),
+    ];
+    if (textos.isEmpty) return;
+    final texto = textos.contains(kMensajeSinConexionLectura)
+        ? kMensajeSinConexionLectura
+        : textos.first;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  static String _textoAviso(Object error, String generico) {
+    final sinRed =
+        (error is InicioFailure && error.sinConexion) || esErrorDeRed(error);
+    return sinRed ? kMensajeSinConexionLectura : generico;
   }
 
   @override

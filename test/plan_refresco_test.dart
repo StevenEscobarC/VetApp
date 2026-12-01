@@ -342,5 +342,65 @@ void main() {
       expect(repo.llamadas, greaterThan(1));
       expect(find.text('Plan Pro'), findsOneWidget);
     });
+
+    testWidgets('reconstruido tras montar, sobrevive a un regreso que lo '
+        'invalida en el mismo reparto (08-21)', (tester) async {
+      _vista(tester);
+      final repo = FakePlanRepository(plan: planGratis);
+      await tester.pumpWidget(
+        routerHarness(
+          initialLocation: '/inicio',
+          routes: [
+            GoRoute(path: '/inicio', builder: (_, _) => const _InicioStub()),
+          ],
+          overrides: _overrides(repo),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(_InicioStub)),
+      );
+
+      // Como Inicio: invalida el plan en su propio onResume.
+      final inicio = _InvalidaAlReanudar(
+        () => container.invalidate(miPlanProvider),
+      );
+      tester.binding.addObserver(inicio);
+      addTearDown(() => tester.binding.removeObserver(inicio));
+
+      // Un pull/cambio de perfil lo reconstruye: su escucha queda detrás.
+      container.invalidate(miPlanProvider);
+      await tester.pumpAndSettle();
+      final antes = repo.llamadas;
+
+      repo.plan = planProPagadoFundador;
+      for (final estado in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(repo.llamadas, greaterThan(antes));
+      expect(find.text('Plan Pro'), findsOneWidget);
+    });
   });
+}
+
+class _InvalidaAlReanudar with WidgetsBindingObserver {
+  _InvalidaAlReanudar(this._accion);
+
+  final VoidCallback _accion;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _accion();
+  }
 }

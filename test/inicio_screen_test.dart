@@ -23,10 +23,11 @@ import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.
 import 'package:vetapp/features/auth/domain/auth_failure.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/plan/domain/mi_plan.dart';
-import 'package:vetapp/features/plan/presentation/providers/plan_providers.dart';
 import 'package:vetapp/features/home/data/supabase_inicio_repository.dart'
-    show kMensajeSinConexionLectura;
+    show kErrorResumenInicio, kMensajeSinConexionLectura;
 import 'package:vetapp/features/home/domain/inicio_failure.dart';
+import 'package:vetapp/features/home/presentation/providers/inicio_providers.dart'
+    show kErrorProximasCitas;
 import 'package:vetapp/features/home/domain/resumen_inicio.dart';
 import 'package:vetapp/features/home/presentation/screens/inicio_screen.dart';
 import 'package:vetapp/features/home/presentation/widgets/bloque_error.dart';
@@ -88,10 +89,6 @@ Widget _appUnderTest({
     // Con [authRepo] corre el AuthProfileNotifier real (QA F6).
     if (authRepo != null) ...[
       authRepositoryProvider.overrideWithValue(authRepo),
-      // El plan no se prueba aquí. Su AppLifecycleListener propio falla si
-      // Inicio lo invalida en medio del reparto de onResume (ver
-      // deferred-items.md de la fase 8, 08-17).
-      miPlanProvider.overrideWith((ref) async => null),
     ] else
       authProfileProvider.overrideWith(
         () => FakeAuthProfileNotifier(profile: profile, error: error),
@@ -180,6 +177,7 @@ double _top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 
 void main() {
   _sinConexionTests();
+  _avisoRefrescoTests();
 
   testWidgets('muestra nombre y clínica cuando hay perfil', (
     WidgetTester tester,
@@ -709,11 +707,13 @@ void main() {
   });
 }
 
-/// Citas cuyas lecturas fallan por red solo cuando [sinRed] está activo.
+/// Citas cuyas lecturas fallan por red solo cuando [sinRed] está activo, o
+/// con [fallo] (cualquier otro error) cuando está asignado.
 class _CitasCortables extends FakeCitaRepository {
   _CitasCortables({super.citas});
 
   bool sinRed = false;
+  Object? fallo;
 
   @override
   Future<List<Cita>> proximas({
@@ -721,6 +721,8 @@ class _CitasCortables extends FakeCitaRepository {
     int limite = 5,
   }) async {
     if (sinRed) throw const SocketException('sin red');
+    final f = fallo;
+    if (f != null) throw f;
     return super.proximas(desdeUtc: desdeUtc, limite: limite);
   }
 }
@@ -880,4 +882,125 @@ Widget _appInicioConInventario(FakeInventarioRepository inventario) {
       indicesColorVetProvider.overrideWithValue(const <String, int>{}),
     ],
   );
+}
+
+/// Aviso al deslizar (08-21, D-14): si el refresco falla y los bloques aún
+/// muestran sus cifras, un único SnackBar lo dice; las cifras se quedan.
+void _avisoRefrescoTests() {
+  group('aviso de refresco fallido con datos a la vista (08-21)', () {
+    Future<({FakeInicioRepository inicio, _CitasCortables citas})> montar(
+      WidgetTester tester, {
+      bool conDatos = true,
+    }) async {
+      _alto(tester);
+      final inicio = _inicio42();
+      final citas = _CitasCortables(citas: _unaProxima().citas);
+      if (!conDatos) {
+        inicio.error = const InicioFailure(
+          kMensajeSinConexionLectura,
+          sinConexion: true,
+        );
+        citas.sinRed = true;
+      }
+      await tester.pumpWidget(
+        _appUnderTest(profile: vetProfile, inicio: inicio, citas: citas),
+      );
+      await tester.pumpAndSettle();
+      return (inicio: inicio, citas: citas);
+    }
+
+    Future<void> deslizar(WidgetTester tester) async {
+      await tester.fling(find.byType(ListView), const Offset(0, 1000), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    void cifrasIntactas() {
+      expect(find.text('42'), findsOneWidget);
+      expect(find.byType(ProximaCitaFila), findsOneWidget);
+      expect(find.byType(BloqueError), findsNothing);
+    }
+
+    Finder enSnackBar(String texto) =>
+        find.descendant(of: find.byType(SnackBar), matching: find.text(texto));
+
+    testWidgets('sin red: un solo SnackBar con el texto D-14 y las cifras '
+        'se quedan', (tester) async {
+      final m = await montar(tester);
+      m.inicio.error = const InicioFailure(
+        kMensajeSinConexionLectura,
+        sinConexion: true,
+      );
+      m.citas.sinRed = true;
+
+      await deslizar(tester);
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(enSnackBar(kMensajeSinConexionLectura), findsOneWidget);
+      cifrasIntactas();
+    });
+
+    testWidgets('error de red crudo en el resumen también da el texto D-14', (
+      tester,
+    ) async {
+      final m = await montar(tester);
+      m.inicio.error = const SocketException('host secreto');
+
+      await deslizar(tester);
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(enSnackBar(kMensajeSinConexionLectura), findsOneWidget);
+      expect(find.textContaining('secreto'), findsNothing);
+      cifrasIntactas();
+    });
+
+    testWidgets('fallo que no es de red en el resumen: texto genérico del '
+        'bloque, nunca el de la excepción', (tester) async {
+      final m = await montar(tester);
+      m.inicio.error = StateError('detalle interno');
+
+      await deslizar(tester);
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(enSnackBar(kErrorResumenInicio), findsOneWidget);
+      expect(find.textContaining('detalle interno'), findsNothing);
+      cifrasIntactas();
+    });
+
+    testWidgets('fallo que no es de red en próximas citas: su texto genérico', (
+      tester,
+    ) async {
+      final m = await montar(tester);
+      m.citas.fallo = StateError('detalle interno');
+
+      await deslizar(tester);
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(enSnackBar(kErrorProximasCitas), findsOneWidget);
+      expect(find.textContaining('detalle interno'), findsNothing);
+      cifrasIntactas();
+    });
+
+    testWidgets('deslizar con éxito no muestra SnackBar', (tester) async {
+      final m = await montar(tester);
+      final antes = m.inicio.llamadas.length;
+
+      await deslizar(tester);
+
+      expect(m.inicio.llamadas.length, greaterThan(antes));
+      expect(find.byType(SnackBar), findsNothing);
+      cifrasIntactas();
+    });
+
+    testWidgets('bloques sin datos previos siguen con BloqueError y sin '
+        'SnackBar', (tester) async {
+      await montar(tester, conDatos: false);
+      expect(find.byType(BloqueError), findsNWidgets(2));
+
+      await deslizar(tester);
+
+      expect(find.byType(BloqueError), findsNWidgets(2));
+      expect(find.text(kMensajeSinConexionLectura), findsNWidgets(2));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+  });
 }

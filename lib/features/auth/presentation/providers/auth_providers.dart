@@ -1,7 +1,7 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/supabase_client_provider.dart';
 import '../../data/repositories/supabase_auth_repository.dart';
 import '../../domain/auth_failure.dart';
@@ -47,9 +47,9 @@ class AuthProfileNotifier extends AsyncNotifier<AuthProfile?> {
 
     // Un veterinario retirado conserva su JWT: al volver a la app se relee el
     // perfil para que el router lo mande a /acceso-revocado (T6).
-    final alReanudar = _AlReanudar(ref.invalidateSelf);
-    WidgetsBinding.instance.addObserver(alReanudar);
-    ref.onDispose(alReanudar.quitar);
+    // [AlReanudar] y no AppLifecycleListener: Inicio invalida este provider
+    // en su propio regreso a primer plano (08-17).
+    AlReanudar.enRef(ref, ref.invalidateSelf);
 
     if (repo.currentSession == null) return null;
     try {
@@ -73,25 +73,3 @@ final authProfileProvider =
     AsyncNotifierProvider<AuthProfileNotifier, AuthProfile?>(
       AuthProfileNotifier.new,
     );
-
-/// Relee el perfil al volver a la app. No es un [AppLifecycleListener]: Inicio
-/// invalida este provider en su propio `onResume`, lo que desecha la escucha
-/// en medio del reparto del evento; el binding igual la llama (itera una
-/// copia) y un [AppLifecycleListener] desechado falla (assert en debug, `Ref`
-/// muerto en release). Esta escucha, ya quitada, simplemente se ignora.
-class _AlReanudar with WidgetsBindingObserver {
-  _AlReanudar(this._alReanudar);
-
-  final VoidCallback _alReanudar;
-  bool _activa = true;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_activa && state == AppLifecycleState.resumed) _alReanudar();
-  }
-
-  void quitar() {
-    _activa = false;
-    WidgetsBinding.instance.removeObserver(this);
-  }
-}

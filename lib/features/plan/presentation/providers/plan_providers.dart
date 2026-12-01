@@ -1,7 +1,7 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/soporte_config.dart';
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/supabase_client_provider.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -22,8 +22,7 @@ final planRepositoryProvider = Provider<SupabasePlanRepository>((ref) {
 /// Inicio/Más (`AppShell`), al abrir Mi plan (`MiPlanScreen`) y tras
 /// LP00x/altas/Equipo. Sin polling ni timers (05.1-UI-SPEC).
 final miPlanProvider = FutureProvider.autoDispose<MiPlan?>((ref) async {
-  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(lifecycle.dispose);
+  AlReanudar.enRef(ref, ref.invalidateSelf);
   final perfil = await ref.watch(authProfileProvider.future);
   if (perfil == null ||
       !perfil.esVeterinario ||
