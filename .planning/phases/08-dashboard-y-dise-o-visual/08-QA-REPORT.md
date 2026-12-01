@@ -22,7 +22,7 @@
 | F5 Cancelar cita y reanudar (D-13) | 08-16-PLAN Task 1 | PASS (la relectura al reanudar no es distinguible a simple vista) |
 | F6 Sin conexión (D-14) | 08-16-PLAN Task 1 | PASS tras re-QA (08-20 R6a-R6d; el FAIL original queda cerrado por 08-17/08-21; observaciones abiertas en el re-QA) |
 | F7 Modo oscuro de Inicio (D-18, DASH-04) | 08-16-PLAN Task 1 | PASS con avisos de contraste (tarjeta de error no verificable por F6) |
-| F8 Colega de solo lectura (D-06, D-11) | 08-16-PLAN Task 2 | pendiente (Task 2) |
+| F8 Colega de solo lectura (D-06, D-11) | 08-16-PLAN Task 2 | BLOCKED (código de invitación 8BB4-R5XU rechazado: "no es válido o ya venció"; ver sección F8) |
 | F9 Barrido DASH-04 claro y oscuro | 08-16-PLAN Task 1 | PASS tras re-QA (08-20 R9; el FAIL original queda cerrado por 08-18/08-19) |
 | F10 Vocabulario sin "Factura" ni "Próximamente" | 08-16-PLAN Task 1 | PASS |
 
@@ -200,3 +200,29 @@ Evidencia: `qa/08-R3-detalle-desde-inicio-oscuro.png`, `qa/08-R3-atras-desde-ini
 F6 y F9 pasan. Quedan F8 (08-16 Task 2) y la aprobación (Task 3). Observaciones sin gap bloqueante: refresco sin red de ~2 min sin timeout corto, bloque `Vacunas pendientes` con texto genérico en vez del de sin conexión, y texto tenue I-12.
 
 QA: F8 pendiente (08-16 Task 2); F1-F7, F9, F10 PASS tras re-QA
+
+## F8 - intento 2026-11-30 (BLOCKED)
+
+- Pasos: cerré sesión del admin QA en el emulador; en Crear cuenta -> Veterinario -> "Tengo un código" rellené nombre "QA Colega Ochenta B", email `qa.vet80.colega2@example.com` (contraseña solo en el scratchpad), teléfono de prueba y el código `8BB4-R5XU` (visible en `qa/08-R9-equipo-invitacion-claro.png`, vencía 03/12/2026 10:24 p. m.).
+- Observado: al pulsar Crear cuenta, el campo del código queda en rojo con "Ese código no es válido o ya venció. Pídele al administrador uno nuevo." La cuenta no se creó (la pantalla sigue en el formulario).
+- Causa probable: el código es de un solo uso y ya lo consumió el colega original (QA Colega Ocho, que ya figura como miembro en la captura R9); no venció por fecha. Según el alcance autorizado no se generó otro código, no se resetearon contraseñas ni se tocó otra clínica.
+- Evidencia: `qa/08-F8-codigo-invalido-claro.png`.
+- Los pasos 2 (Inicio, candados, claro/oscuro) no se ejecutaron: no hay sesión de colega.
+- Para desbloquear: el admin genera un código nuevo en Más > Equipo (puede hacerlo aunque la clínica esté en solo lectura, a confirmar) o se da la contraseña del colega original.
+- Dispositivo: modo oscuro sin cambios (`ui_night_mode` = 0 = auto). Sin pm clear. La app quedó en la pantalla de Crear cuenta, sin sesión (el admin QA cerrado).
+
+QA: BLOCKED - F8 sin sesión de colega, código de invitación 8BB4-R5XU ya usado
+
+## F8 - estado del plan en vivo (orquestador, 2026-11-30)
+
+Autorización del usuario: "Autorizo".
+
+| Momento | QA Clinica 80 (`clinica_planes`) |
+|---|---|
+| Antes | plan gratis, miembros_max 1, pagado_hasta null, prueba_pro_hasta 2026-12-17, prueba_clinica_hasta 2026-12-17, prueba_clinica_usada true (2 miembros) |
+| Solo lectura | prueba_pro_hasta 2026-11-13, prueba_clinica_hasta 2026-11-14 (resto igual) |
+| Restaurado | idéntico a "Antes" (verificado con `returning`) |
+
+Clínicas que no son QA, sin cambios (plan beta, miembros_max 1, sin pruebas): Clinica De Colega Dos, Papon Vet, Sarah Vet, SteVet.
+
+F8 queda BLOCKED en el dispositivo: no hay contraseña de prueba de ninguna cuenta QA de la clínica 80 y el código de invitación ya estaba usado. La regla de solo lectura de Inicio está cubierta por el smoke T40 (colega en solo lectura lee `inicio_resumen`, PASS 301) y las pruebas de widget de candado en accesos rápidos (08-12) y métricas (08-06).
