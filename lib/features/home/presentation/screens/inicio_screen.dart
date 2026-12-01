@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -38,19 +39,19 @@ class InicioScreen extends ConsumerStatefulWidget {
 }
 
 class _InicioScreenState extends ConsumerState<InicioScreen> {
-  late final AppLifecycleListener _ciclo;
+  late final AlReanudar _ciclo;
 
   @override
   void initState() {
     super.initState();
     // Resumen y próximas citas ya se releen solos al volver (sus providers
     // escuchan el ciclo de vida); aquí van el perfil, el plan y las alertas.
-    _ciclo = AppLifecycleListener(onResume: _invalidarAlertas);
+    _ciclo = AlReanudar(_invalidarAlertas);
   }
 
   @override
   void dispose() {
-    _ciclo.dispose();
+    _ciclo.quitar();
     super.dispose();
   }
 

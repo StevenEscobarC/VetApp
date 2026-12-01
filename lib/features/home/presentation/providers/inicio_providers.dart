@@ -1,6 +1,6 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/clock_provider.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/data/supabase_client_provider.dart';
@@ -22,8 +22,7 @@ final inicioRepositoryProvider = Provider<SupabaseInicioRepository>((ref) {
 /// plano y cada vez que otra feature incrementa [inicioRevisionProvider]
 /// (D-13). Sin polling ni timers.
 final inicioResumenProvider = FutureProvider.autoDispose<ResumenInicio>((ref) {
-  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(lifecycle.dispose);
+  AlReanudar.enRef(ref, ref.invalidateSelf);
   ref.watch(inicioRevisionProvider);
   return ref.watch(inicioRepositoryProvider).resumen();
 });
@@ -36,8 +35,7 @@ final inicioResumenProvider = FutureProvider.autoDispose<ResumenInicio>((ref) {
 final proximasCitasProvider = FutureProvider.autoDispose<List<Cita>>((
   ref,
 ) async {
-  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(lifecycle.dispose);
+  AlReanudar.enRef(ref, ref.invalidateSelf);
   ref.watch(inicioRevisionProvider);
   ref.watch(citasRevisionProvider);
   final ahora = ref.watch(clockProvider)();

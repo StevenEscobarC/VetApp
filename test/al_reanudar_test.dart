@@ -69,9 +69,7 @@ void main() {
     });
 
     final container = ProviderContainer();
-    addTearDown(container.dispose);
     final sub = container.listen(provider, (_, _) {});
-    addTearDown(sub.close);
 
     final invalidador = _Invalidador(() => container.invalidate(provider));
     tester.binding.addObserver(invalidador);
@@ -87,6 +85,11 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(llamadas, lessThanOrEqualTo(1));
     expect(container.read(provider), greaterThan(2));
+
+    // Cierra dentro del test: Riverpod agenda su limpieza con un timer.
+    sub.close();
+    container.dispose();
+    await tester.pump();
   });
 
   testWidgets('enRef se quita al desechar el provider', (tester) async {

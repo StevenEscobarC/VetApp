@@ -23,7 +23,6 @@ import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.
 import 'package:vetapp/features/auth/domain/auth_failure.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/plan/domain/mi_plan.dart';
-import 'package:vetapp/features/plan/presentation/providers/plan_providers.dart';
 import 'package:vetapp/features/home/data/supabase_inicio_repository.dart'
     show kMensajeSinConexionLectura;
 import 'package:vetapp/features/home/domain/inicio_failure.dart';
@@ -88,10 +87,6 @@ Widget _appUnderTest({
     // Con [authRepo] corre el AuthProfileNotifier real (QA F6).
     if (authRepo != null) ...[
       authRepositoryProvider.overrideWithValue(authRepo),
-      // El plan no se prueba aquí. Su AppLifecycleListener propio falla si
-      // Inicio lo invalida en medio del reparto de onResume (ver
-      // deferred-items.md de la fase 8, 08-17).
-      miPlanProvider.overrideWith((ref) async => null),
     ] else
       authProfileProvider.overrideWith(
         () => FakeAuthProfileNotifier(profile: profile, error: error),

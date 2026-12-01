@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/clock_provider.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -121,13 +121,10 @@ class RecordatoriosSync {
       }
     });
 
-    final listener = AppLifecycleListener(
-      onResume: () {
-        _ref.invalidate(permisoNotificacionesProvider);
-        unawaited(sincronizar());
-      },
-    );
-    _ref.onDispose(listener.dispose);
+    AlReanudar.enRef(_ref, () {
+      _ref.invalidate(permisoNotificacionesProvider);
+      unawaited(sincronizar());
+    });
 
     // Si el perfil aún carga, el listener de arriba sincroniza al llegar.
     if (_ref.read(authProfileProvider).value?.esVeterinario ?? false) {
