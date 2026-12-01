@@ -21,6 +21,12 @@ final authStateChangesProvider = StreamProvider<AuthState>((ref) {
 /// Single source of truth for "who is logged in" — no widget keeps its own
 /// local session state. Watched by both `routerProvider`'s redirect and
 /// every data screen (starting with `InicioScreen`).
+///
+/// Only an [AuthFailure] (a real profile/session problem) signs the user out.
+/// Network errors escape `build` on purpose: Riverpod keeps the previous
+/// profile (AsyncError with previous value) and the session survives a pull
+/// or a resume without signal (QA F6). The router and Inicio rely on this
+/// invariant: an error without a value can only be a network error.
 class AuthProfileNotifier extends AsyncNotifier<AuthProfile?> {
   @override
   Future<AuthProfile?> build() async {
