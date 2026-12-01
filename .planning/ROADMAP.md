@@ -432,7 +432,7 @@ Plans:
   3. El veterinario tiene accesos rápidos para crear paciente, cita o factura desde el dashboard
   4. Todas las pantallas de la app usan el diseño visual definitivo (paleta terracota/crema, tipografía Caprasimo + Figtree) del mockup aprobado
 
-**Plans**: 16 plans
+**Plans**: 20 plans (incl. 08-17..08-20 gap closure)
 
 Plans:
 - [ ] 08-01-PLAN.md — RPC inicio_resumen (mes de Bogotá, consultas por mascotas, ingresos = regla de cobros_resumen) + smoke T33..T40 (total 301) + sonda
@@ -451,6 +451,10 @@ Plans:
 - [ ] 08-14-PLAN.md — Harness de pruebas: override compartido del repositorio de Inicio en los tests del router real
 - [ ] 08-15-PLAN.md — VacunasPendientesCard(mostrarSiVacia) y avisoPlanVisibleProvider
 - [ ] 08-16-PLAN.md — QA vetapp-qa claro/oscuro, solo lectura en la clínica QA (checkpoint) y aprobación
+- [ ] 08-17-PLAN.md — (gap F6) perfil sin red no cierra sesión: pull, reanudar y arranque en frío
+- [ ] 08-18-PLAN.md — (gap F9) core: ColoresTema, helper de contraste, AppFilterChip y AppStatusChip en oscuro
+- [ ] 08-19-PLAN.md — (gap F9) invitación de Equipo, carné y Pacientes legibles en oscuro
+- [ ] 08-20-PLAN.md — (gap) re-QA F6/F9 claro y oscuro con vetapp-qa; decisión del Atrás entre ramas
 **UI hint**: yes
 
 ## Progress

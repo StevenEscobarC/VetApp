@@ -45,7 +45,15 @@ created: 2026-11-17
 | 2 | 08-04 (aplicar en vivo, checkpoint), 08-05 (invalidación), 08-06 (Inicio: encabezado + métricas), 08-07 (barrido agenda), 08-08 (barrido cobros), 08-09 (barrido inventario + plan), 08-10 (barrido equipo + vacunación), 08-11 (barrido auth + main), 08-14 (override de Inicio en los harness del router real) | sin archivos en común; los barridos dependen de 08-02 |
 | 3 | 08-12 (Inicio: accesos rápidos + próximas citas) | después de 08-06, 08-09 (plan_banner.dart), 08-14 y 08-15 |
 | 4 | 08-13 (cierre automático: gate, compuertas, re-auditoría, Linear, revisión, docs) | autónomo |
-| 5 | 08-16 (QA en emulador, estado de solo lectura en producción, aprobación) | checkpoints |
+| 5 | 08-16 (QA en emulador, estado de solo lectura en producción, aprobación) | checkpoints; Task 1 hecha (QA: FAIL en F6 y F9), Tasks 2-3 corren después de los gaps |
+
+**Gap closure (`--gaps`, QA F6/F9):**
+
+| Wave | Plans | Notes |
+|------|-------|-------|
+| 1 | 08-17 (F6: perfil sin red no cierra sesión; router y Inicio sin conexión), 08-18 (F9 core: `ColoresTema`, helper de contraste, `AppFilterChip`, `AppStatusChip`) | sin archivos en común |
+| 2 | 08-19 (F9 features: invitación de Equipo, carné, tarjeta de Pacientes) | usa `ColoresTema` y `test/helpers/contraste.dart` de 08-18 |
+| 3 | 08-20 (re-QA F6 y F9 claro/oscuro con `vetapp-qa`, decisión del Atrás) | después de 08-17..08-19; luego 08-16 Tasks 2-3 (F8 y aprobación) |
 
 Each executor runs its plan in its own git worktree and its task verifies only run the plan's own test files plus `flutter analyze`; the orchestrator runs the full suite after each wave merge.
 
@@ -101,6 +109,15 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 08-16-02 | 16 | 5 | DASH-01, DASH-03 | estado de solo lectura en la clínica QA (escritura en producción, checkpoint), F8, restauración | checkpoint + report check | `QA_REPORT_OK` y `QA: PASS` | ✅ | ⬜ |
 | 08-16-03 | 16 | 5 | DASH-01..04 | aprobación del usuario | checkpoint | `SIGNOFF_RECORDED` (grep `**Approval:** approved`) | ✅ | ⬜ |
 
+| 08-17-01 | 17 | G1 | DASH-01 | `errorAlLeerPerfil` deja pasar errores de red; el notifier no cierra sesión al refrescar ni al reanudar sin red y conserva el perfil; AuthFailure real sigue cerrando sesión | unit + provider (TDD) | `flutter test test/supabase_auth_repository_test.dart test/auth_profile_offline_test.dart ...` -> `PERFIL_SIN_RED_OK` | ❌ W0 | ⬜ |
+| 08-17-02 | 17 | G1 | DASH-01 | router: error de perfil sin valor -> /inicio (no /login); Inicio: pull y reanudar sin red muestran `kMensajeSinConexionLectura` + Reintentar por bloque, 0 signOut | widget + router (TDD) | `flutter test test/router_auth_offline_test.dart test/inicio_screen_test.dart ...` -> `F6_OFFLINE_OK` | ❌ W0 / ✅ ampliar | ⬜ |
+| 08-18-01 | 18 | G1 | DASH-04 | `ColoresTema` (tokens existentes por brillo) y helper WCAG `test/helpers/contraste.dart` | unit + widget | `flutter test test/colores_tema_test.dart` -> `COLORES_TEMA_OK` | ❌ W0 | ⬜ |
+| 08-18-02 | 18 | G1 | DASH-04 | `AppFilterChip` y `AppStatusChip` >= 4.5:1 en oscuro (íconos >= 3:1), claro sin cambios | widget (TDD) | `flutter test test/contraste_oscuro_core_test.dart ...` -> `CHIPS_OSCURO_OK` | ❌ W0 | ⬜ |
+| 08-19-01 | 19 | G2 | DASH-04 | pruebas RED de contraste oscuro en Equipo, carné, Pacientes y chips en contexto (cita, marcar pagada) | widget | `F9_RED_OK` | ❌ W0 | ⬜ |
+| 08-19-02 | 19 | G2 | DASH-04 | invitación, carné y Pacientes con `ColoresTema`, >= 4.5:1 en oscuro, claro igual | widget + gate | `flutter test test/contraste_oscuro_features_test.dart ...` -> `F9_FEATURES_OSCURO_OK` | ❌ W0 | ⬜ |
+| 08-20-01 | 20 | G3 | DASH-01, DASH-04 | re-QA F6 (pull, reanudar, arranque en frío sin red, recuperación) y F9 claro/oscuro en emulador | manual (vetapp-qa) + report check | `REQA_F6_F9_OK` | ✅ (reporte) | ⬜ |
+| 08-20-02 | 20 | G3 | DASH-02 | decisión del Atrás entre ramas registrada | doc check | `GAP_DOCS_OK` | ✅ | ⬜ |
+
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
 Every task has an automated verify (checkpoints included), and no three consecutive tasks lack one.
@@ -143,6 +160,11 @@ Every WARN of `08-BRAND-BASELINE.md` (24 counted by feature, 27 per row) plus th
 | W-28 | inventory (VET-57) | `insignia_stock.dart:87-90` labelMedium -> Label 14/600 | 08-09 | ✅ closed (08-BRAND-AUDIT.md) |
 | W-29 | inventory (VET-57) | `inventario_screen.dart:85-92` header hidden while loading | 08-09 | ✅ closed (08-BRAND-AUDIT.md) |
 | W-30 | billing (VET-78) | `cobro_form_screen` / `anular_cobro_sheet` raw TextButtons (Phase 7 audit) | 08-08 (same fix as W-24) | ✅ closed (08-BRAND-AUDIT.md) |
+| W-32 | core (QA F9) | `app_filter_chip.dart:41,44` crema fijo sin seleccionar en oscuro (cita Motivo/Duración, marcar pagada, filtros de Pacientes) | 08-18 | ⬜ |
+| W-33 | core (QA F7/F9, SW-07) | `app_status_chip.dart` 'Confirmada' (success) < 4.5:1 en oscuro, y los demás estados | 08-18 | ⬜ |
+| W-34 | team (QA F9) | `invitacion_card.dart` ~104-110 tarjeta crema y texto claro en oscuro; vigencia `primaryText` | 08-19 | ⬜ |
+| W-35 | vaccination (QA F9) | `dosis_card.dart` `_Tag` 'Primera dosis' y 'Aplicó', `carne_clinica_header.dart:42`, `carne_screen.dart` banner 'Al día' | 08-19 | ⬜ |
+| W-36 | patients (QA F9) | `pacientes_list_screen.dart:212,220` texto secundario tenue en oscuro | 08-19 | ⬜ |
 | W-31 | home | `mas_screen.dart:110,137,278` light-only `textSecondary` on the dark card (found by the 08-13 re-audit, SW-07) | 08-13 | ✅ fixed (`c3ca862`) |
 
 INFO (D-16: Linear unless trivial):
@@ -161,6 +183,7 @@ INFO (D-16: Linear unless trivial):
 | I-10 | `dosis_card.dart:306` TextStyle | 08-10 | fixed (trivial, dark-safe) |
 | I-11 | `ajuste_rapido_botones.dart:206` swallowing GestureDetector | 08-09 | comment verified |
 | I-xx | INFO not itemized in the baseline (billing x2, core x2, others) | 08-13 re-audit | I-12 (dark contrast, pre-existing screens), I-13 (`linea_cobro_tile` Quitar), I-14 (`esErrorDeRed` to core): pendiente de Linear |
+| I-15 | `AppStatusChip` en modo claro: Pendiente/Cancelada/Completada < 4.5:1 sobre crema (fuera del gap: paleta clara aprobada, D-18/D-19) | 08-18 | pendiente de Linear |
 
 ---
 
@@ -194,7 +217,19 @@ INFO (D-16: Linear unless trivial):
 | Aplicar el delta si el MCP se deniega | DASH-01 | Escritura en producción | 08-04: pegar el delta del portapapeles en el SQL Editor |
 | Inicio real con datos de clínica de prueba | DASH-01..03 | Datos y navegación reales | 08-16 `vetapp-qa` F1..F8: métricas (ingresos = "Cobrado este mes"), próximas citas, accesos, refresco, sin conexión, solo lectura |
 | Apariencia en modo claro y oscuro de todas las pantallas | DASH-04 | Apariencia/contraste | 08-16 `vetapp-qa` F7, F9: capturas en `qa/` por feature, ambos modos |
-| Aprobación del usuario | DASH-01..04 | Sign-off | 08-16 Task 3 |
+| Re-QA F6 sin conexión (pull, reanudar, arranque en frío, recuperación) | DASH-01 | Red real del emulador | 08-20 R6a-R6d: la sesión se mantiene y los bloques muestran el mensaje sin conexión | 
+| Re-QA F9 contraste en oscuro y claro | DASH-04 | Apariencia | 08-20 R9: chips, invitación, carné, Pacientes, 'Confirmada' |
+| Aprobación del usuario | DASH-01..04 | Sign-off | 08-16 Task 3 (después de 08-20 y F8) |
+
+---
+
+## Gap Closure Decisions
+
+| ID | Gap | Decision | Owner | Status |
+|----|-----|----------|-------|--------|
+| D-gap-01 | F6: pull sin conexión cierra la sesión | Arreglo en la raíz: `_profileFor` deja pasar errores de red (`esErrorDeRed`); solo AuthFailure real cierra sesión; Inicio sigue invalidando el perfil al deslizar (D-13, revocación T6), ya es seguro; el router manda el arranque en frío sin red a /inicio | 08-17 | ⬜ |
+| D-gap-02 | F9: texto ilegible en oscuro | Tokens existentes por brillo (`ColoresTema`, `colorScheme`, `successBg` per SW-07), sin tokens nuevos ni rediseño (D-18, D-19); pruebas >= 4.5:1 | 08-18, 08-19 | ⬜ |
+| D-gap-03 | Atrás desde una cita abierta en Inicio cae en Agenda | Se mantiene: el detalle vive en la rama Agenda (`/agenda/:id`, D-08) y se abre con `go` (08-12, T-08-42); `push` entre ramas dispara los asserts del shell y mover la ruta cambia el flujo de Agenda (D-19) | 08-20 | ⬜ |
 
 ---
 
