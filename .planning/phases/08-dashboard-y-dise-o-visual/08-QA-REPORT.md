@@ -20,10 +20,10 @@
 | F3 Próximas citas con separadores y chips (DASH-02, D-07, D-08) | 08-16-PLAN Task 1 | PASS (observación: el Atrás del detalle cae en Agenda) |
 | F4 Accesos rápidos (DASH-03, D-10, D-13) | 08-16-PLAN Task 1 | PASS |
 | F5 Cancelar cita y reanudar (D-13) | 08-16-PLAN Task 1 | PASS (la relectura al reanudar no es distinguible a simple vista) |
-| F6 Sin conexión (D-14) | 08-16-PLAN Task 1 | FAIL (grave: el pull sin conexión cierra la sesión) |
+| F6 Sin conexión (D-14) | 08-16-PLAN Task 1 | PASS tras re-QA (08-20 R6a-R6d; el FAIL original queda cerrado por 08-17/08-21; observaciones abiertas en el re-QA) |
 | F7 Modo oscuro de Inicio (D-18, DASH-04) | 08-16-PLAN Task 1 | PASS con avisos de contraste (tarjeta de error no verificable por F6) |
 | F8 Colega de solo lectura (D-06, D-11) | 08-16-PLAN Task 2 | pendiente (Task 2) |
-| F9 Barrido DASH-04 claro y oscuro | 08-16-PLAN Task 1 | FAIL (modo oscuro: chips de filtro, código de invitación, chip "Primera dosis") |
+| F9 Barrido DASH-04 claro y oscuro | 08-16-PLAN Task 1 | PASS tras re-QA (08-20 R9; el FAIL original queda cerrado por 08-18/08-19) |
 | F10 Vocabulario sin "Factura" ni "Próximamente" | 08-16-PLAN Task 1 | PASS |
 
 ## F1 PASS
@@ -132,4 +132,71 @@ Clínica "QA Clinica 80" (plan Prueba Pro, luego Prueba Clínica 30 días activa
 - Clínica QA: `QA Clinica 80`; colega para F8: `qa.vet80.colega@example.com`; admin: `qa.vet80.admin@example.com`; cliente: `qa.vet80.cliente@example.com`. Contraseña de prueba solo en el scratchpad de la sesión.
 - F1..F5, F7 y F10 PASS; **F6 FAIL** (cierra sesión sin conexión) y **F9 FAIL en oscuro**. Esos dos son gaps para `/gsd-plan-phase 8 --gaps`; Task 2 (F8) sigue pendiente y no debería marcarse `QA: PASS` hasta cerrar ambos.
 
-QA: FAIL — F6 cierra la sesión al hacer pull sin conexión y F9 tiene texto ilegible en oscuro (AppFilterChip, tarjeta del código de invitación, chip de dosis); F8 pendiente (Task 2)
+## Re-QA gaps (08-17..08-19, más 08-21)
+
+- Fecha: 2026-11-30 (noche en Bogotá; el emulador reporta GMT del 01/12). Plan 08-20 Task 1.
+- Build: debug de master `a9225e1` (incluye 08-17, 08-18, 08-19 y 08-21), `flutter run -d emulator-5554 --dart-define-from-file=dart_define.json`. Tras reiniciar el emulador se reutilizó el mismo APK debug ya instalado (arranque con `monkey`, sin `flutter run`), por eso el tramo final no tiene log de Flutter; la ausencia de cierre de sesión se verificó con `adb logcat -d | grep -ci "signing out"` = 0 (tras `logcat -c` antes de cada prueba) y con el árbol de accesibilidad (no aparece `Bienvenido a VetApp` ni el login).
+- Cuenta: se reutilizó la sesión existente del admin de "QA Clinica 80"; no hizo falta iniciar sesión ni registrar "QA Clinica 81". `pm clear`: no se usó.
+- Datos nuevos (falsos): 1 cita de QA Lote 80A el mié 02/12/2026 a las 8:00 a. m., confirmada (para el chip 'Confirmada'); 1 código de invitación de Equipo de la clínica QA (un solo uso, vence en 72 h; aparece en `qa/08-R9-equipo-invitacion-*.png`). CC-0002 no se confirmó (la hoja de pago se cerró con Cancelar).
+- Observación operativa: el emulador se colgó (el `screencap` dejó de responder, con la app cerca del 90 % de CPU, tras varios minutos con la red cortada); se reinició con arranque en frío del AVD. La sesión de la app se conservó. Por eso las capturas de R6a se rehicieron después.
+
+### R6a pull sin conexión con datos en pantalla: PASS
+
+Pasos: Inicio con datos (3 métricas y 1 cita próxima), modo avión activado (`cmd connectivity airplane-mode enable`), deslizar hacia abajo.
+Esperado: se mantiene la sesión y las cifras; SnackBar `Sin conexión. Inténtalo de nuevo cuando tengas señal.`
+Observado: aparece el indicador de refresco (`Actualizar` en el árbol) y, **unos 2 minutos después** (la petición sin red no falla de inmediato), el SnackBar con el texto exacto (nodo del árbol y captura). Cabecera `Hola, QA Admin Ocho`, accesos rápidos, `Consultas 1`, `Ingresos $ 50.000`, `Pacientes nuevos 2` y la cita 'Confirmada' siguen en pantalla; el login no aparece; `grep -ci "signing out"` en logcat = 0. El pull se repitió 3 veces con el mismo resultado (el SnackBar dura ~4 s; se capturó con un sondeo continuo del árbol).
+Evidencia: `qa/08-R6a-pull-sin-conexion-claro.png` (SnackBar visible); `qa/08-R6a-pull-sin-conexion-oscuro.png` (mismo estado en oscuro, el SnackBar ya se había cerrado; muestra además la tarjeta de error del bloque `Vacunas pendientes` en oscuro, legible, que F7 no pudo ver).
+Observaciones (no bloquean):
+- El refresco sin red tarda ~2 min en rendirse (sin timeout corto en la petición); el usuario ve el spinner todo ese tiempo.
+- El bloque `Vacunas pendientes` muestra el texto genérico `No pudimos cargar las vacunas.` con `Reintentar`, no el texto de sin conexión de D-14. El plan solo exigía ese texto en métricas y próximas citas; conviene unificarlo (candidato a gap menor).
+- Las métricas y las próximas citas conservan sus datos (por diseño), así que en el dispositivo no se pudo ver su tarjeta `Reintentar`: el arranque sin red se queda en el error de perfil (R6c) y no llega a Inicio. El caso "bloque sin datos previos" solo lo cubren las pruebas de 08-21.
+
+### R6b reanudar sin conexión: PASS
+
+Pasos: con modo avión activo, HOME y relanzar la app (misma tarea).
+Observado: vuelve a Inicio con la sesión (`Hola, QA Admin Ocho. QA Clinica 80`), cifras y cita intactas; sin login; 0 coincidencias de `signing out` en logcat. En la reanudación no aparece un mensaje nuevo (el refresco es silencioso con datos en pantalla; el aviso solo sale al deslizar, 08-21).
+Evidencia: `qa/08-R6b-reanudar-sin-conexion-claro.png`.
+
+### R6c arranque en frío sin conexión: PASS
+
+Pasos: modo avión activo y arranque en frío (tras reiniciar el AVD, y de nuevo con `am force-stop` y lanzar).
+Observado: no aparece el login; Inicio muestra la tarjeta de perfil con `Sin conexión. Inténtalo de nuevo cuando tengas señal.` y, mientras reintenta, un spinner en el botón; ~2 minutos después aparece el botón `Reintentar` (nodo `Reintentar` en el árbol). Barra de pestañas visible. logcat: 0 `signing out`.
+Evidencia: `qa/08-R6c-arranque-en-frio-claro.png`, `qa/08-R6c-arranque-en-frio-oscuro.png` (legibles ambos).
+
+### R6d recuperación: PASS
+
+Pasos: modo avión desactivado y toque en `Reintentar` (desde el error de arranque en frío, en claro y en oscuro).
+Observado: en pocos segundos vuelven `Hola, QA Admin Ocho`, las métricas y las citas, sin pedir login.
+Evidencia: `qa/08-R6d-recuperacion-claro.png`, `qa/08-R6d-recuperacion-oscuro.png`.
+
+### R9 barrido de contraste claro y oscuro: PASS
+
+| Pantalla | Oscuro | Claro | Evidencia |
+|----------|--------|-------|-----------|
+| Cita nueva: chips Motivo y Duración (AppFilterChip) | PASS: no seleccionados con fondo oscuro y texto claro; seleccionados terracota | PASS (sin cambios) | `qa/08-R9-cita-form-oscuro.png`, `qa/08-R9-cita-form-claro.png` |
+| Marcar como pagada (6 métodos, CC-0002, sin confirmar) | PASS: los 6 métodos legibles | PASS | `qa/08-R9-marcar-pagada-oscuro.png`, `qa/08-R9-marcar-pagada-claro.png` |
+| Pacientes: filtros Todos/Perros/Gatos/Otros y tarjetas | PASS: filtros legibles; texto secundario de la tarjeta tenue pero legible | PASS | `qa/08-R9-pacientes-oscuro.png`, `qa/08-R9-pacientes-claro.png` |
+| Equipo: tarjeta del código de invitación | PASS: etiqueta, código, vigencia y botones legibles sobre superficie oscura | PASS | `qa/08-R9-equipo-invitacion-oscuro.png`, `qa/08-R9-equipo-invitacion-claro.png` |
+| Carné: tarjeta de dosis ('Primera dosis', 'Aplicó: Dr(a). QA Admin Ocho', línea de clínica, banner 'Al día') | PASS: todos legibles | PASS | `qa/08-R9-carne-dosis-oscuro.png`, `qa/08-R9-carne-dosis-claro.png` |
+| Chip 'Confirmada' en Agenda e Inicio | PASS: borde y texto claros sobre la tarjeta oscura | PASS | `qa/08-R9-confirmada-agenda-oscuro.png`, `qa/08-R9-confirmada-inicio-oscuro.png` (y las `-claro`) |
+
+Texto tenue, legible pero de bajo contraste (I-12, no bloquea): en Agenda oscuro `QA Dueno Uno · Consulta general` y la hora `8:00 a. m.` del carril; en la hoja de pago `CC-0002 · $ 30.000`.
+
+### R3 Atrás desde una cita abierta en Inicio: decisión mantenida (no es fallo)
+
+Pasos: Inicio, tocar la cita próxima (abre `Cita`), Atrás. Observado: cae en la pestaña Agenda (semana 30 nov - 6 dic). Se mantiene como decisión D-gap-03 (ver `08-VALIDATION.md`): el detalle vive en la rama Agenda y Inicio lo abre con `go` (`proximas_citas.dart:199`, 08-12/T-08-42); un `push` entre ramas del `StatefulShellRoute` dispara los asserts de duplicado y mover la ruta cambiaría el flujo de Agenda (D-19). El usuario ve la Agenda de ese día, coherente.
+Evidencia: `qa/08-R3-detalle-desde-inicio-oscuro.png`, `qa/08-R3-atras-desde-inicio-oscuro.png`.
+
+### Cambios al dispositivo (re-QA)
+
+- Modo avión: activado en R6a-R6c; **desactivado** al final (`airplane_mode_on` = 0).
+- Modo oscuro: `cmd uimode night yes/no` durante la prueba; **restaurado** a `night auto` (verificado con `cmd uimode night`).
+- Zona horaria: sin cambios (`auto_time_zone` = 1). `pm clear`: no se usó. Permisos: sin cambios.
+- Emulador: reiniciado (`adb reboot`, cierre forzado del proceso y arranque en frío) por el cuelgue descrito; la sesión de la app se conservó.
+- Archivos: los ayudantes están en `/tmp` y el scratchpad, fuera del repositorio; no se imprimió `dart_define.json` ni claves.
+
+## Resultado del re-QA
+
+F6 y F9 pasan. Quedan F8 (08-16 Task 2) y la aprobación (Task 3). Observaciones sin gap bloqueante: refresco sin red de ~2 min sin timeout corto, bloque `Vacunas pendientes` con texto genérico en vez del de sin conexión, y texto tenue I-12.
+
+QA: F8 pendiente (08-16 Task 2); F1-F7, F9, F10 PASS tras re-QA

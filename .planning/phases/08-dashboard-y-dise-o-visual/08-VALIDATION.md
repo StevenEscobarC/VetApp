@@ -115,8 +115,8 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 08-18-02 | 18 | G1 | DASH-04 | `AppFilterChip` y `AppStatusChip` >= 4.5:1 en oscuro (íconos >= 3:1), claro sin cambios | widget (TDD) | `flutter test test/contraste_oscuro_core_test.dart ...` -> `CHIPS_OSCURO_OK` | ❌ W0 | ⬜ |
 | 08-19-01 | 19 | G2 | DASH-04 | pruebas RED de contraste oscuro en Equipo, carné, Pacientes y chips en contexto (cita, marcar pagada) | widget | `F9_RED_OK` | ❌ W0 | ⬜ |
 | 08-19-02 | 19 | G2 | DASH-04 | invitación, carné y Pacientes con `ColoresTema`, >= 4.5:1 en oscuro, claro igual | widget + gate | `flutter test test/contraste_oscuro_features_test.dart ...` -> `F9_FEATURES_OSCURO_OK` | ❌ W0 | ⬜ |
-| 08-20-01 | 20 | G3 | DASH-01, DASH-04 | re-QA F6 (pull, reanudar, arranque en frío sin red, recuperación) y F9 claro/oscuro en emulador | manual (vetapp-qa) + report check | `REQA_F6_F9_OK` | ✅ (reporte) | ⬜ |
-| 08-20-02 | 20 | G3 | DASH-02 | decisión del Atrás entre ramas registrada | doc check | `GAP_DOCS_OK` | ✅ | ⬜ |
+| 08-20-01 | 20 | G3 | DASH-01, DASH-04 | re-QA F6 (pull, reanudar, arranque en frío sin red, recuperación) y F9 claro/oscuro en emulador | manual (vetapp-qa) + report check | `REQA_F6_F9_OK` | ✅ (reporte) | ✅ |
+| 08-20-02 | 20 | G3 | DASH-02 | decisión del Atrás entre ramas registrada | doc check | `GAP_DOCS_OK` | ✅ | ✅ |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -217,8 +217,8 @@ INFO (D-16: Linear unless trivial):
 | Aplicar el delta si el MCP se deniega | DASH-01 | Escritura en producción | 08-04: pegar el delta del portapapeles en el SQL Editor |
 | Inicio real con datos de clínica de prueba | DASH-01..03 | Datos y navegación reales | 08-16 `vetapp-qa` F1..F8: métricas (ingresos = "Cobrado este mes"), próximas citas, accesos, refresco, sin conexión, solo lectura |
 | Apariencia en modo claro y oscuro de todas las pantallas | DASH-04 | Apariencia/contraste | 08-16 `vetapp-qa` F7, F9: capturas en `qa/` por feature, ambos modos |
-| Re-QA F6 sin conexión (pull, reanudar, arranque en frío, recuperación) | DASH-01 | Red real del emulador | 08-20 R6a-R6d: la sesión se mantiene y los bloques muestran el mensaje sin conexión | 
-| Re-QA F9 contraste en oscuro y claro | DASH-04 | Apariencia | 08-20 R9: chips, invitación, carné, Pacientes, 'Confirmada' |
+| Re-QA F6 sin conexión (pull, reanudar, arranque en frío, recuperación) | DASH-01 | Red real del emulador | 08-20 R6a-R6d: la sesión se mantiene y los bloques muestran el mensaje sin conexión PASS (08-20 R6a-R6d) |
+| Re-QA F9 contraste en oscuro y claro | DASH-04 | Apariencia | 08-20 R9: chips, invitación, carné, Pacientes, 'Confirmada' PASS (08-20 R9) |
 | Aprobación del usuario | DASH-01..04 | Sign-off | 08-16 Task 3 (después de 08-20 y F8) |
 
 ---
@@ -229,7 +229,7 @@ INFO (D-16: Linear unless trivial):
 |----|-----|----------|-------|--------|
 | D-gap-01 | F6: pull sin conexión cierra la sesión | Arreglo en la raíz: `_profileFor` deja pasar errores de red (`esErrorDeRed`); solo AuthFailure real cierra sesión; Inicio sigue invalidando el perfil al deslizar (D-13, revocación T6), ya es seguro; el router manda el arranque en frío sin red a /inicio | 08-17 | ⬜ |
 | D-gap-02 | F9: texto ilegible en oscuro | Tokens existentes por brillo (`ColoresTema`, `colorScheme`, `successBg` per SW-07), sin tokens nuevos ni rediseño (D-18, D-19); pruebas >= 4.5:1 | 08-18, 08-19 | ⬜ |
-| D-gap-03 | Atrás desde una cita abierta en Inicio cae en Agenda | Se mantiene: el detalle vive en la rama Agenda (`/agenda/:id`, D-08) y se abre con `go` (08-12, T-08-42); `push` entre ramas dispara los asserts del shell y mover la ruta cambia el flujo de Agenda (D-19) | 08-20 | ⬜ |
+| D-gap-03 | Atrás desde una cita abierta en Inicio cae en Agenda | Se mantiene: el detalle vive en la rama Agenda (`/agenda/:id`, D-08) y se abre con `go` (08-12, T-08-42); `push` entre ramas dispara los asserts del shell y mover la ruta cambia el flujo de Agenda (D-19) | 08-20 | kept, documented (mantenida y documentada); evidencia `qa/08-R3-atras-desde-inicio-oscuro.png`, R3 en `08-QA-REPORT.md` |
 
 ---
 
