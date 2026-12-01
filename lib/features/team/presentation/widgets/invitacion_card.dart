@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/clock_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/compartir.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -93,7 +94,9 @@ class InvitacionCard extends ConsumerWidget {
     final ahora = ref.watch(clockProvider)();
     final restante = invitacion.expiraEn.difference(ahora);
     final porVencer = restante <= const Duration(hours: 6);
-    final colorVigencia = porVencer ? AppColors.warning : AppColors.success;
+    final colorVigencia = porVencer
+        ? AppColors.warning
+        : ColoresTema.textoExito(context);
     final codigo = formatearCodigoInvitacion(invitacion.codigo);
     final letras = invitacion.codigo.split('');
     final hablado = '${letras.take(4).join(' ')}, ${letras.skip(4).join(' ')}';
@@ -101,7 +104,7 @@ class InvitacionCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Column(
@@ -140,7 +143,7 @@ class InvitacionCard extends ConsumerWidget {
                   textoVigenciaInvitacion(invitacion.expiraEn, ahora),
                   textAlign: TextAlign.center,
                   style: textTheme.labelLarge?.copyWith(
-                    color: AppColors.primaryText,
+                    color: ColoresTema.textoDinero(context),
                   ),
                 ),
               ),
