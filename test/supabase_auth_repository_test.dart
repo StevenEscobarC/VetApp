@@ -1,6 +1,11 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.dart';
+import 'package:vetapp/features/auth/domain/auth_failure.dart';
 
 void main() {
   group('datosRegistro', () {
@@ -91,5 +96,32 @@ void main() {
         'Confirma tu correo electrónico antes de iniciar sesión.',
       );
     });
+  });
+
+  group('errorAlLeerPerfil', () {
+    for (final error in <Object>[
+      const SocketException('sin red'),
+      http.ClientException('x'),
+      TimeoutException('x'),
+    ]) {
+      test('error de red ${error.runtimeType} pasa intacto', () {
+        expect(identical(errorAlLeerPerfil(error), error), isTrue);
+      });
+    }
+
+    for (final error in <Object>[
+      const PostgrestException(message: 'no rows', code: 'PGRST116'),
+      const FormatException('x'),
+      TypeError(),
+    ]) {
+      test('${error.runtimeType} se vuelve AuthFailure', () {
+        final r = errorAlLeerPerfil(error);
+        expect(r, isA<AuthFailure>());
+        expect(
+          (r as AuthFailure).message,
+          'No encontramos tu perfil. Intenta de nuevo.',
+        );
+      });
+    }
   });
 }
