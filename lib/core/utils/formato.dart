@@ -154,6 +154,34 @@ String formatearCopCorto(int pesos) {
   return dec == 0 ? '\$ $entero M' : '\$ $entero,$dec M';
 }
 
+/// Calificación promedio con un decimal y coma (`4.6` -> `'4,6'`,
+/// `5.0` -> `'5,0'`). El servidor ya redondea (REV-05); aquí solo se
+/// formatea, nunca se recalcula el promedio en el cliente.
+String formatearCalificacion(double v) =>
+    v.toStringAsFixed(1).replaceAll('.', ',');
+
+/// Conteo de reseñas en español (`1` -> `'1 reseña'`,
+/// `1500` -> `'1.500 reseñas'`), con [formatearMiles] para los miles.
+String conteoResenas(int n) =>
+    n == 1 ? '1 reseña' : '${formatearMiles(n)} reseñas';
+
+const String _conTilde = 'áàäâéèëêíìïîóòöôúùüûñ';
+const String _sinTilde = 'aaaaeeeeiiiioooouuuun';
+
+/// Clave de búsqueda local insensible a mayúsculas y tildes:
+/// `' BOGOTÁ '` -> `'bogota'`, `'Clínica   San  Ángel '` ->
+/// `'clinica san angel'`. La ñ se compara como n (D-06): `'Peñalisa'` ->
+/// `'penalisa'`. Recorta y colapsa los espacios internos.
+String normalizarBusqueda(String s) {
+  final buffer = StringBuffer();
+  for (final rune in s.toLowerCase().runes) {
+    final c = String.fromCharCode(rune);
+    final i = _conTilde.indexOf(c);
+    buffer.write(i >= 0 ? _sinTilde[i] : c);
+  }
+  return buffer.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
 const String _errorCopEntero = 'Usa pesos enteros, sin coma.';
 
 /// Interpreta [texto] como pesos enteros (D-16). Acepta `85000`, `85.000`,
