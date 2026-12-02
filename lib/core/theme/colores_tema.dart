@@ -41,4 +41,8 @@ class ColoresTema {
   /// Cifras de dinero: tono de la Fase 7, `primaryHover` en oscuro.
   static Color textoDinero(BuildContext context) =>
       _oscuro(context) ? AppColors.primaryHover : AppColors.primaryText;
+
+  /// Acento fuerte legible (estrellas, iniciales): primaryStrong en claro, primaryHover en oscuro.
+  static Color acentoFuerte(BuildContext context) =>
+      _oscuro(context) ? AppColors.primaryHover : AppColors.primaryStrong;
 }

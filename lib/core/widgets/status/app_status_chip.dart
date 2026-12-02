@@ -4,7 +4,15 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/colores_tema.dart';
 
-enum AppStatus { confirmed, pending, cancelled, completed, noShow }
+enum AppStatus {
+  confirmed,
+  pending,
+  cancelled,
+  completed,
+  noShow,
+  requested,
+  rejected,
+}
 
 /// Status indicator for appointments/records. Per accessibility rule
 /// `color-not-only`, status is conveyed by icon + label, never color alone.
@@ -43,6 +51,18 @@ class AppStatusChip extends StatelessWidget {
       icon: Icons.person_off_outlined,
       label: 'No asistió',
     ),
+    // A request is not yet a cita: neutral tone (UI-SPEC §Color, Fase 9).
+    AppStatus.requested => (
+      color: AppColors.textSecondary,
+      icon: Icons.schedule_outlined,
+      label: 'Solicitada',
+    ),
+    // Owner-side rejected request: same tones as cancelled.
+    AppStatus.rejected => (
+      color: AppColors.destructive,
+      icon: Icons.event_busy_outlined,
+      label: 'No aceptada',
+    ),
   };
 
   /// Label and icon tones per status. Light keeps [_spec]'s color for both
@@ -64,7 +84,8 @@ class AppStatusChip extends StatelessWidget {
       // warning measures >= 4.5:1 on its tint over both dark backgrounds.
       AppStatus.pending => (icono: color, texto: color),
       // destructive stays on the icon (>= 3:1); the label uses onSurface.
-      AppStatus.cancelled => (icono: color, texto: colorScheme.onSurface),
+      AppStatus.cancelled ||
+      AppStatus.rejected => (icono: color, texto: colorScheme.onSurface),
       AppStatus.completed => (
         icono: color,
         texto: ColoresTema.textoDinero(context),
@@ -72,6 +93,10 @@ class AppStatusChip extends StatelessWidget {
       AppStatus.noShow => (
         icono: ColoresTema.textoTenue(context),
         texto: ColoresTema.textoTenue(context),
+      ),
+      AppStatus.requested => (
+        icono: ColoresTema.textoSecundario(context),
+        texto: ColoresTema.textoSecundario(context),
       ),
     };
   }
