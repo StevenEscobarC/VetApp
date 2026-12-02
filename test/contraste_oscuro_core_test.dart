@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vetapp/core/theme/app_colors.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
+import 'package:vetapp/core/theme/colores_tema.dart';
 import 'package:vetapp/core/widgets/chips/app_filter_chip.dart';
 import 'package:vetapp/core/widgets/status/app_status_chip.dart';
 
@@ -46,6 +47,8 @@ const _estadosLight = {
   AppStatus.cancelled: (AppColors.destructive, 'Cancelada'),
   AppStatus.completed: (AppColors.primary, 'Completada'),
   AppStatus.noShow: (AppColors.textMuted, 'No asistió'),
+  AppStatus.requested: (AppColors.textSecondary, 'Solicitada'),
+  AppStatus.rejected: (AppColors.destructive, 'No aceptada'),
 };
 
 void main() {
@@ -132,5 +135,90 @@ void main() {
         expect(tester.widget<Icon>(find.byType(Icon)).color, color);
       });
     }
+  });
+
+  group('AppStatus requested / rejected (Fase 9)', () {
+    const nuevos = {
+      AppStatus.requested: (Icons.schedule_outlined, 'Solicitada'),
+      AppStatus.rejected: (Icons.event_busy_outlined, 'No aceptada'),
+    };
+
+    for (final entrada in nuevos.entries) {
+      final (icono, etiqueta) = entrada.value;
+      testWidgets('$etiqueta shows its icon and label', (tester) async {
+        await _pump(
+          tester,
+          AppStatusChip(status: entrada.key),
+          tema: AppTheme.light,
+          fondo: AppColors.background,
+        );
+        expect(find.text(etiqueta), findsOneWidget);
+        expect(find.byIcon(icono), findsOneWidget);
+      });
+
+      for (final fondo in [AppColors.surfaceDark, AppColors.backgroundDark]) {
+        testWidgets('dark over $fondo: $etiqueta reaches AA', (tester) async {
+          await _pump(
+            tester,
+            AppStatusChip(status: entrada.key),
+            tema: AppTheme.dark,
+            fondo: fondo,
+          );
+          esperarContrasteAA(tester, find.text(etiqueta), base: fondo);
+        });
+      }
+    }
+
+    testWidgets('dark: requested uses textoSecundario, rejected = cancelled', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppStatusChip(status: AppStatus.requested),
+            AppStatusChip(status: AppStatus.rejected),
+            AppStatusChip(status: AppStatus.cancelled),
+          ],
+        ),
+        tema: AppTheme.dark,
+        fondo: AppColors.surfaceDark,
+      );
+      expect(
+        colorDeTexto(tester, find.text('Solicitada')),
+        AppColors.textSecondaryDark,
+      );
+      expect(
+        colorDeTexto(tester, find.text('No aceptada')),
+        colorDeTexto(tester, find.text('Cancelada')),
+      );
+    });
+  });
+
+  group('ColoresTema.acentoFuerte', () {
+    Future<Color> acentoBajo(WidgetTester tester, ThemeData tema) async {
+      late Color color;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tema,
+          home: Builder(
+            builder: (context) {
+              color = ColoresTema.acentoFuerte(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return color;
+    }
+
+    testWidgets('light is primaryStrong', (tester) async {
+      expect(await acentoBajo(tester, AppTheme.light), AppColors.primaryStrong);
+    });
+
+    testWidgets('dark is primaryHover', (tester) async {
+      expect(await acentoBajo(tester, AppTheme.dark), AppColors.primaryHover);
+    });
   });
 }
