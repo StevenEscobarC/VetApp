@@ -472,7 +472,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 6. Inventario | 10/10 | Complete    | 2026-11-13 |
 | 7. Facturación | 17/17 | Complete    | 2026-11-16 |
 | 8. Dashboard y Diseño Visual | 0/TBD | Not started | - |
-| 9. Directorio de Veterinarias | 0/TBD | Not started | - |
+| 9. Directorio de Veterinarias | 0/17 | Planned | - |
 
 ### Phase 9: Directorio de Veterinarias
 
@@ -489,7 +489,26 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
   5. Cualquier persona autenticada puede leer las reseñas públicas de una clínica, pero solo el autor puede editar/borrar la suya, y la calificación promedio mostrada coincide con el promedio real
   6. El cliente puede vincular su cuenta a un registro de cliente existente usando el código/enlace generado por el veterinario (Fase 2), y a partir de ahí ve en "Mis mascotas" las mascotas que el veterinario ya le había registrado
 
-**Plans**: TBD
+**Plans**: 17 plans (7 waves)
+
+Plans:
+- [ ] 09-01-PLAN.md — Core (ola 1): AppStatus requested/rejected, parámetros de AppTextField (contador), AppBloqueError, AppInicial, ColoresTema.acentoFuerte, vinculacionRevisionProvider, contraste oscuro
+- [ ] 09-02-PLAN.md — Core (ola 1): formatearCalificacion, conteoResenas, normalizarBusqueda, enlaceLlamada, uriWhatsApp en core/utils con sus llamadas
+- [ ] 09-03-PLAN.md — SQL (único dueño de schema/smoke/verify): directorio en lista blanca, reseñas con RLS, política de logos, vincular_cliente con límite, mis_mascotas, carné del dueño, solicitar_cita, trigger, retirar_miembro, actualizar_clinica, clínicas QA ocultas; smoke T41..T66 (total 327)
+- [ ] 09-04-PLAN.md — Datos del directorio: entidades, filtro sin tildes, repositorio, providers (reseñas paginadas, ResenaActions), fake
+- [ ] 09-05-PLAN.md — Datos del portal del cliente: Mis mascotas, vinculación, solicitud, providers, fake
+- [ ] 09-06-PLAN.md — Solicitudes (veterinario, datos): entre() sin 'solicitada', SolicitudCita, aceptar/rechazar con guarda, fake_citas, invalidación de Inicio
+- [ ] 09-07-PLAN.md — Datos de la clínica: horario y "Mostrar mi clínica en el directorio" (formulario y solo lectura)
+- [ ] 09-08-PLAN.md — Aplicar en vivo (BLOCKING): MCP o 09-08-DELTA.sql pegado por el usuario, smoke 327, LIVE_SCHEMA_OK
+- [ ] 09-09-PLAN.md — Lista del directorio: búsqueda instantánea, chips de ciudad, estados, tarjeta y logo con inicial
+- [ ] 09-10-PLAN.md — Hojas del directorio: reseña (crear, editar, borrar, selector de estrellas) y contacto sin vincular (WhatsApp, Llamar)
+- [ ] 09-11-PLAN.md — Mis mascotas por clínica con estado de solicitudes + carné soloLectura con PDF directo
+- [ ] 09-12-PLAN.md — Solicitudes en Agenda: aviso, pantalla, hojas de aceptar/rechazar con candado
+- [ ] 09-13-PLAN.md — Detalle de la veterinaria (contacto, horario, calificación, reseñas, "Agendar cita") + lista completa de reseñas
+- [ ] 09-14-PLAN.md — Formularios del cliente: vincular con código y solicitud de cita
+- [ ] 09-15-PLAN.md — Shell del cliente (3 pestañas), Cuenta, rutas /cliente, redirect en ambas direcciones, borrar ClientHomeScreen
+- [ ] 09-16-PLAN.md — Cierre automático: gate, compuertas DASH-04, re-auditoría de marca, Linear (INFO), revisión de código, docs
+- [ ] 09-17-PLAN.md — QA en emulador claro/oscuro con cuentas QA, flujo real del dueño (BLOCKING) y aprobación
 **UI hint**: yes
 
 **Nota de alcance:** agregada el 2026-09-24 a partir de una propuesta del usuario. Deliberadamente al final del roadmap porque depende de Agenda (Fase 4) para el flujo "Agendar cita", y porque la regla de negocio "solo puede reseñar quien tuvo una cita real" (aún no exigible sin Agenda) debe revisarse una vez ese módulo exista — por ahora las reseñas quedan abiertas a cualquier cliente registrado, con esa restricción futura documentada en el research/plan de esta fase.

@@ -714,16 +714,19 @@ throw PortalFailure(switch (r['motivo']) {
 | A6 | El marcador de `veterinario_id` es el admin más antiguo | Pattern 6 | Solo afecta la vista previa; aceptar reasigna |
 | A7 | Dejar `visible_en_directorio = true` en las clínicas existentes es aceptable (D-05 lo fija como default) | Runtime State | Clínicas QA visibles para clientes reales: mitigado con el update manual previo |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **¿Puede el veterinario desvincular una cuenta?** (por ejemplo, si el dueño vinculó por error o cambió de teléfono)
    - What we know: no hay requisito ni decisión. `generar_codigo_vinculacion` se niega si ya hay vínculo.
    - Recommendation: fuera de alcance en v1. Anotar en el backlog de Linear. Si aparece en QA, una RPC admin `desvincular_cliente` es trivial.
+   - RESOLVED: fuera de alcance en v1; issue de Linear I-04 creado en 09-16.
 2. **¿Se avisa al veterinario de una solicitud nueva?**
    - What we know: las notificaciones push están diferidas.
    - Recommendation: el contador en Agenda más el refresco al volver a la app. Opcional: un chip "Solicitudes (n)" en Inicio, solo si el UI-SPEC lo pide (no está en D-09).
+   - RESOLVED: contador "Solicitudes (n)" en Agenda + refresco al volver a la app (`AlReanudar`), en 09-12 (datos en 09-06); sin chip en Inicio.
 3. **Moderación de PII en comentarios.**
    - Recommendation: v1 sin moderación (diferida). Texto de ayuda en el formulario: "No incluyas teléfonos ni datos personales." Opcional en el servidor: rechazar comentarios con `@` o con 7 o más dígitos seguidos (`check_violation` con un mensaje claro). Esto se decide en el plan.
+   - RESOLVED: sin filtro de contenido en el servidor en v1 (moderación fuera de alcance); autor como "Nombre I." y tope de 500; riesgo residual en Linear I-02 (09-16).
 
 ## Environment Availability
 
