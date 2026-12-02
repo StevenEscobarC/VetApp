@@ -112,4 +112,20 @@ void main() {
       expect(numeroWhatsApp(''), isNull);
     });
   });
+
+  group('enlaceLlamada', () {
+    test('celular y fijo colombianos -> tel:+57', () {
+      expect(enlaceLlamada('300 123 4567'), Uri.parse('tel:+573001234567'));
+      expect(enlaceLlamada('(601) 234 5678'), Uri.parse('tel:+576012345678'));
+    });
+
+    test('internacional -> tel:+<dígitos>', () {
+      expect(enlaceLlamada('+1 415 555 0123'), Uri.parse('tel:+14155550123'));
+    });
+
+    test('vacío o desconocido -> null', () {
+      expect(enlaceLlamada(''), isNull);
+      expect(enlaceLlamada('2345678'), isNull);
+    });
+  });
 }

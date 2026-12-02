@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/clock_provider.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
+import '../../../../core/utils/whatsapp_uri.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../appointments/domain/whatsapp_recordatorio.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -54,7 +55,7 @@ class AlertasActions {
     );
     final ok = await _ref
         .read(lanzadorExternoProvider)
-        .abrirEnApp(whatsappUri(numero, mensaje));
+        .abrirEnApp(uriWhatsApp(numero, mensaje));
     if (!ok) return false;
     await _ref
         .read(vacunaRepositoryProvider)

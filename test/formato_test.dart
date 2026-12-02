@@ -313,4 +313,40 @@ void main() {
       expect(() => formatearCopCorto(-1), throwsA(isA<AssertionError>()));
     });
   });
+
+  group('formatearCalificacion', () {
+    test('un decimal con coma, sin recalcular', () {
+      expect(formatearCalificacion(4.6), '4,6');
+      expect(formatearCalificacion(5.0), '5,0');
+      expect(formatearCalificacion(4.0), '4,0');
+    });
+  });
+
+  group('conteoResenas', () {
+    test('singular, plural y miles', () {
+      expect(conteoResenas(1), '1 reseña');
+      expect(conteoResenas(2), '2 reseñas');
+      expect(conteoResenas(12), '12 reseñas');
+      expect(conteoResenas(1500), '1.500 reseñas');
+    });
+  });
+
+  group('normalizarBusqueda', () {
+    test('minúsculas y sin tildes', () {
+      expect(normalizarBusqueda('Bogotá'), normalizarBusqueda('bogota'));
+      expect(normalizarBusqueda(' BOGOTÁ '), normalizarBusqueda('bogota'));
+      expect(normalizarBusqueda('Bogotá'), 'bogota');
+      expect(normalizarBusqueda('MEDELLÍN'), 'medellin');
+      expect(normalizarBusqueda('Ü'), 'u');
+    });
+
+    test('la ñ se compara como n', () {
+      expect(normalizarBusqueda('Peñalisa'), 'penalisa');
+    });
+
+    test('recorta y colapsa espacios internos', () {
+      expect(normalizarBusqueda('Clínica   San  Ángel '), 'clinica san angel');
+      expect(normalizarBusqueda(''), '');
+    });
+  });
 }

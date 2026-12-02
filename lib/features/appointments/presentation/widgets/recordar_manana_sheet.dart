@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
+import '../../../../core/utils/whatsapp_uri.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -115,7 +116,7 @@ class _RecordarMananaSheetState extends ConsumerState<RecordarMananaSheet>
     );
     _esperandoRetorno = true;
     _vioPausa = false;
-    final ok = await lanzador.abrirEnApp(whatsappUri(numero, mensaje));
+    final ok = await lanzador.abrirEnApp(uriWhatsApp(numero, mensaje));
     if (!ok) {
       _esperandoRetorno = false;
       _vioPausa = false;

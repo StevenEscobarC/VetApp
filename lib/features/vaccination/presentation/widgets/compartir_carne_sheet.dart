@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/compartir.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
+import '../../../../core/utils/whatsapp_uri.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../appointments/domain/whatsapp_recordatorio.dart';
@@ -76,7 +77,7 @@ class _CompartirCarneSheetState extends ConsumerState<_CompartirCarneSheet> {
     );
     final ok = await ref
         .read(lanzadorExternoProvider)
-        .abrirEnApp(whatsappUri(numero, mensaje));
+        .abrirEnApp(uriWhatsApp(numero, mensaje));
     if (!ok && mounted) _aviso('No pudimos abrir WhatsApp.');
   }
 

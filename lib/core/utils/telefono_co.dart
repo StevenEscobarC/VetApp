@@ -114,3 +114,21 @@ String? numeroWhatsApp(String raw) {
       return null;
   }
 }
+
+/// Enlace `tel:` para el botón Llamar, o `null` si el número no es un
+/// celular o fijo colombiano ni un internacional. Se construye solo con el
+/// `guardado` de [normalizarTelefono] (dígitos y `+` inicial), así que nada
+/// escrito a mano llega crudo al marcador.
+Uri? enlaceLlamada(String raw) {
+  final r = normalizarTelefono(raw);
+  switch (r.clase) {
+    case ClaseTelefono.celularCo:
+    case ClaseTelefono.fijoCo:
+      return Uri.parse('tel:+${r.guardado}');
+    case ClaseTelefono.internacional:
+      return Uri.parse('tel:${r.guardado}');
+    case ClaseTelefono.desconocido:
+    case ClaseTelefono.vacio:
+      return null;
+  }
+}
