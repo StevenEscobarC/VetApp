@@ -28,21 +28,18 @@ void main() {
   });
 
   group('AppInicial', () {
-    for (final (nombre, tema, relleno, letra) in [
-      (
-        'claro',
-        AppTheme.light,
-        AppColors.surfaceMuted,
-        AppColors.primaryStrong,
-      ),
-      ('oscuro', AppTheme.dark, AppColors.mutedDark, AppColors.primaryHover),
+    // Themes are built inside each test: AppTheme triggers google_fonts,
+    // which needs the test binding.
+    for (final (nombre, oscuro, relleno, letra) in [
+      ('claro', false, AppColors.surfaceMuted, AppColors.primaryStrong),
+      ('oscuro', true, AppColors.mutedDark, AppColors.primaryHover),
     ]) {
       testWidgets('$nombre: círculo 48 superficieSuave y letra acentoFuerte', (
         tester,
       ) async {
         await tester.pumpWidget(
           MaterialApp(
-            theme: tema,
+            theme: oscuro ? AppTheme.dark : AppTheme.light,
             home: const Scaffold(
               body: Center(child: AppInicial(texto: 'Clínica Sol', size: 48)),
             ),
