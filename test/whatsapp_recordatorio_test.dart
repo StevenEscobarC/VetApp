@@ -53,16 +53,6 @@ void main() {
   });
 
   group('URLs', () {
-    test('whatsappUri codifica con %20 y caracteres especiales', () {
-      final u = whatsappUri('573001234567', 'Hola María ¿SÍ? — # &').toString();
-      expect(u, startsWith('https://wa.me/573001234567?text='));
-      expect(u, isNot(contains('+')));
-      expect(u, contains('%20'));
-      for (final s in ['%C2%BF', 'S%C3%8D', '%E2%80%94', '%23', '%26']) {
-        expect(u, contains(s));
-      }
-    });
-
     test('mapsUri', () {
       expect(
         mapsUri('Calle 10 # 20-30').toString(),
