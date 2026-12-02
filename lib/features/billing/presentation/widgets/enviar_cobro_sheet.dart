@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
+import '../../../../core/utils/whatsapp_uri.dart';
 import '../../../appointments/domain/whatsapp_recordatorio.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../clients/presentation/providers/clientes_providers.dart';
@@ -126,7 +127,7 @@ class _EnviarCobroSheetState extends ConsumerState<_EnviarCobroSheet> {
       final ok = await ref
           .read(lanzadorExternoProvider)
           .abrirEnApp(
-            whatsappUri(numero, _mensaje(datos.cobro, datos.clinica)),
+            uriWhatsApp(numero, _mensaje(datos.cobro, datos.clinica)),
           );
       if (!ok && mounted) {
         _aviso('No pudimos abrir WhatsApp. Usa «Compartir PDF».');

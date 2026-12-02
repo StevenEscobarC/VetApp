@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/utils/lanzador_externo.dart';
-import 'package:vetapp/features/appointments/domain/whatsapp_recordatorio.dart';
+import 'package:vetapp/core/utils/whatsapp_uri.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/billing/domain/cobro_failure.dart';
 import 'package:vetapp/features/billing/domain/entities/cobro.dart';
@@ -180,7 +180,7 @@ void main() {
     await tester.tap(find.text('Abrir chat de WhatsApp'));
     await tester.pumpAndSettle();
     expect(l.metodos, ['abrirEnApp']);
-    expect(l.abiertos.single, whatsappUri('573001234567', _mensaje(_cc())));
+    expect(l.abiertos.single, uriWhatsApp('573001234567', _mensaje(_cc())));
   });
 
   testWidgets('WhatsApp no abre -> aviso', (tester) async {

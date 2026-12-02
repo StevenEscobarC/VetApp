@@ -30,11 +30,6 @@ String mensajeRecordatorio({
       '$lugar. — $firma. Responda SÍ para confirmar.';
 }
 
-/// Enlace `wa.me`. Se usa `Uri.encodeComponent` y nunca `queryParameters`,
-/// que emite `+` para los espacios.
-Uri whatsappUri(String numero, String mensaje) =>
-    Uri.parse('https://wa.me/$numero?text=${Uri.encodeComponent(mensaje)}');
-
 /// Indicaciones de Google Maps hacia [direccion] sin pedir permiso de
 /// ubicación (D-02).
 Uri mapsUri(String direccion) => Uri.parse(
