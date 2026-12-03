@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' as io;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:vetapp/core/data/limite_plan_postgrest.dart';
 import 'package:vetapp/core/errors/limite_plan.dart';
 import 'package:vetapp/features/appointments/data/repositories/supabase_cita_repository.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
+import 'package:vetapp/features/appointments/domain/entities/solicitud_cita.dart';
 
 PostgrestException _check(String mensaje) =>
     PostgrestException(message: mensaje, code: '23514');
@@ -39,7 +41,247 @@ SupabaseCitaRepository _repoQueGuarda(
   }),
 );
 
+/// Cuerpo JSON de una petición PATCH/POST guardada.
+Map<String, dynamic> _cuerpo(http.BaseRequest r) =>
+    jsonDecode((r as http.Request).body) as Map<String, dynamic>;
+
+const _filasSolicitudes =
+    '[{"id":"s1","fecha_hora":"2026-12-10T14:00:00+00:00",'
+    '"franja_preferida":"manana","motivo":"Control","created_at":'
+    '"2026-12-01T15:00:00+00:00","veterinario_id":"vet-1",'
+    '"clientes":{"nombre":"María Pérez","telefono":"3000000"},'
+    '"cita_mascotas":[{"mascotas":{"id":"m1","nombre":"Luna","especie":"perro"}}]},'
+    '{"id":"s2","fecha_hora":"2026-12-11T19:00:00+00:00",'
+    '"franja_preferida":"tarde","motivo":"Vacuna","created_at":'
+    '"2026-12-01T16:00:00+00:00","veterinario_id":"vet-1",'
+    '"clientes":{"nombre":"Ana Gómez","telefono":"3000001"},'
+    '"cita_mascotas":[]}]';
+
+Future<void> _aceptar(
+  SupabaseCitaRepository repo, {
+  bool confirmar = false,
+  int duracionMin = 30,
+}) => repo.aceptarSolicitud(
+  id: 'c1',
+  fechaHoraUtc: DateTime.utc(2026, 12, 10, 15),
+  veterinarioId: 'v',
+  confirmar: confirmar,
+  duracionMin: duracionMin,
+);
+
+Matcher _yaAtendida() => throwsA(
+  isA<CitaFailure>()
+      .having((f) => f.message, 'message', 'Esta solicitud ya fue atendida.')
+      .having((f) => f.yaAtendida, 'yaAtendida', isTrue),
+);
+
 void main() {
+  group('entre', () {
+    test('excluye solicitudes en SQL y manda ambos límites de fecha', () async {
+      final peticiones = <http.BaseRequest>[];
+      final r = await _repoQueGuarda(
+        peticiones,
+      ).entre(DateTime.utc(2026, 11, 16, 5), DateTime.utc(2026, 11, 23, 5));
+      expect(r, isEmpty);
+      final req = peticiones.single;
+      expect(req.method, 'GET');
+      expect(req.url.path, endsWith('/rest/v1/citas'));
+      expect(req.url.queryParameters['estado'], 'neq.solicitada');
+      expect(
+        req.url.queryParametersAll['fecha_hora'],
+        containsAll([
+          'gte.2026-11-16T05:00:00.000Z',
+          'lt.2026-11-23T05:00:00.000Z',
+        ]),
+      );
+    });
+  });
+
+  group('proximas (pin)', () {
+    test('las solicitudes nunca cuentan como próximas', () async {
+      final peticiones = <http.BaseRequest>[];
+      await _repoQueGuarda(
+        peticiones,
+      ).proximas(desdeUtc: DateTime.utc(2026, 11, 16));
+      expect(
+        peticiones.single.url.queryParameters['estado'],
+        anyOf('in.(pendiente,confirmada)', 'in.("pendiente","confirmada")'),
+      );
+    });
+  });
+
+  group('solicitudes', () {
+    test('lee eq.solicitada por created_at ascendente y mapea', () async {
+      final peticiones = <http.BaseRequest>[];
+      final r = await _repoQueGuarda(
+        peticiones,
+        body: _filasSolicitudes,
+      ).solicitudes();
+      final req = peticiones.single;
+      expect(req.method, 'GET');
+      expect(req.url.path, endsWith('/rest/v1/citas'));
+      final q = req.url.queryParameters;
+      expect(q['estado'], 'eq.solicitada');
+      expect(q['order'], anyOf('created_at.asc', 'created_at.asc.nullslast'));
+      expect(r, hasLength(2));
+      expect(r.first, isA<SolicitudCita>());
+      expect(r.first.clienteNombre, 'María Pérez');
+      expect(r.first.nombresMascotas, 'Luna');
+      expect(r.last.franja, FranjaSolicitud.tarde);
+    });
+
+    test('un SocketException se relanza tal cual', () async {
+      final repo = _repoHttp(
+        MockClient((_) async => throw const io.SocketException('sin red')),
+      );
+      await expectLater(repo.solicitudes(), throwsA(isA<io.SocketException>()));
+    });
+
+    test('un error inesperado se vuelve CitaFailure genérico', () async {
+      final repo = _repoQueGuarda([], body: '{"no":"es lista"}');
+      await expectLater(
+        repo.solicitudes(),
+        throwsA(
+          isA<CitaFailure>().having(
+            (f) => f.message,
+            'message',
+            'No pudimos cargar las solicitudes.',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('aceptarSolicitud', () {
+    test('PATCH guardado con estado, fecha, veterinario y duración', () async {
+      final peticiones = <http.BaseRequest>[];
+      await _aceptar(_repoQueGuarda(peticiones, body: '[{"id":"c1"}]'));
+      final req = peticiones.single;
+      expect(req.method, 'PATCH');
+      expect(req.url.path, endsWith('/rest/v1/citas'));
+      final q = req.url.queryParameters;
+      expect(q['id'], 'eq.c1');
+      expect(q['estado'], 'eq.solicitada');
+      expect(q['select'], 'id');
+      expect(_cuerpo(req), {
+        'estado': 'pendiente',
+        'fecha_hora': '2026-12-10T15:00:00.000Z',
+        'veterinario_id': 'v',
+        'duracion_min': 30,
+      });
+    });
+
+    test('confirmar manda confirmada', () async {
+      final peticiones = <http.BaseRequest>[];
+      await _aceptar(
+        _repoQueGuarda(peticiones, body: '[{"id":"c1"}]'),
+        confirmar: true,
+        duracionMin: 45,
+      );
+      expect(_cuerpo(peticiones.single)['estado'], 'confirmada');
+      expect(_cuerpo(peticiones.single)['duracion_min'], 45);
+    });
+
+    test('0 filas: ya fue atendida', () async {
+      await expectLater(_aceptar(_repoQueGuarda([])), _yaAtendida());
+    });
+
+    test('LP004 conserva el límite del plan', () async {
+      await expectLater(
+        _aceptar(
+          _repoQueGuarda(
+            [],
+            body: '{"code":"LP004","message":"x"}',
+            status: 400,
+          ),
+        ),
+        throwsA(
+          isA<CitaFailure>()
+              .having((f) => f.limite, 'limite', LimitePlan.soloLectura)
+              .having((f) => f.yaAtendida, 'yaAtendida', isFalse),
+        ),
+      );
+    });
+
+    test('la solicitud original no se puede modificar (23514)', () async {
+      await expectLater(
+        _aceptar(
+          _repoQueGuarda(
+            [],
+            body:
+                '{"code":"23514","message":'
+                '"La solicitud original no se puede modificar."}',
+            status: 400,
+          ),
+        ),
+        throwsA(
+          isA<CitaFailure>().having(
+            (f) => f.message,
+            'message',
+            'Esta solicitud no se puede modificar.',
+          ),
+        ),
+      );
+    });
+  });
+
+  group('rechazarSolicitud', () {
+    test('motivo en blanco se manda como null, con el mismo guard', () async {
+      final peticiones = <http.BaseRequest>[];
+      await _repoQueGuarda(
+        peticiones,
+        body: '[{"id":"c1"}]',
+      ).rechazarSolicitud('c1', motivo: '  ');
+      final req = peticiones.single;
+      expect(req.method, 'PATCH');
+      final q = req.url.queryParameters;
+      expect(q['id'], 'eq.c1');
+      expect(q['estado'], 'eq.solicitada');
+      expect(q['select'], 'id');
+      expect(_cuerpo(req), {'estado': 'cancelada', 'motivo_rechazo': null});
+    });
+
+    test('un motivo con texto se recorta', () async {
+      final peticiones = <http.BaseRequest>[];
+      await _repoQueGuarda(
+        peticiones,
+        body: '[{"id":"c1"}]',
+      ).rechazarSolicitud('c1', motivo: '  Sin agenda  ');
+      expect(_cuerpo(peticiones.single)['motivo_rechazo'], 'Sin agenda');
+    });
+
+    test('0 filas: ya fue atendida', () async {
+      await expectLater(
+        _repoQueGuarda([]).rechazarSolicitud('c1'),
+        _yaAtendida(),
+      );
+    });
+  });
+
+  group('mensajeErrorCita - solicitudes', () {
+    test('solicitud original inmutable', () {
+      expect(
+        mensajeErrorCita(
+          _check('La solicitud original no se puede modificar.'),
+          estado: true,
+        ),
+        'Esta solicitud no se puede modificar.',
+      );
+    });
+
+    test('motivo de rechazo fuera de un rechazo', () {
+      expect(
+        mensajeErrorCita(
+          _check(
+            'El motivo de rechazo solo se registra al rechazar una solicitud.',
+          ),
+          estado: true,
+        ),
+        'El motivo solo se registra al rechazar una solicitud.',
+      );
+    });
+  });
+
   group('proximas', () {
     test('filtra estado en SQL, desde, orden y límite', () async {
       final peticiones = <http.BaseRequest>[];
