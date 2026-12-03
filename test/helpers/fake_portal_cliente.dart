@@ -1,8 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/misc.dart';
 import 'package:vetapp/features/client_portal/data/repositories/supabase_portal_cliente_repository.dart';
 import 'package:vetapp/features/client_portal/domain/mis_mascotas.dart';
 import 'package:vetapp/features/client_portal/domain/resultado_vinculacion.dart';
+import 'package:vetapp/features/client_portal/presentation/providers/portal_cliente_providers.dart';
+
+/// Overrides para cualquier test que lea los providers del portal: el
+/// repositorio queda en memoria y nunca llega a `Supabase.instance`.
+List<Override> portalOverrides({FakePortalClienteRepository? repo}) => [
+  portalClienteRepositoryProvider.overrideWithValue(
+    repo ?? FakePortalClienteRepository(),
+  ),
+];
 
 /// Una solicitud de cita registrada por [FakePortalClienteRepository].
 typedef SolicitudRegistrada = ({
