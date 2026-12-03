@@ -91,12 +91,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('con URL firmada pinta la imagen de red de 48', (
-      tester,
-    ) async {
+    testWidgets('con URL firmada pinta la imagen de red de 48', (tester) async {
       await tester.pumpWidget(
         _app(
-          const LogoClinicaDirectorio(nombre: 'Sol', logoPath: 'c1/logo.jpg'),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: LogoClinicaDirectorio(
+              nombre: 'Sol',
+              logoPath: 'c1/logo.jpg',
+            ),
+          ),
           overrides: [
             clinicaLogoUrlProvider.overrideWith(
               (ref, path) async => 'https://example.test/logo',
@@ -163,7 +167,7 @@ void main() {
       expect(conResenas, findsOneWidget);
       expect(
         tester.getSemantics(conResenas),
-        containsSemantics(isButton: true, hasTapAction: true),
+        isSemantics(isButton: true, hasTapAction: true),
       );
       expect(
         find.bySemanticsLabel(
@@ -179,7 +183,9 @@ void main() {
     ) async {
       var toques = 0;
       await tester.pumpWidget(
-        _app(ClinicaDirectorioCard(clinica: _calificada, onTap: () => toques++)),
+        _app(
+          ClinicaDirectorioCard(clinica: _calificada, onTap: () => toques++),
+        ),
       );
       expect(
         tester.getSize(find.byType(ClinicaDirectorioCard)).height,
