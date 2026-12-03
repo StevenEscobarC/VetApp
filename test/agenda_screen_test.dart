@@ -5,10 +5,12 @@ import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
+import 'package:vetapp/features/appointments/domain/entities/solicitud_cita.dart';
 import 'package:vetapp/features/appointments/presentation/agenda_routes.dart';
 import 'package:vetapp/features/appointments/presentation/providers/citas_providers.dart';
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
 import 'package:vetapp/features/appointments/presentation/screens/agenda_screen.dart';
+import 'package:vetapp/features/appointments/presentation/screens/solicitudes_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vetapp/core/widgets/status/vet_avatar.dart';
@@ -18,6 +20,7 @@ import 'package:vetapp/features/team/presentation/providers/team_providers.dart'
 
 import 'helpers/fake_auth.dart';
 import 'helpers/fake_citas.dart';
+import 'helpers/fake_plan.dart';
 import 'helpers/fake_team.dart';
 import 'helpers/fake_recordatorios.dart';
 import 'helpers/router_harness.dart';
@@ -59,7 +62,116 @@ void _pantallaGrande(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+SolicitudCita _solicitudAviso(String id) => SolicitudCita(
+  id: id,
+  fechaPreferida: deBogota(2026, 10, 9, 14),
+  franja: FranjaSolicitud.tarde,
+  motivo: 'Control',
+  recibidaEn: deBogota(2026, 9, 29, 10),
+  clienteNombre: 'Rita Gómez',
+  mascotas: const [
+    MascotaDeCita(id: 'm-luna', nombre: 'Luna', especie: 'perro'),
+  ],
+  veterinarioId: 'vet-1',
+);
+
+Widget _agendaAviso(FakeCitaRepository repo, {bool soloLectura = false}) =>
+    routerHarness(
+      initialLocation: '/agenda',
+      routes: [agendaRoute],
+      overrides: [
+        citaRepositoryProvider.overrideWithValue(repo),
+        authProfileProvider.overrideWith(
+          () => FakeAuthProfileNotifier(profile: vetProfile),
+        ),
+        teamRepositoryProvider.overrideWithValue(
+          FakeTeamRepository(miembrosFixture: [miembroAna]),
+        ),
+        clockProvider.overrideWithValue(() => deBogota(2026, 9, 30, 9, 35)),
+        ...planOverrides(plan: soloLectura ? planSoloLectura : null),
+      ],
+    );
+
 void main() {
+  group('AgendaScreen - aviso de solicitudes', () {
+    testWidgets('0 solicitudes: no ocupa espacio', (tester) async {
+      _pantallaGrande(tester);
+      await tester.pumpWidget(_agendaAviso(FakeCitaRepository()));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('solicitud'), findsNothing);
+      expect(find.byIcon(Icons.inbox_outlined), findsNothing);
+    });
+
+    testWidgets('2 solicitudes: aviso arriba de la semana', (tester) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitudAviso('s-1'), _solicitudAviso('s-2')],
+      );
+      await tester.pumpWidget(_agendaAviso(repo));
+      await tester.pumpAndSettle();
+      final aviso = find.text('2 solicitudes de cita');
+      expect(aviso, findsOneWidget);
+      expect(
+        tester.getTopLeft(aviso).dy,
+        lessThan(tester.getTopLeft(_celda(2026, 9, 30)).dy),
+      );
+      expect(
+        find.bySemanticsLabel(
+          '2 solicitudes de cita pendientes de respuesta. Abre la lista',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('1 solicitud: singular', (tester) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitudAviso('s-1')],
+      );
+      await tester.pumpWidget(_agendaAviso(repo));
+      await tester.pumpAndSettle();
+      expect(find.text('1 solicitud de cita'), findsOneWidget);
+    });
+
+    testWidgets('error: el aviso se oculta', (tester) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitudAviso('s-1')],
+        errorSolicitudes: const CitaFailure(
+          'No pudimos cargar las solicitudes.',
+        ),
+      );
+      await tester.pumpWidget(_agendaAviso(repo));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('solicitud'), findsNothing);
+    });
+
+    testWidgets('tocar abre /agenda/solicitudes', (tester) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitudAviso('s-1')],
+      );
+      await tester.pumpWidget(_agendaAviso(repo));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1 solicitud de cita'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SolicitudesScreen), findsOneWidget);
+    });
+
+    testWidgets('solo lectura: visible y navegable', (tester) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitudAviso('s-1')],
+      );
+      await tester.pumpWidget(_agendaAviso(repo, soloLectura: true));
+      await tester.pumpAndSettle();
+      expect(find.text('1 solicitud de cita'), findsOneWidget);
+      await tester.tap(find.text('1 solicitud de cita'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SolicitudesScreen), findsOneWidget);
+    });
+  });
+
   group('AgendaScreen equipo', () {
     testWidgets('un solo vet: sin filtro ni marcas (D-00)', (tester) async {
       _pantallaGrande(tester);
