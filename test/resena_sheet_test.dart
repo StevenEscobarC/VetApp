@@ -80,8 +80,10 @@ Future<void> _abrir(
   await tester.pumpAndSettle();
 }
 
-AppButton _boton(WidgetTester tester, String label) =>
-    tester.widget<AppButton>(find.widgetWithText(AppButton, label));
+/// Por `label` (no por texto): con `isLoading` el botón muestra un spinner.
+AppButton _boton(WidgetTester tester, String label) => tester.widget<AppButton>(
+  find.byWidgetPredicate((w) => w is AppButton && w.label == label),
+);
 
 Finder _estrella(int i) => find.byKey(ValueKey('estrella-$i'));
 
@@ -161,6 +163,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await _abrir(tester, repo);
     await tester.tap(_estrella(5));
+    await tester.pump();
     await tester.enterText(find.byType(TextFormField), 'Muy amables');
     await tester.tap(find.text('Publicar reseña'));
     await tester.pumpAndSettle();
@@ -185,6 +188,7 @@ void main() {
     );
     await _abrir(tester, repo);
     await tester.tap(_estrella(2));
+    await tester.pump();
     await tester.tap(find.text('Publicar reseña'));
     await tester.pumpAndSettle();
     expect(
@@ -199,11 +203,12 @@ void main() {
     final repo = FakeDirectorioRepository(bloqueo: Completer<void>());
     await _abrir(tester, repo);
     await tester.tap(_estrella(4));
+    await tester.pump();
     await tester.tap(find.text('Publicar reseña'));
     await tester.pump();
     expect(_boton(tester, 'Publicar reseña').isLoading, isTrue);
     await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Calificar Clínica Sol'), findsOneWidget);
     repo.bloqueo!.complete();
     await tester.pumpAndSettle();
