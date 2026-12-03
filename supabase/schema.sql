@@ -5688,4 +5688,285 @@ $$;
 revoke all on function public.inicio_resumen() from public, anon;
 grant execute on function public.inicio_resumen() to authenticated;
 
+-- ===== Fase 9: Directorio (delta idempotente) =====
+-- El CLIENTE explora el directorio, reseña, se vincula con un código y solicita citas. Decisiones:
+--  D-03 directorio por RPC security definer en lista blanca (las RLS de clinicas siguen privadas; nunca nit,
+--       plan ni datos de clientes). D-04 logo solo si el plan lo permite (_plan_efectivo.logo_permitido), también
+--       en Storage. D-05 clinicas.visible_en_directorio y clinicas.horario (200), editables por el admin.
+--  D-08/D-09 solicitudes de cita: estado 'solicitada' creado solo por solicitar_cita; aceptar/rechazar es el
+--       update directo del veterinario (citas_update + citas_validar_update endurecido + guard_solo_lectura).
+--  D-10 vinculación de un solo uso con límite de 5 fallos por hora (vinculacion_intentos), sin raise en fallos.
+--  D-11 Mis mascotas y carné del dueño en solo lectura. D-12..D-14 resenas: una por (clínica, autor), 1..5
+--       estrellas, 500 caracteres, lectura para authenticated, escritura solo del autor CLIENTE, borrable.
+--  D-15 sin límite de plan para directorio, reseñas y solicitudes. D-16 smoke T41..T66.
+-- Regla futura (diferida, no se aplica en v1): reseñar "solo con cita real" en la clínica.
+-- Toda función definer valida el rol y filtra por auth.uid(); el CLIENTE sigue sin políticas en las tablas de
+-- la clínica (clinicas, clientes, mascotas, citas, cita_mascotas, dosis_aplicadas).
+
+-- 1. Columnas del directorio (D-05).
+alter table public.clinicas add column if not exists visible_en_directorio boolean not null default true;
+alter table public.clinicas add column if not exists horario text;
+alter table public.clinicas drop constraint if exists clinicas_horario_longitud;
+alter table public.clinicas add constraint clinicas_horario_longitud
+  check (horario is null or char_length(horario) <= 200);
+
+-- 2. Helpers de rol y de directorio. es_cliente() mira rol = 'CLIENTE' (no "not es_veterinario()", que sería
+-- verdadero para un veterinario retirado, Pitfall 3). Las políticas los llaman: execute para authenticated.
+create or replace function public.es_cliente()
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (
+  select 1 from public.perfiles
+  where id = auth.uid() and rol = 'CLIENTE'
+) $$;
+
+-- Clínica listable: visible y con al menos un veterinario activo.
+create or replace function public._clinica_en_directorio(p_clinica uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (
+  select 1 from public.clinicas c
+  where c.id = p_clinica and c.visible_en_directorio
+    and exists (select 1 from public.perfiles p
+                where p.clinica_id = c.id and p.rol = 'VETERINARIO' and p.activo)
+) $$;
+
+-- 3. Reseñas (REV-01..04).
+create table if not exists public.resenas (
+  id uuid primary key default gen_random_uuid(),
+  clinica_id uuid not null references public.clinicas(id) on delete cascade,
+  autor_id uuid not null references public.perfiles(id) on delete cascade,
+  estrellas smallint not null,
+  comentario text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.resenas drop constraint if exists resenas_estrellas_rango;
+alter table public.resenas add constraint resenas_estrellas_rango check (estrellas between 1 and 5);
+alter table public.resenas drop constraint if exists resenas_comentario_longitud;
+alter table public.resenas add constraint resenas_comentario_longitud
+  check (comentario is null or char_length(comentario) <= 500);
+-- REV-02: una reseña por cliente y clínica.
+alter table public.resenas drop constraint if exists resenas_clinica_autor_key;
+alter table public.resenas add constraint resenas_clinica_autor_key unique (clinica_id, autor_id);
+create index if not exists resenas_clinica_reciente_idx on public.resenas (clinica_id, updated_at desc, id desc);
+create index if not exists resenas_autor_idx on public.resenas (autor_id);
+
+drop trigger if exists resenas_tocar_updated_at on public.resenas;
+create trigger resenas_tocar_updated_at before update on public.resenas
+for each row execute procedure public.tocar_updated_at();
+
+alter table public.resenas enable row level security;
+
+-- D-13: cualquier usuario autenticado lee; solo el autor CLIENTE escribe, y solo en clínicas del directorio.
+drop policy if exists resenas_select on public.resenas;
+create policy resenas_select on public.resenas for select to authenticated using (true);
+drop policy if exists resenas_insert on public.resenas;
+create policy resenas_insert on public.resenas for insert to authenticated
+  with check (autor_id = auth.uid() and public.es_cliente() and public._clinica_en_directorio(clinica_id));
+drop policy if exists resenas_update on public.resenas;
+create policy resenas_update on public.resenas for update to authenticated
+  using (autor_id = auth.uid() and public.es_cliente())
+  with check (autor_id = auth.uid() and public.es_cliente());
+-- D-14: el cliente borra su reseña; la clínica no borra ni responde en v1.
+drop policy if exists resenas_delete on public.resenas;
+create policy resenas_delete on public.resenas for delete to authenticated
+  using (autor_id = auth.uid() and public.es_cliente());
+
+-- Privilegios por columna: el autor no mueve su reseña de clínica ni cambia el autor. La lectura directa
+-- expone autor_id (uuid, no PII; riesgo aceptado T-09-03): la app usa las RPC, que nunca lo devuelven.
+revoke all on public.resenas from public, anon;
+revoke all on public.resenas from authenticated;
+grant select, insert, delete on public.resenas to authenticated;
+revoke update on public.resenas from authenticated;
+grant update (estrellas, comentario) on public.resenas to authenticated;
+
+-- 4. Lecturas del directorio (lista blanca explícita: nunca la fila completa de clinicas).
+-- calificacion = round(avg(estrellas), 1) en un solo lugar (REV-05); la app no recalcula promedios.
+drop function if exists public.directorio_clinicas();
+create or replace function public.directorio_clinicas()
+returns table (id uuid, nombre text, ciudad text, direccion text, telefono text,
+               horario text, logo_path text, calificacion numeric, num_resenas int)
+language sql
+stable
+security definer set search_path = public
+as $$
+  select c.id, c.nombre, c.ciudad, c.direccion, c.telefono, nullif(btrim(c.horario), ''),
+         case when coalesce((select e.logo_permitido from public._plan_efectivo(c.id) e), false)
+              then c.logo_path end,
+         r.promedio, coalesce(r.n, 0)
+  from public.clinicas c
+  left join lateral (
+    select round(avg(x.estrellas)::numeric, 1) as promedio, count(*)::int as n
+    from public.resenas x where x.clinica_id = c.id
+  ) r on true
+  where auth.uid() is not null and public._clinica_en_directorio(c.id)
+  order by r.promedio desc nulls last, c.nombre, c.id
+$$;
+
+-- Detalle: los mismos campos más vinculado, mi_resena, 3 reseñas recientes ajenas y el total. Devuelve null
+-- tanto para una clínica oculta como para un id inexistente (sin oráculo).
+drop function if exists public.directorio_clinica(uuid);
+create or replace function public.directorio_clinica(p_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := auth.uid();
+  v_res jsonb;
+begin
+  if v_uid is null or p_id is null or not public._clinica_en_directorio(p_id) then
+    return null;
+  end if;
+
+  select jsonb_build_object(
+    'id', c.id,
+    'nombre', c.nombre,
+    'ciudad', c.ciudad,
+    'direccion', c.direccion,
+    'telefono', c.telefono,
+    'horario', nullif(btrim(c.horario), ''),
+    'logo_path', case when coalesce((select e.logo_permitido from public._plan_efectivo(c.id) e), false) then c.logo_path end,
+    'calificacion', (select round(avg(x.estrellas)::numeric, 1) from public.resenas x where x.clinica_id = c.id),
+    'num_resenas', (select count(*)::int from public.resenas x where x.clinica_id = c.id),
+    'total_resenas', (select count(*)::int from public.resenas x where x.clinica_id = c.id),
+    'vinculado', exists (select 1 from public.clientes cl where cl.clinica_id = c.id and cl.perfiles_id = v_uid),
+    'mi_resena', (
+      select jsonb_build_object(
+        'id', r.id,
+        'autor', coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente'),
+        'estrellas', r.estrellas,
+        'comentario', r.comentario,
+        'created_at', r.created_at,
+        'updated_at', r.updated_at,
+        'es_mia', true
+      )
+      from public.resenas r
+      left join public.perfiles p on p.id = r.autor_id
+      where r.clinica_id = c.id and r.autor_id = v_uid
+    ),
+    'resenas_recientes', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', t.id,
+          'autor', t.autor,
+          'estrellas', t.estrellas,
+          'comentario', t.comentario,
+          'created_at', t.created_at,
+          'updated_at', t.updated_at,
+          'es_mia', false
+        )
+        order by t.updated_at desc, t.id desc
+      )
+      from (
+        select r.id, coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente') as autor,
+               r.estrellas, r.comentario, r.created_at, r.updated_at
+        from public.resenas r
+        left join public.perfiles p on p.id = r.autor_id
+        where r.clinica_id = c.id and r.autor_id <> v_uid
+        order by r.updated_at desc, r.id desc
+        limit 3
+      ) t
+    ), '[]'::jsonb)
+  )
+  into v_res
+  from public.clinicas c
+  where c.id = p_id;
+
+  return v_res;
+end;
+$$;
+
+-- Reseñas paginadas por cursor (updated_at desc, id desc). Vacío si la clínica no está en el directorio.
+drop function if exists public.resenas_clinica(uuid, timestamptz, uuid, int);
+create or replace function public.resenas_clinica(
+  p_clinica uuid,
+  p_antes timestamptz default null,
+  p_antes_id uuid default null,
+  p_limite int default 20
+)
+returns table (id uuid, autor text, estrellas smallint, comentario text,
+               created_at timestamptz, updated_at timestamptz, es_mia boolean)
+language sql
+stable
+security definer set search_path = public
+as $$
+  select r.id,
+         coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente'),
+         r.estrellas,
+         r.comentario,
+         r.created_at,
+         r.updated_at,
+         coalesce(r.autor_id = auth.uid(), false)
+  from public.resenas r
+  left join public.perfiles p on p.id = r.autor_id
+  where auth.uid() is not null
+    and r.clinica_id = p_clinica
+    and public._clinica_en_directorio(p_clinica)
+    and (
+      p_antes is null
+      or (p_antes_id is null and r.updated_at < p_antes)
+      or (p_antes_id is not null and (r.updated_at, r.id) < (p_antes, p_antes_id))
+    )
+  order by r.updated_at desc, r.id desc
+  limit least(greatest(coalesce(p_limite, 20), 1), 50)
+$$;
+
+-- 5. Upsert de la reseña del llamador. security invoker: la RLS de resenas aplica adentro (solo CLIENTE,
+-- solo clínicas del directorio para crear, solo estrellas y comentario para actualizar).
+drop function if exists public.guardar_resena(uuid, int, text);
+create or replace function public.guardar_resena(p_clinica_id uuid, p_estrellas int, p_comentario text)
+returns uuid
+language plpgsql
+volatile
+security invoker
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.resenas (clinica_id, autor_id, estrellas, comentario)
+  values (p_clinica_id, auth.uid(), p_estrellas, nullif(btrim(p_comentario), ''))
+  on conflict (clinica_id, autor_id) do update
+     set estrellas = excluded.estrellas, comentario = excluded.comentario
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- 6. Logo para el CLIENTE (D-04): true solo si p_name es EXACTAMENTE el logo vigente de una clínica cuyo plan
+-- permite logo y que está en el directorio o vinculada al llamador. El bucket sigue privado; la política de
+-- veterinarios (clinica_logos_select) no cambia y las permisivas se combinan con OR.
+create or replace function public.logo_visible_para_mi(p_name text)
+returns boolean language sql stable security definer set search_path = public
+as $$ select auth.uid() is not null and exists (
+  select 1 from public.clinicas c
+  where c.logo_path = p_name
+    and coalesce((select e.logo_permitido from public._plan_efectivo(c.id) e), false)
+    and (public._clinica_en_directorio(c.id)
+         or exists (select 1 from public.clientes cl where cl.clinica_id = c.id and cl.perfiles_id = auth.uid()))
+) $$;
+
+drop policy if exists clinica_logos_directorio_select on storage.objects;
+create policy clinica_logos_directorio_select on storage.objects
+  for select to authenticated
+  using (bucket_id = 'clinica-logos' and public.logo_visible_para_mi(name));
+
+-- 7. Grants de la parte A: nada para anon; authenticated ejecuta todas (los helpers los usan las políticas).
+revoke all on function public.es_cliente() from public, anon;
+grant execute on function public.es_cliente() to authenticated;
+revoke all on function public._clinica_en_directorio(uuid) from public, anon;
+grant execute on function public._clinica_en_directorio(uuid) to authenticated;
+revoke all on function public.directorio_clinicas() from public, anon;
+grant execute on function public.directorio_clinicas() to authenticated;
+revoke all on function public.directorio_clinica(uuid) from public, anon;
+grant execute on function public.directorio_clinica(uuid) to authenticated;
+revoke all on function public.resenas_clinica(uuid, timestamptz, uuid, int) from public, anon;
+grant execute on function public.resenas_clinica(uuid, timestamptz, uuid, int) to authenticated;
+revoke all on function public.guardar_resena(uuid, int, text) from public, anon;
+grant execute on function public.guardar_resena(uuid, int, text) to authenticated;
+revoke all on function public.logo_visible_para_mi(text) from public, anon;
+grant execute on function public.logo_visible_para_mi(text) to authenticated;
+
 notify pgrst, 'reload schema';
