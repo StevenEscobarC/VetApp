@@ -1,23 +1,44 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/clinic/domain/clinica_failure.dart';
 import 'package:vetapp/features/clinic/presentation/providers/clinica_providers.dart';
+import 'package:vetapp/features/clinical_history/presentation/providers/historia_clinica_pdf_providers.dart';
 import 'package:vetapp/features/plan/domain/mi_plan.dart';
+import 'package:vetapp/features/vaccination/data/services/carne_pdf_service.dart';
 import 'package:vetapp/features/vaccination/domain/entities/carne.dart';
 import 'package:vetapp/features/vaccination/domain/entities/protocolo.dart';
 import 'package:vetapp/features/vaccination/domain/vacuna_failure.dart';
+import 'package:vetapp/features/vaccination/presentation/providers/carne_pdf_providers.dart';
+import 'package:vetapp/features/vaccination/presentation/providers/enlace_carne_providers.dart';
 import 'package:vetapp/features/vaccination/presentation/providers/vacuna_providers.dart';
 import 'package:vetapp/features/vaccination/presentation/screens/carne_screen.dart';
 
 import 'helpers/fake_auth.dart';
+import 'helpers/fake_pdf.dart';
 import 'helpers/fake_plan.dart';
 import 'helpers/fake_vacunas.dart';
 import 'helpers/router_harness.dart';
+
+class _PdfFalso implements CarnePdfService {
+  int llamadas = 0;
+
+  @override
+  Future<Uint8List> generar({
+    required Carne carne,
+    required DateTime generadoEn,
+  }) async {
+    llamadas++;
+    return Uint8List.fromList([37, 80, 68, 70]);
+  }
+}
 
 BiologicoCarne _bio({
   required String codigo,
@@ -206,6 +227,40 @@ Widget _app({
       ),
       vacunaRepositoryProvider.overrideWithValue(repo),
       ...extra,
+    ],
+  );
+}
+
+/// Carné del dueño (Fase 9): sin overrides de plan (las pantallas del
+/// cliente nunca leen el plan) y con el enlace público vigilado.
+Widget _appDueno({
+  required FakeVacunaRepository repo,
+  required _PdfFalso servicio,
+  required CompartirPdfFalso pdf,
+  required void Function() alLeerEnlace,
+  bool abrirCompartir = false,
+}) {
+  return routerHarness(
+    initialLocation: '/cliente/mascotas/m-1/carne',
+    routes: [
+      GoRoute(
+        path: '/cliente/mascotas/:id/carne',
+        builder: (_, state) => CarneScreen(
+          mascotaId: state.pathParameters['id']!,
+          soloLectura: true,
+          abrirCompartir: abrirCompartir,
+        ),
+      ),
+    ],
+    overrides: [
+      vacunaRepositoryProvider.overrideWithValue(repo),
+      carnePdfServiceProvider.overrideWithValue(servicio),
+      compartirPdfProvider.overrideWithValue(pdf.call),
+      clockProvider.overrideWithValue(() => DateTime.utc(2026, 10, 2, 15)),
+      enlaceCarneProvider('m-1').overrideWith((ref) {
+        alLeerEnlace();
+        throw StateError('el dueño no crea enlaces públicos');
+      }),
     ],
   );
 }
@@ -615,6 +670,87 @@ void main() {
 
       expect(find.byIcon(Icons.lock_outline), findsNothing);
       expect(find.byIcon(Icons.add), findsOneWidget);
+    });
+  });
+
+  group('soloLectura (dueño)', () {
+    testWidgets('sin "Registrar dosis", sin candado y sin menú de anular; '
+        'las tarjetas y chips siguen', (tester) async {
+      _pantallaAlta(tester);
+      var leido = false;
+      final repo = FakeVacunaRepository(carnes: {'m-1': _carne()});
+      await tester.pumpWidget(
+        _appDueno(
+          repo: repo,
+          servicio: _PdfFalso(),
+          pdf: CompartirPdfFalso(),
+          alLeerEnlace: () => leido = true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Registrar dosis'), findsNothing);
+      expect(find.byIcon(Icons.lock_outline), findsNothing);
+      expect(find.byType(PopupMenuButton<String>), findsNothing);
+      expect(find.byTooltip('Más acciones'), findsNothing);
+      expect(find.text('Polivalente'), findsWidgets);
+      expect(find.text('Antirrábica'), findsWidgets);
+      expect(find.text('Dosis 2 de 3'), findsOneWidget);
+      expect(find.text('Venció hace 12 días'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Compartir carné'), findsOneWidget);
+      expect(leido, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('"Compartir carné" genera y comparte el PDF directo, sin hoja '
+        'ni enlace público', (tester) async {
+      _pantallaAlta(tester);
+      var leido = false;
+      final servicio = _PdfFalso();
+      final pdf = CompartirPdfFalso();
+      final repo = FakeVacunaRepository(carnes: {'m-1': _carne()});
+      await tester.pumpWidget(
+        _appDueno(
+          repo: repo,
+          servicio: servicio,
+          pdf: pdf,
+          alLeerEnlace: () => leido = true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(AppButton, 'Compartir carné'));
+      await tester.pumpAndSettle();
+
+      expect(servicio.llamadas, 1);
+      expect(pdf.llamadas, hasLength(1));
+      expect(pdf.llamadas.single.filename, 'Carne_Luna_2026-10-02.pdf');
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Compartir carné de Luna'), findsNothing);
+      expect(leido, isFalse);
+      expect(repo.llamadas.where((l) => l.metodo == 'enlaceCarne'), isEmpty);
+    });
+
+    testWidgets('abrirCompartir se ignora: no abre ninguna hoja', (
+      tester,
+    ) async {
+      _pantallaAlta(tester);
+      var leido = false;
+      final repo = FakeVacunaRepository(carnes: {'m-1': _carne()});
+      await tester.pumpWidget(
+        _appDueno(
+          repo: repo,
+          servicio: _PdfFalso(),
+          pdf: CompartirPdfFalso(),
+          alLeerEnlace: () => leido = true,
+          abrirCompartir: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Compartir carné de Luna'), findsNothing);
+      expect(leido, isFalse);
     });
   });
 }
