@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/data/supabase_client_provider.dart';
 import '../../../../core/utils/zona_bogota.dart';
@@ -8,6 +9,7 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../clients/domain/entities/cliente.dart';
 import '../../../clients/presentation/providers/clientes_providers.dart';
 import '../../domain/entities/cita.dart';
+import '../../domain/entities/solicitud_cita.dart';
 import '../../domain/filtro_agenda.dart';
 
 final citaRepositoryProvider = Provider<SupabaseCitaRepository>((ref) {
@@ -44,6 +46,17 @@ class CitasRevision extends Notifier<int> {
 final citasRevisionProvider = NotifierProvider<CitasRevision, int>(
   CitasRevision.new,
 );
+
+/// Solicitudes de cita pendientes de toda la clínica (ignora
+/// [filtroAgendaProvider]: cualquier veterinario puede atenderlas). Se
+/// refresca al volver a primer plano y tras cada escritura de citas.
+final solicitudesProvider = FutureProvider.autoDispose<List<SolicitudCita>>((
+  ref,
+) {
+  AlReanudar.enRef(ref, ref.invalidateSelf);
+  ref.watch(citasRevisionProvider);
+  return ref.watch(citaRepositoryProvider).solicitudes();
+});
 
 /// Filtro de la agenda. `autoDispose` y sin persistencia: la agenda siempre
 /// reabre en "Mías" (D-08).
@@ -150,6 +163,49 @@ class CitaActions {
     } finally {
       _ref.read(inicioRevisionProvider.notifier).incrementar();
     }
+  }
+
+  /// Acepta una solicitud. Todo el refresco va en `finally`: si otro colega
+  /// ya la atendió ([CitaFailure.yaAtendida]) la lista igual se actualiza.
+  Future<void> aceptarSolicitud({
+    required String id,
+    required DateTime fechaHoraUtc,
+    required String veterinarioId,
+    required bool confirmar,
+    required int duracionMin,
+  }) async {
+    try {
+      await _ref
+          .read(citaRepositoryProvider)
+          .aceptarSolicitud(
+            id: id,
+            fechaHoraUtc: fechaHoraUtc,
+            veterinarioId: veterinarioId,
+            confirmar: confirmar,
+            duracionMin: duracionMin,
+          );
+    } finally {
+      _refrescarSolicitudes();
+    }
+  }
+
+  /// Rechaza una solicitud con un motivo opcional; mismo refresco que
+  /// [aceptarSolicitud].
+  Future<void> rechazarSolicitud(String id, {String? motivo}) async {
+    try {
+      await _ref
+          .read(citaRepositoryProvider)
+          .rechazarSolicitud(id, motivo: motivo);
+    } finally {
+      _refrescarSolicitudes();
+    }
+  }
+
+  void _refrescarSolicitudes() {
+    _ref.invalidate(solicitudesProvider);
+    _ref.invalidate(agendaSemanaProvider);
+    _ref.read(citasRevisionProvider.notifier).incrementar();
+    _ref.read(inicioRevisionProvider.notifier).incrementar();
   }
 
   /// No incrementa la revisión: los recordatorios locales no dependen de esto.
