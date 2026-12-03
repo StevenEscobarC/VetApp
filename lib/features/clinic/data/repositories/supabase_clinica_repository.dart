@@ -13,9 +13,11 @@ class SupabaseClinicaRepository {
 
   final SupabaseClient _client;
 
-  /// Columnas que lee [miClinica] (incluye `nit`, D-04).
+  /// Columnas que lee [miClinica] (incluye `nit`, D-04, y la visibilidad y el
+  /// horario del directorio, D-05).
   static const columnasClinica =
-      'id, nombre, ciudad, direccion, telefono, logo_path, nit';
+      'id, nombre, ciudad, direccion, telefono, logo_path, nit, '
+      'visible_en_directorio, horario';
 
   Future<Clinica> miClinica(String clinicaId) async {
     try {
@@ -35,8 +37,10 @@ class SupabaseClinicaRepository {
     required String ciudad,
     required String direccion,
     required String telefono,
+    required bool visibleEnDirectorio,
     String? logoPath,
     String? nit,
+    String? horario,
   }) => {
     'p_nombre': nombre.trim(),
     'p_ciudad': ciudad.trim(),
@@ -45,17 +49,24 @@ class SupabaseClinicaRepository {
     'p_logo_path': logoPath,
     // Siempre se envía (función de 6 argumentos de 07-04); null lo borra.
     'p_nit': normalizarNit(nit ?? '').valor,
+    // Función de 8 argumentos de 09-03: siempre se envían (reemplazo
+    // completo, como p_nit); el servidor solo conserva los valores si el
+    // llamador los omite. Horario en blanco -> null, que lo borra.
+    'p_visible_en_directorio': visibleEnDirectorio,
+    'p_horario': blancoANull(horario?.trim()),
   };
 
   /// Reemplazo completo: [logoPath] con la ruta actual la conserva, null la
-  /// quita. Igual con [nit].
+  /// quita. Igual con [nit] y [horario].
   Future<Clinica> actualizar({
     required String nombre,
     required String ciudad,
     required String direccion,
     required String telefono,
+    required bool visibleEnDirectorio,
     String? logoPath,
     String? nit,
+    String? horario,
   }) async {
     try {
       final r = await _client.rpc(
@@ -67,6 +78,8 @@ class SupabaseClinicaRepository {
           telefono: telefono,
           logoPath: logoPath,
           nit: nit,
+          visibleEnDirectorio: visibleEnDirectorio,
+          horario: horario,
         ),
       );
       return Clinica.desdeJson(Map<String, dynamic>.from(r as Map));

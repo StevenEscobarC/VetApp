@@ -44,6 +44,7 @@ void main() {
       ciudad: ' Cali',
       direccion: '',
       telefono: ' 300 ',
+      visibleEnDirectorio: true,
       logoPath: null,
     );
     expect(p.keys.toSet(), {
@@ -53,6 +54,8 @@ void main() {
       'p_telefono',
       'p_logo_path',
       'p_nit',
+      'p_visible_en_directorio',
+      'p_horario',
     });
     expect(p['p_nombre'], 'Vet Sol');
     expect(p['p_ciudad'], 'Cali');
@@ -109,6 +112,7 @@ void main() {
           ciudad: 'Cali',
           direccion: '',
           telefono: '300',
+          visibleEnDirectorio: true,
           nit: nit,
         );
 
@@ -133,6 +137,114 @@ void main() {
         SupabaseClinicaRepository.columnasClinica.split(', '),
         contains('nit'),
       );
+    });
+  });
+
+  group('Directorio: visibilidad y horario (D-05)', () {
+    Map<String, dynamic> params({
+      bool visible = true,
+      String? horario,
+      String? nit,
+      String? logoPath,
+    }) => SupabaseClinicaRepository.paramsActualizarClinica(
+      nombre: '  Vet Sol ',
+      ciudad: ' Cali',
+      direccion: ' Cra 1 ',
+      telefono: ' 300 ',
+      logoPath: logoPath,
+      nit: nit,
+      visibleEnDirectorio: visible,
+      horario: horario,
+    );
+
+    test('desdeJson sin las llaves -> visible true y horario null', () {
+      final c = Clinica.desdeJson({'id': 'c1', 'nombre': 'Vet Sol'});
+      expect(c.visibleEnDirectorio, isTrue);
+      expect(c.horario, isNull);
+    });
+
+    test('desdeJson con visible false y horario en blanco -> false, null', () {
+      final c = Clinica.desdeJson({
+        'id': 'c1',
+        'visible_en_directorio': false,
+        'horario': '  ',
+      });
+      expect(c.visibleEnDirectorio, isFalse);
+      expect(c.horario, isNull);
+    });
+
+    test('desdeJson conserva el horario escrito', () {
+      final c = Clinica.desdeJson({'id': 'c1', 'horario': 'Lun a vie'});
+      expect(c.horario, 'Lun a vie');
+      expect(Clinica.desdeJson({'id': 'c1', 'horario': ''}).horario, isNull);
+    });
+
+    test('constructor: visible true por defecto, horario null', () {
+      const c = Clinica(
+        id: 'c1',
+        nombre: 'A',
+        ciudad: '',
+        direccion: '',
+        telefono: '',
+      );
+      expect(c.visibleEnDirectorio, isTrue);
+      expect(c.horario, isNull);
+    });
+
+    test('copyWith cambia visibilidad y horario y conserva lo demás', () {
+      const c = Clinica(
+        id: 'c1',
+        nombre: 'A',
+        ciudad: '',
+        direccion: '',
+        telefono: '',
+        nit: '900123456-7',
+        horario: 'Lun a vie',
+      );
+      final d = c.copyWith(visibleEnDirectorio: false, horario: 'Sáb');
+      expect(d.visibleEnDirectorio, isFalse);
+      expect(d.horario, 'Sáb');
+      expect(d.nit, '900123456-7');
+      final e = c.copyWith(nombre: 'B');
+      expect(e.visibleEnDirectorio, isTrue);
+      expect(e.horario, 'Lun a vie');
+    });
+
+    test('columnasClinica selecciona visible_en_directorio y horario', () {
+      final cols = SupabaseClinicaRepository.columnasClinica.split(', ');
+      expect(cols, containsAll(['visible_en_directorio', 'horario']));
+      expect(cols, containsAll(['id', 'nombre', 'logo_path', 'nit']));
+    });
+
+    test('siempre envía p_visible_en_directorio y p_horario', () {
+      final p = params();
+      expect(p.containsKey('p_visible_en_directorio'), isTrue);
+      expect(p.containsKey('p_horario'), isTrue);
+      expect(p['p_visible_en_directorio'], isTrue);
+      expect(p['p_horario'], isNull);
+      expect(params(visible: false)['p_visible_en_directorio'], isFalse);
+      expect(p.length, 8);
+    });
+
+    test('p_horario se recorta; en blanco -> null', () {
+      expect(params(horario: '  ')['p_horario'], isNull);
+      expect(params(horario: '')['p_horario'], isNull);
+      expect(params(horario: ' Lun a vie ')['p_horario'], 'Lun a vie');
+    });
+
+    test('las llaves previas no cambian', () {
+      final p = params(
+        horario: 'Lun a vie',
+        nit: ' 900.123.456-7 ',
+        logoPath: 'c1/logo-1.jpg',
+        visible: false,
+      );
+      expect(p['p_nombre'], 'Vet Sol');
+      expect(p['p_ciudad'], 'Cali');
+      expect(p['p_direccion'], 'Cra 1');
+      expect(p['p_telefono'], '300');
+      expect(p['p_logo_path'], 'c1/logo-1.jpg');
+      expect(p['p_nit'], '900123456-7');
     });
   });
 }

@@ -9,6 +9,9 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetapp/features/inventory/presentation/providers/inventario_providers.dart';
 import 'package:vetapp/core/errors/limite_plan.dart';
+import 'package:vetapp/core/theme/app_colors.dart';
+import 'package:vetapp/core/theme/app_theme.dart';
+import 'package:vetapp/core/theme/colores_tema.dart';
 import 'package:vetapp/core/utils/captura_foto.dart';
 import 'package:vetapp/core/widgets/inputs/app_text_field.dart';
 import 'package:vetapp/features/appointments/presentation/providers/citas_providers.dart';
@@ -467,6 +470,228 @@ void main() {
         tester.widget<TextFormField>(campoNit()).controller!.text,
         '90.0-1',
       );
+    });
+  });
+
+  group('Directorio: horario y visibilidad (D-05)', () {
+    const etiquetaHorario = 'Horario de atención (opcional)';
+    const ayudaHorario =
+        'Se muestra en el directorio. Si lo dejas vacío, no aparece.';
+    const etiquetaSwitch = 'Mostrar mi clínica en el directorio';
+    const subSwitch =
+        'Los dueños de mascotas podrán encontrarla, ver tus datos de contacto '
+        'y calificarla.';
+    const ayudaApagado =
+        'Tu clínica no aparece en el directorio. Tus clientes vinculados '
+        'siguen viendo sus mascotas.';
+
+    Finder campoHorario() => find.descendant(
+      of: find.widgetWithText(AppTextField, etiquetaHorario),
+      matching: find.byType(TextFormField),
+    );
+
+    double y(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
+
+    testWidgets('el horario va entre Teléfono y NIT con ayuda y contador', (
+      tester,
+    ) async {
+      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      expect(find.text(etiquetaHorario), findsOneWidget);
+      expect(find.text(ayudaHorario), findsOneWidget);
+      expect(find.text('0/200'), findsOneWidget);
+      expect(
+        y(tester, find.text('Teléfono')) < y(tester, find.text(etiquetaHorario)),
+        isTrue,
+      );
+      expect(
+        y(tester, find.text(etiquetaHorario)) <
+            y(tester, find.text('NIT o cédula (opcional)')),
+        isTrue,
+      );
+      final campo = tester.widget<TextField>(
+        find.descendant(of: campoHorario(), matching: find.byType(TextField)),
+      );
+      expect(campo.maxLength, 200);
+      expect(campo.maxLines, 3);
+      expect(campo.textCapitalization, TextCapitalization.sentences);
+      expect(
+        campo.decoration?.hintText,
+        'Lun a vie 8 a. m. – 6 p. m. · Sáb 9 a. m. – 1 p. m.',
+      );
+    });
+
+    testWidgets('escribir más de 200 caracteres se detiene en 200', (
+      tester,
+    ) async {
+      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      await tester.enterText(campoHorario(), 'a' * 230);
+      await tester.pump();
+      expect(
+        tester.widget<TextFormField>(campoHorario()).controller!.text.length,
+        200,
+      );
+      expect(find.text('200/200'), findsOneWidget);
+    });
+
+    testWidgets('el horario guardado se precarga', (tester) async {
+      await _abrir(
+        tester,
+        FakeClinicaRepository(
+          clinica: clinicaDePrueba.copyWith(horario: 'Lun a vie'),
+        ),
+        FakeClinicaLogoDatasource(),
+      );
+      expect(
+        tester.widget<TextFormField>(campoHorario()).controller!.text,
+        'Lun a vie',
+      );
+    });
+
+    testWidgets('bloque Directorio después del NIT y antes de Guardar', (
+      tester,
+    ) async {
+      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      expect(find.text('Directorio'), findsOneWidget);
+      expect(find.text(etiquetaSwitch), findsOneWidget);
+      expect(find.text(subSwitch), findsOneWidget);
+      final nit = y(tester, find.text('NIT o cédula (opcional)'));
+      final titulo = y(tester, find.text('Directorio'));
+      final fila = y(tester, find.text(etiquetaSwitch));
+      final guardar = y(tester, find.text('Guardar cambios'));
+      expect(nit < titulo && titulo < fila && fila < guardar, isTrue);
+      expect(
+        tester.getSemantics(find.text('Directorio')),
+        matchesSemantics(label: 'Directorio', isHeader: true),
+      );
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    });
+
+    testWidgets('apagar el switch no guarda al instante; Guardar sí', (
+      tester,
+    ) async {
+      final repo = FakeClinicaRepository();
+      await _abrir(tester, repo, FakeClinicaLogoDatasource());
+      expect(find.text(ayudaApagado), findsNothing);
+      await _tocar(tester, find.byType(Switch));
+      expect(repo.llamadasActualizar, isEmpty);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(find.text(ayudaApagado), findsOneWidget);
+      await tester.enterText(campoHorario(), ' Lun a vie 8 a. m. – 6 p. m. ');
+      await _tocar(tester, find.text('Guardar cambios'));
+      final llamada = repo.llamadasActualizar.single;
+      expect(llamada['visibleEnDirectorio'], isFalse);
+      expect(llamada['horario'], ' Lun a vie 8 a. m. – 6 p. m. ');
+    });
+
+    testWidgets('encender de nuevo oculta la ayuda de apagado', (
+      tester,
+    ) async {
+      await _abrir(
+        tester,
+        FakeClinicaRepository(
+          clinica: clinicaDePrueba.copyWith(visibleEnDirectorio: false),
+        ),
+        FakeClinicaLogoDatasource(),
+      );
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      expect(find.text(ayudaApagado), findsOneWidget);
+      await _tocar(tester, find.byType(Switch));
+      expect(find.text(ayudaApagado), findsNothing);
+    });
+
+    testWidgets('la fila del switch es un nodo fusionado y alto de 48', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      final fila = find.ancestor(
+        of: find.text(etiquetaSwitch),
+        matching: find.byType(MergeSemantics),
+      );
+      expect(fila, findsOneWidget);
+      expect(
+        find.descendant(of: fila, matching: find.byType(Switch)),
+        findsOneWidget,
+      );
+      expect(tester.getSize(fila).height, greaterThanOrEqualTo(48));
+      final nodo = tester.getSemantics(find.byType(Switch));
+      expect(nodo.label, contains(etiquetaSwitch));
+      expect(nodo, isSemantics(hasToggledState: true, isToggled: true));
+      handle.dispose();
+    });
+
+    testWidgets('no administrador: horario y switch deshabilitado', (
+      tester,
+    ) async {
+      final repo = FakeClinicaRepository(
+        clinica: clinicaDePrueba.copyWith(
+          horario: 'Lun a vie 8 a. m. – 6 p. m.',
+          visibleEnDirectorio: false,
+        ),
+      );
+      await _abrir(
+        tester,
+        repo,
+        FakeClinicaLogoDatasource(),
+        perfil: vetColegaProfile,
+      );
+      expect(find.text('Lun a vie 8 a. m. – 6 p. m.'), findsOneWidget);
+      expect(find.text(etiquetaSwitch), findsOneWidget);
+      final s = tester.widget<Switch>(find.byType(Switch));
+      expect(s.value, isFalse);
+      expect(s.onChanged, isNull);
+      expect(find.text('Guardar cambios'), findsNothing);
+      expect(find.byType(AppTextField), findsNothing);
+      await tester.tap(find.byType(Switch), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(repo.llamadasActualizar, isEmpty);
+    });
+
+    testWidgets('no administrador sin horario no muestra la fila', (
+      tester,
+    ) async {
+      await _abrir(
+        tester,
+        FakeClinicaRepository(),
+        FakeClinicaLogoDatasource(),
+        perfil: vetColegaProfile,
+      );
+      expect(find.text('Horario de atención'), findsNothing);
+      expect(find.text(etiquetaHorario), findsNothing);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+    });
+
+    testWidgets('tema oscuro: sin excepciones y textos nuevos en ColoresTema', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (retryCount, error) => null,
+          overrides: _overrides(
+            FakeClinicaRepository(
+              clinica: clinicaDePrueba.copyWith(visibleEnDirectorio: false),
+            ),
+            FakeClinicaLogoDatasource(),
+            vetProfile,
+          ),
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: const DatosClinicaScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final texto in [subSwitch, ayudaApagado]) {
+        final f = find.text(texto);
+        expect(f, findsOneWidget);
+        final color = tester.widget<Text>(f).style?.color;
+        expect(color, ColoresTema.textoTenue(tester.element(f)));
+        expect(color, isNot(AppColors.textMuted));
+      }
     });
   });
 }
