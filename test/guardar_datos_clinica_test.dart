@@ -59,6 +59,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: '  Nueva  ',
           ciudad: 'Bogotá ',
           direccion: ' Calle 1',
@@ -82,6 +83,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: 'A',
           ciudad: '',
           direccion: '',
@@ -99,6 +101,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: 'A',
           ciudad: '',
           direccion: '',
@@ -119,6 +122,7 @@ void main() {
           .read(guardarDatosClinicaProvider)
           .call(
             actual: _conLogo,
+            visibleEnDirectorio: true,
             nombre: 'A',
             ciudad: '',
             direccion: '',
@@ -138,6 +142,7 @@ void main() {
           .read(guardarDatosClinicaProvider)
           .call(
             actual: _conLogo,
+            visibleEnDirectorio: true,
             nombre: 'A',
             ciudad: '',
             direccion: '',
@@ -163,6 +168,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: 'A',
           ciudad: '',
           direccion: '',
@@ -179,6 +185,7 @@ void main() {
           .read(guardarDatosClinicaProvider)
           .call(
             actual: _conLogo,
+            visibleEnDirectorio: true,
             nombre: 'A',
             ciudad: '',
             direccion: '',
@@ -203,6 +210,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: 'A',
           ciudad: '',
           direccion: '',
@@ -218,6 +226,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: 'A',
           ciudad: '',
           direccion: '',
@@ -233,6 +242,7 @@ void main() {
         .read(guardarDatosClinicaProvider)
         .call(
           actual: _conLogo,
+          visibleEnDirectorio: true,
           nombre: 'A',
           ciudad: '',
           direccion: '',
@@ -241,5 +251,43 @@ void main() {
         );
     expect(t.repo.llamadasActualizar.single['nit'], '900123456-7');
     expect(r.nit, '900123456-7');
+  });
+
+  test('visibilidad y horario pasan al repositorio (D-05)', () async {
+    final t = _armar(_conLogo);
+    final r = await t.c
+        .read(guardarDatosClinicaProvider)
+        .call(
+          actual: _conLogo,
+          nombre: 'A',
+          ciudad: '',
+          direccion: '',
+          telefono: '',
+          visibleEnDirectorio: false,
+          horario: 'Lun a vie 8 a. m. – 6 p. m.',
+        );
+    final llamada = t.repo.llamadasActualizar.single;
+    expect(llamada['visibleEnDirectorio'], isFalse);
+    expect(llamada['horario'], 'Lun a vie 8 a. m. – 6 p. m.');
+    expect(r.visibleEnDirectorio, isFalse);
+    expect(r.horario, 'Lun a vie 8 a. m. – 6 p. m.');
+  });
+
+  test('horario null y visible true también se registran', () async {
+    final t = _armar(_conLogo);
+    await t.c
+        .read(guardarDatosClinicaProvider)
+        .call(
+          actual: _conLogo,
+          nombre: 'A',
+          ciudad: '',
+          direccion: '',
+          telefono: '',
+          visibleEnDirectorio: true,
+        );
+    final llamada = t.repo.llamadasActualizar.single;
+    expect(llamada['visibleEnDirectorio'], isTrue);
+    expect(llamada.containsKey('horario'), isTrue);
+    expect(llamada['horario'], isNull);
   });
 }
