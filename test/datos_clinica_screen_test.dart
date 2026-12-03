@@ -616,7 +616,7 @@ void main() {
       expect(tester.getSize(fila).height, greaterThanOrEqualTo(48));
       final nodo = tester.getSemantics(find.byType(Switch));
       expect(nodo.label, contains(etiquetaSwitch));
-      expect(nodo, containsSemantics(hasToggledState: true, isToggled: true));
+      expect(nodo, isSemantics(hasToggledState: true, isToggled: true));
       handle.dispose();
     });
 

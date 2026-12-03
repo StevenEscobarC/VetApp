@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/captura_foto.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -135,6 +136,14 @@ class _SoloLectura extends StatelessWidget {
         fila('Ciudad', clinica.ciudad),
         fila('Dirección', clinica.direccion),
         fila('Teléfono', clinica.telefono),
+        if (clinica.horario != null)
+          fila('Horario de atención', clinica.horario!),
+        const _TituloDirectorio(),
+        const SizedBox(height: AppSpacing.sm),
+        // Deshabilitado (onChanged null) pero con su valor: solo el
+        // administrador lo cambia y el servidor rechaza a los demás (42501).
+        _FilaDirectorio(valor: clinica.visibleEnDirectorio, onChanged: null),
+        const SizedBox(height: AppSpacing.md),
         Text(
           _textoSoloAdmin,
           style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
@@ -159,7 +168,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
   late final TextEditingController _direccion;
   late final TextEditingController _telefono;
   late final TextEditingController _nit;
+  late final TextEditingController _horario;
   late Clinica _actual;
+  late bool _visible;
   Uint8List? _preview;
   bool _quitar = false;
   bool _guardando = false;
@@ -176,6 +187,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
     _direccion = TextEditingController(text: _actual.direccion);
     _telefono = TextEditingController(text: _actual.telefono);
     _nit = TextEditingController(text: _nitParaMostrar(_actual.nit));
+    _horario = TextEditingController(text: _actual.horario ?? '');
+    _visible = _actual.visibleEnDirectorio;
   }
 
   @override
@@ -185,6 +198,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
     _direccion.dispose();
     _telefono.dispose();
     _nit.dispose();
+    _horario.dispose();
     super.dispose();
   }
 
@@ -242,8 +256,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
             nuevoLogo: _preview,
             quitarLogo: _quitar,
             nit: nit.valor,
-            visibleEnDirectorio: _actual.visibleEnDirectorio,
-            horario: _actual.horario,
+            visibleEnDirectorio: _visible,
+            horario: _horario.text,
           );
       messenger.showSnackBar(
         const SnackBar(content: Text('Datos de la clínica guardados')),
@@ -252,6 +266,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
       setState(() {
         _actual = nueva;
         _nit.text = _nitParaMostrar(nueva.nit);
+        _horario.text = nueva.horario ?? '';
+        _visible = nueva.visibleEnDirectorio;
         _preview = null;
         _quitar = false;
         _guardando = false;
@@ -381,6 +397,18 @@ class _FormularioState extends ConsumerState<_Formulario> {
         ),
         const SizedBox(height: AppSpacing.md),
         AppTextField(
+          label: 'Horario de atención (opcional)',
+          controller: _horario,
+          hintText: 'Lun a vie 8 a. m. – 6 p. m. · Sáb 9 a. m. – 1 p. m.',
+          helperText:
+              'Se muestra en el directorio. Si lo dejas vacío, no aparece.',
+          maxLength: 200,
+          maxLines: 3,
+          mostrarContador: true,
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppTextField(
           label: 'NIT o cédula (opcional)',
           controller: _nit,
           // Teclado de teléfono para que el guion quede a la mano.
@@ -392,6 +420,14 @@ class _FormularioState extends ConsumerState<_Formulario> {
           ],
           helperText: 'Aparece en tus cotizaciones y cuentas de cobro.',
           errorText: _errorNit,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        const _TituloDirectorio(),
+        const SizedBox(height: AppSpacing.sm),
+        _FilaDirectorio(
+          valor: _visible,
+          // Parte del formulario: se guarda con "Guardar cambios".
+          onChanged: _guardando ? null : (v) => setState(() => _visible = v),
         ),
         const SizedBox(height: AppSpacing.lg),
         if (_error != null) ...[
@@ -406,6 +442,77 @@ class _FormularioState extends ConsumerState<_Formulario> {
           isLoading: _guardando,
           onPressed: _guardar,
         ),
+      ],
+    );
+  }
+}
+
+class _TituloDirectorio extends StatelessWidget {
+  const _TituloDirectorio();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      'Directorio',
+      style: Theme.of(context).textTheme.headlineSmall,
+    ),
+  );
+}
+
+/// Fila "Mostrar mi clínica en el directorio" (D-05). `Switch` tematizado:
+/// exención SW-01 justificada, mismo precedente que "A domicilio" en
+/// cita_form_screen.dart. Con [onChanged] null queda deshabilitado (solo
+/// lectura) y sigue mostrando [valor].
+class _FilaDirectorio extends StatelessWidget {
+  const _FilaDirectorio({required this.valor, required this.onChanged});
+
+  final bool valor;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final tenue = ColoresTema.textoTenue(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MergeSemantics(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Mostrar mi clínica en el directorio',
+                        style: textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Los dueños de mascotas podrán encontrarla, ver tus '
+                        'datos de contacto y calificarla.',
+                        style: textTheme.labelLarge?.copyWith(color: tenue),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Switch(value: valor, onChanged: onChanged),
+              ],
+            ),
+          ),
+        ),
+        if (!valor) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Tu clínica no aparece en el directorio. Tus clientes vinculados '
+            'siguen viendo sus mascotas.',
+            style: textTheme.labelLarge?.copyWith(color: tenue),
+          ),
+        ],
       ],
     );
   }
