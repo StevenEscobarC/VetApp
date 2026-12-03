@@ -365,7 +365,9 @@ void main() {
 
     final pol = tester.getTopLeft(find.text('Polivalente').first).dy;
     final ant = tester.getTopLeft(find.text('Antirrábica').first).dy;
-    final ext = tester.getTopLeft(find.text('Desparasitación externa').first).dy;
+    final ext = tester
+        .getTopLeft(find.text('Desparasitación externa').first)
+        .dy;
     expect(pol, lessThan(ant));
     expect(ant, lessThan(ext));
     expect(find.text('Carné de vacunación'), findsOneWidget);
@@ -385,10 +387,7 @@ void main() {
     expect(find.text('Próxima: 20/09/2026'), findsOneWidget);
     expect(find.text('Venció hace 12 días'), findsOneWidget);
     expect(find.text('Producto: Nobivac · Lote: A123'), findsOneWidget);
-    expect(
-      find.text('Aplicó: Dr(a). Laura Gómez · Mat. 12345'),
-      findsWidgets,
-    );
+    expect(find.text('Aplicó: Dr(a). Laura Gómez · Mat. 12345'), findsWidgets);
     expect(find.text('Refuerzo'), findsOneWidget);
     expect(find.text('Sin refuerzo'), findsOneWidget);
   });
@@ -615,7 +614,10 @@ void main() {
           contains('bloqueado, solo lectura'),
         );
         // Conserva el acento: sigue siendo el CTA primario.
-        expect(tester.widget<AppButton>(boton).variant, AppButtonVariant.primary);
+        expect(
+          tester.widget<AppButton>(boton).variant,
+          AppButtonVariant.primary,
+        );
 
         await tester.tap(boton);
         await tester.pumpAndSettle();

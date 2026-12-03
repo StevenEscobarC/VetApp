@@ -3,20 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/carne_config.dart';
-import '../../../../core/data/clock_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/compartir.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/utils/whatsapp_uri.dart';
-import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../appointments/domain/whatsapp_recordatorio.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../clinical_history/domain/consulta_failure.dart';
-import '../../../clinical_history/presentation/providers/historia_clinica_pdf_providers.dart';
-import '../../data/services/carne_pdf_service.dart';
 import '../../domain/entities/carne.dart';
 import '../../domain/vacuna_failure.dart';
 import '../../domain/whatsapp_vacunas.dart';
@@ -100,17 +96,7 @@ class _CompartirCarneSheetState extends ConsumerState<_CompartirCarneSheet> {
     if (_generando) return;
     setState(() => _generando = true);
     try {
-      final ahora = ref.read(clockProvider)();
-      final bytes = await ref
-          .read(carnePdfServiceProvider)
-          .generar(carne: carne, generadoEn: ahora);
-      await ref.read(compartirPdfProvider)(
-        bytes: bytes,
-        filename: CarnePdfService.nombreArchivo(
-          carne.mascotaNombre,
-          aBogota(ahora),
-        ),
-      );
+      await compartirCarnePdf(ref, carne);
     } on VacunaFailure catch (e) {
       if (mounted) _aviso(e.message);
     } on ConsultaFailure catch (e) {
