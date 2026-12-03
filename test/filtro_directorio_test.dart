@@ -139,15 +139,11 @@ void main() {
 
     test('editada: 30 s después no, 2 min después sí', () {
       expect(
-        Resena.desdeFila(
-          _resenaJson(updated: '2026-11-01T10:00:30Z'),
-        ).editada,
+        Resena.desdeFila(_resenaJson(updated: '2026-11-01T10:00:30Z')).editada,
         isFalse,
       );
       expect(
-        Resena.desdeFila(
-          _resenaJson(updated: '2026-11-01T10:02:00Z'),
-        ).editada,
+        Resena.desdeFila(_resenaJson(updated: '2026-11-01T10:02:00Z')).editada,
         isTrue,
       );
     });
@@ -177,17 +173,17 @@ void main() {
     ];
 
     test('"bogota" coincide con la ciudad "Bogotá"', () {
-      expect(
-        filtrarDirectorio(lista, consulta: 'bogota').map((c) => c.id),
-        ['1', '4'],
-      );
+      expect(filtrarDirectorio(lista, consulta: 'bogota').map((c) => c.id), [
+        '1',
+        '4',
+      ]);
     });
 
     test('"SOL" coincide con el nombre, en el orden del servidor', () {
-      expect(
-        filtrarDirectorio(lista, consulta: 'SOL').map((c) => c.id),
-        ['1', '3'],
-      );
+      expect(filtrarDirectorio(lista, consulta: 'SOL').map((c) => c.id), [
+        '1',
+        '3',
+      ]);
     });
 
     test('consulta y ciudad se combinan con AND', () {
@@ -203,10 +199,12 @@ void main() {
 
     test('sin consulta ni ciudad devuelve la lista igual y en orden', () {
       expect(filtrarDirectorio(lista).map((c) => c.id), ['1', '2', '3', '4']);
-      expect(
-        filtrarDirectorio(lista, consulta: '   ').map((c) => c.id),
-        ['1', '2', '3', '4'],
-      );
+      expect(filtrarDirectorio(lista, consulta: '   ').map((c) => c.id), [
+        '1',
+        '2',
+        '3',
+        '4',
+      ]);
     });
 
     test('sin coincidencias da lista vacía', () {
