@@ -35,8 +35,11 @@ ClinicaVinculada _clinica(
 
 DateTime _nacidaHace(int anios) {
   final now = DateTime.now();
-  return DateTime(now.year - anios, now.month, now.day)
-      .subtract(const Duration(days: 10));
+  return DateTime(
+    now.year - anios,
+    now.month,
+    now.day,
+  ).subtract(const Duration(days: 10));
 }
 
 MascotaCliente _luna() => MascotaCliente(
@@ -328,9 +331,12 @@ void main() {
     await tester.tap(find.text('Vincular con mi veterinario'));
     await tester.pumpAndSettle();
     expect(find.text('VINCULAR'), findsOneWidget);
+  });
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+  testWidgets('vacío: "Buscar veterinarias" va al directorio', (tester) async {
+    final repo = FakePortalClienteRepository();
+    await _pump(tester, repo);
+
     await tester.tap(find.text('Buscar veterinarias'));
     await tester.pumpAndSettle();
     expect(find.text('DIRECTORIO'), findsOneWidget);
@@ -349,9 +355,7 @@ void main() {
     expect(find.text('VINCULAR'), findsOneWidget);
   });
 
-  testWidgets('cargando: esqueleto de un grupo con 2 mascotas', (
-    tester,
-  ) async {
+  testWidgets('cargando: esqueleto de un grupo con 2 mascotas', (tester) async {
     final bloqueo = Completer<void>();
     final repo = FakePortalClienteRepository(bloqueo: bloqueo);
     tester.view.physicalSize = const Size(800, 3000);
@@ -409,7 +413,10 @@ void main() {
     await _pump(tester, repo);
     final antes = repo.llamadas.length;
 
-    await tester.fling(find.text('Clínica Sol'), const Offset(0, 400), 1000);
+    // La vista de prueba mide 3000 px: el gesto debe superar su cuarto.
+    await tester.fling(find.byType(ListView), const Offset(0, 1500), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     expect(repo.llamadas.length, greaterThan(antes));
@@ -420,7 +427,11 @@ void main() {
       grupos: [
         _grupo(
           _clinica('k-1', 'Clínica Sol'),
-          citas: [_solicitada(), _confirmada(), _rechazada(motivo: 'x')],
+          citas: [
+            _solicitada(),
+            _confirmada(),
+            _rechazada(motivo: 'x'),
+          ],
         ),
       ],
     );
