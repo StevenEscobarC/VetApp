@@ -139,8 +139,10 @@ void main() {
       );
       expect(find.text(fechaLarga(_dia)), findsOneWidget);
       expect(find.text('2:00 p. m.'), findsOneWidget);
-      expect(find.text('Elige Confirmada si ya hablaste con el dueño.'),
-          findsOneWidget);
+      expect(
+        find.text('Elige Confirmada si ya hablaste con el dueño.'),
+        findsOneWidget,
+      );
       expect(find.text('Veterinario'), findsNothing);
 
       await tester.tap(_boton('Aceptar y agendar'));
@@ -290,7 +292,12 @@ void main() {
       _pantallaGrande(tester);
       final repo = FakeCitaRepository(solicitudesData: [_solicitud()]);
       await tester.pumpWidget(
-        _app(repo, _solicitud(), equipo: [miembroAna, miembroLuis], oscuro: true),
+        _app(
+          repo,
+          _solicitud(),
+          equipo: [miembroAna, miembroLuis],
+          oscuro: true,
+        ),
       );
       await _abrir(tester, 'abrir aceptar');
       expect(find.text('Aceptar solicitud'), findsOneWidget);
