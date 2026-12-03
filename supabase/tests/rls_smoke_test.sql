@@ -36,7 +36,8 @@
 -- Fase 5.1 (bloque R, 45 checks): planes y límites — plan efectivo, asignar_plan solo service_role, límite de 50, prueba Clínica y cupos, solo lectura, logo/protocolos.
 -- Fase 6 (bloque S, 23 checks): inventario — aislamiento, solo-append, mover_stock atómico sin negativos, deshacer (solo de ajustes), conteo con cantidad esperada (IN004), solo admin, resumen de stock bajo, solo lectura, autoría.
 -- Fase 7 (bloque T, 32 checks): facturación — numeración por clínica sin huecos, idempotencia, descuento y devolución de stock, anular solo admin/autor, pagos, cotizaciones y conversión, visita ya cobrada, solo lectura, autoría; parte B: editar cotización, resumen de Cobros, datos del PDF, servicios guardados, NIT de la clínica, cédula; 07-17: reintento con la misma clave antes de BC002/BC003 y NIT conservado con la firma de 5 argumentos.
--- Fase 8 (bloque T33..T40, 8 checks): Inicio — inicio_resumen con mes de Bogotá (borde 00:00), consultas por mascotas.clinica_id, ingresos con la regla de cobros_resumen (paridad), pacientes nuevos, clínica vacía en ceros, aislamiento, privilegios y colega en solo lectura. Total esperado: 301.
+-- Fase 8 (bloque T33..T40, 8 checks): Inicio — inicio_resumen con mes de Bogotá (borde 00:00), consultas por mascotas.clinica_id, ingresos con la regla de cobros_resumen (paridad), pacientes nuevos, clínica vacía en ceros, aislamiento, privilegios y colega en solo lectura. 8 checks.
+-- Fase 9 (bloque T41..T66, 26 checks): directorio público por RPC en lista blanca, visibilidad, logo por plan y política de Storage, reseñas (unicidad, propiedad, promedio), vinculación de un solo uso con límite de intentos, Mis mascotas y carné del dueño, solicitudes de cita, aceptar/rechazar solo por veterinario de la clínica, retirar_miembro, actualizar_clinica. Total esperado: 327.
 
 do $$
 declare
@@ -241,6 +242,54 @@ declare
   i_cc uuid;
   i_n int;
   i_n2 int;
+  -- Fase 9 (bloque T41..T66)
+  d_hoy date;
+  d_vet_beta uuid := gen_random_uuid();
+  d_vet_gratis uuid := gen_random_uuid();
+  d_vet_oculta uuid := gen_random_uuid();
+  d_vet_ret uuid := gen_random_uuid();
+  d_vet_col uuid := gen_random_uuid();
+  d_vet_col2 uuid := gen_random_uuid();
+  d_cli_a uuid := gen_random_uuid();
+  d_cli_b uuid := gen_random_uuid();
+  d_cli_c uuid := gen_random_uuid();
+  d_c_beta uuid;
+  d_c_gratis uuid;
+  d_c_oculta uuid;
+  d_c_ret uuid;
+  d_logo_beta text;
+  d_logo_beta_viejo text;
+  d_logo_gratis text;
+  d_logo_oculta text;
+  d_cl_beta_a uuid;
+  d_cl_oculta_a uuid;
+  d_cl_vencido uuid;
+  d_cl_c uuid;
+  d_cl_privado uuid;
+  d_m_a1 uuid;
+  d_m_a2 uuid;
+  d_m_privado uuid;
+  d_cods text[];
+  d_inv text;
+  d_res_a uuid;
+  d_res_b uuid;
+  d_res_ag uuid;
+  d_res_ag2 uuid;
+  d_sol1 uuid;
+  d_sol2 uuid;
+  d_sol3 uuid;
+  d_sol_ret uuid;
+  d_json jsonb;
+  d_json2 jsonb;
+  d_txt text;
+  d_txt2 text;
+  d_n int;
+  d_n2 int;
+  d_num numeric;
+  d_ts timestamptz;
+  d_ts2 timestamptz;
+  d_row record;
+  d_ids uuid[];
 begin
   -------------------------------------------------------------------------
   -- Setup (como postgres, sin RLS): 3 cuentas via insert directo en
@@ -3144,12 +3193,12 @@ begin
     failures := failures || ('Q47 error inesperado: ' || sqlerrm);
   end;
 
-  -- Q48: actualizar_clinica: anon no la ejecuta, authenticated sí. Desde la Fase 7 la firma tiene 6 argumentos
-  -- (p_nit con default); la de 5 ya no existe (T28).
+  -- Q48: actualizar_clinica: anon no la ejecuta, authenticated sí. Desde la Fase 9 la firma tiene 8 argumentos
+  -- (p_nit, p_visible_en_directorio y p_horario con default); la de 5 y la de 6 ya no existen (T28, T41).
   checks := checks + 1;
   perform set_config('role', 'postgres', true);
-  if has_function_privilege('anon', 'public.actualizar_clinica(text,text,text,text,text,text)', 'execute')
-     or not has_function_privilege('authenticated', 'public.actualizar_clinica(text,text,text,text,text,text)', 'execute') then
+  if has_function_privilege('anon', 'public.actualizar_clinica(text,text,text,text,text,text,boolean,text)', 'execute')
+     or not has_function_privilege('authenticated', 'public.actualizar_clinica(text,text,text,text,text,text,boolean,text)', 'execute') then
     failures := failures || 'Q48 grants de actualizar_clinica incorrectos (anon debe fallar, authenticated ejecutar)';
   end if;
 
@@ -6474,8 +6523,9 @@ begin
     if to_regprocedure('public.actualizar_clinica(text,text,text,text,text)') is not null then
       failures := failures || 'T28 la firma de 5 argumentos de actualizar_clinica sigue existiendo'::text;
     end if;
-    if to_regprocedure('public.actualizar_clinica(text,text,text,text,text,text)') is null then
-      failures := failures || 'T28 falta la firma de 6 argumentos de actualizar_clinica'::text;
+    -- Fase 9: la firma vigente es la de 8 argumentos (p_nit sigue en sexto lugar con su centinela).
+    if to_regprocedure('public.actualizar_clinica(text,text,text,text,text,text,boolean,text)') is null then
+      failures := failures || 'T28 falta la firma de 8 argumentos de actualizar_clinica'::text;
     end if;
   exception when others then
     failures := failures || ('T28 error inesperado: ' || sqlerrm);
@@ -6928,6 +6978,1106 @@ begin
     perform public.asignar_plan(t_c, 'beta');
   exception when others then
     failures := failures || ('T40 error inesperado: ' || sqlerrm);
+  end;
+
+  -------------------------------------------------------------------------
+  -- ===== Fase 9: Directorio (T41..T66) =====
+  -- Fixtures propios (d_*, nombres 'Smoke D ...', teléfonos 30000000xx, correos @vetapp.invalid).
+  -- Cada check vuelve a postgres y limpia request.jwt.claims. Todo se revierte con el raise final.
+  -------------------------------------------------------------------------
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+
+  -- Setup D (no cuenta en checks): Beta (visible, plan con logo), Gratis (visible, logo guardado y prueba
+  -- Pro vencida, Pitfall 6), Oculta (no visible, plan con logo), Retirada (su único veterinario retirado),
+  -- 3 CLIENTE, 2 colegas de Beta, registros de clientes con códigos libres y mascotas.
+  begin
+    d_hoy := public._hoy_bogota();
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    values
+      (d_vet_beta, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-beta@vetapp.invalid',
+       jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Vet Beta', 'clinica_nombre', 'Smoke D Beta'),
+       now(), now()),
+      (d_vet_gratis, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-gratis@vetapp.invalid',
+       jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Vet Gratis', 'clinica_nombre', 'Smoke D Gratis'),
+       now(), now()),
+      (d_vet_oculta, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-oculta@vetapp.invalid',
+       jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Vet Oculta', 'clinica_nombre', 'Smoke D Oculta'),
+       now(), now()),
+      (d_vet_ret, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-ret@vetapp.invalid',
+       jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Vet Retirado', 'clinica_nombre', 'Smoke D Retirada'),
+       now(), now()),
+      (d_cli_a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-cli-a@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Dalia Smoke'), now(), now()),
+      (d_cli_b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-cli-b@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Bruno Smoke'), now(), now()),
+      (d_cli_c, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'smoke-d-cli-c@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Carla Smoke'), now(), now());
+    select clinica_id into d_c_beta from public.perfiles where id = d_vet_beta;
+    select clinica_id into d_c_gratis from public.perfiles where id = d_vet_gratis;
+    select clinica_id into d_c_oculta from public.perfiles where id = d_vet_oculta;
+    select clinica_id into d_c_ret from public.perfiles where id = d_vet_ret;
+    perform public.asignar_plan(d_c_beta, 'beta');
+    perform public.asignar_plan(d_c_oculta, 'beta');
+
+    d_logo_beta := d_c_beta::text || '/logo-1700000000001.jpg';
+    d_logo_beta_viejo := d_c_beta::text || '/logo-1700000000000.jpg';
+    d_logo_gratis := d_c_gratis::text || '/logo-1700000000002.jpg';
+    d_logo_oculta := d_c_oculta::text || '/logo-1700000000003.jpg';
+    insert into storage.objects (bucket_id, name) values
+      ('clinica-logos', d_logo_beta), ('clinica-logos', d_logo_beta_viejo),
+      ('clinica-logos', d_logo_gratis), ('clinica-logos', d_logo_oculta);
+
+    update public.clinicas
+       set ciudad = 'Smoke D Ciudad', direccion = 'Calle Smoke D 1', telefono = '3000000081',
+           nit = '900123456', logo_path = d_logo_beta
+     where id = d_c_beta;
+    -- Gratis: el logo se guarda durante la prueba Pro y después la prueba vence (Pitfall 6).
+    update public.clinicas
+       set ciudad = 'Smoke D Ciudad', telefono = '3000000082', logo_path = d_logo_gratis
+     where id = d_c_gratis;
+    update public.clinica_planes
+       set plan = 'gratis', miembros_max = 1, fundador = false, pagado_hasta = null,
+           prueba_pro_hasta = d_hoy - 1, prueba_clinica_hasta = null, beta_hasta = null
+     where clinica_id = d_c_gratis;
+    update public.clinicas set logo_path = d_logo_oculta where id = d_c_oculta;
+    update public.clinicas set visible_en_directorio = false where id = d_c_oculta;
+    update public.perfiles set activo = false where id = d_vet_ret;
+
+    -- Dos colegas de Beta por invitación (T62 solo lectura, T64 retiro, T65 no admin).
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select g.codigo into d_inv from public.generar_invitacion_clinica() g;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    values (d_vet_col, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            'smoke-d-col@vetapp.invalid',
+            jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Colega', 'codigo_invitacion', d_inv),
+            now(), now());
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select g.codigo into d_inv from public.generar_invitacion_clinica() g;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    values (d_vet_col2, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            'smoke-d-col2@vetapp.invalid',
+            jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Colega Dos', 'codigo_invitacion', d_inv),
+            now(), now());
+
+    -- Códigos de vinculación libres: nunca chocan con el índice único global de la base viva.
+    d_n := 100000 + floor(random() * 800000)::int;
+    select array_agg(x.c) into d_cods from (
+      select lpad(g::text, 6, '0') as c
+        from generate_series(d_n, d_n + 999) g
+       where not exists (select 1 from public.clientes cl where cl.codigo_vinculacion = lpad(g::text, 6, '0'))
+       limit 12
+    ) x;
+
+    insert into public.clientes (clinica_id, nombre, telefono, email, codigo_vinculacion, codigo_expira_en)
+      values (d_c_beta, 'Smoke D Cliente Alfa', '3000000091', 'smoke-d-alfa@vetapp.invalid', d_cods[1], now() + interval '1 day')
+      returning id into d_cl_beta_a;
+    insert into public.clientes (clinica_id, nombre, telefono)
+      values (d_c_oculta, 'Smoke D Cliente Oculta', '3000000092') returning id into d_cl_oculta_a;
+    insert into public.clientes (clinica_id, nombre, telefono, codigo_vinculacion, codigo_expira_en)
+      values (d_c_beta, 'Smoke D Cliente Vencido', '3000000093', d_cods[2], now() - interval '1 minute')
+      returning id into d_cl_vencido;
+    insert into public.clientes (clinica_id, nombre, telefono, codigo_vinculacion, codigo_expira_en)
+      values (d_c_gratis, 'Smoke D Cliente Carla', '3000000094', d_cods[3], now() + interval '1 day')
+      returning id into d_cl_c;
+    insert into public.clientes (clinica_id, nombre, telefono, email, cedula, notas)
+      values (d_c_gratis, 'Smoke D Privado', '3000000099', 'smoke-d-privado@vetapp.invalid', '1099887766', 'Smoke D nota privada')
+      returning id into d_cl_privado;
+
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie)
+      values (d_cl_beta_a, d_c_beta, 'Smoke D Firulais', 'perro') returning id into d_m_a1;
+    update public.mascotas set foto_path = d_c_beta::text || '/' || d_m_a1::text || '/smoke-d.jpg' where id = d_m_a1;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie)
+      values (d_cl_oculta_a, d_c_oculta, 'Smoke D Misu', 'gato') returning id into d_m_a2;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie)
+      values (d_cl_privado, d_c_gratis, 'Smoke D Ajeno', 'perro') returning id into d_m_privado;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie)
+      values (d_cl_vencido, d_c_beta, 'Smoke D Toby', 'perro');
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie)
+      values (d_cl_c, d_c_gratis, 'Smoke D Canela', 'gato');
+  exception when others then
+    failures := failures || ('SETUPD error inesperado: ' || sqlerrm);
+  end;
+
+  -- T41 Estructura y privilegios: las RPC nuevas existen, anon sin execute, authenticated con execute,
+  -- guardar_resena security invoker y el resto security definer, todas con search_path fijado.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    foreach d_txt in array array[
+      'public.es_cliente()', 'public._clinica_en_directorio(uuid)', 'public.logo_visible_para_mi(text)',
+      'public.directorio_clinicas()', 'public.directorio_clinica(uuid)',
+      'public.resenas_clinica(uuid, timestamptz, uuid, integer)', 'public.guardar_resena(uuid, integer, text)',
+      'public.vincular_cliente(text)', 'public.mis_mascotas()', 'public.solicitar_cita(uuid, date, text, text)',
+      'public.actualizar_clinica(text, text, text, text, text, text, boolean, text)'
+    ] loop
+      if to_regprocedure(d_txt) is null then
+        failures := failures || ('T41 falta la RPC ' || d_txt);
+      else
+        if has_function_privilege('anon', d_txt, 'execute') then
+          failures := failures || ('T41 anon puede ejecutar ' || d_txt);
+        end if;
+        if not has_function_privilege('authenticated', d_txt, 'execute') then
+          failures := failures || ('T41 authenticated no puede ejecutar ' || d_txt);
+        end if;
+        if not exists (
+          select 1 from pg_proc p
+           where p.oid = to_regprocedure(d_txt)
+             and p.prosecdef = (d_txt <> 'public.guardar_resena(uuid, integer, text)')
+             and p.proconfig is not null and 'search_path=public' = any (p.proconfig)
+        ) then
+          failures := failures || ('T41 seguridad o search_path inesperados en ' || d_txt);
+        end if;
+      end if;
+    end loop;
+    if to_regprocedure('public.actualizar_clinica(text, text, text, text, text, text)') is not null then
+      failures := failures || 'T41 sigue la firma de 6 argumentos de actualizar_clinica (PGRST203)'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T41 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T42 Lista blanca: directorio_clinicas tiene exactamente las 9 columnas del contrato y su salida
+  -- serializada no trae el NIT de prueba ni nombre, teléfono o correo de ningún cliente.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if pg_get_function_result(to_regprocedure('public.directorio_clinicas()'))
+       is distinct from 'TABLE(id uuid, nombre text, ciudad text, direccion text, telefono text, horario text, logo_path text, calificacion numeric, num_resenas integer)' then
+      failures := failures || ('T42 forma inesperada: ' || coalesce(pg_get_function_result(to_regprocedure('public.directorio_clinicas()')), 'null'));
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb)::text into d_txt from public.directorio_clinicas() x;
+    if strpos(d_txt, d_c_beta::text) = 0 then
+      failures := failures || 'T42 control positivo: Beta no aparece en el directorio'::text;
+    end if;
+    if strpos(d_txt, '900123456') > 0 or strpos(d_txt, '"nit"') > 0 then
+      failures := failures || 'T42 el directorio expone el NIT'::text;
+    end if;
+    if strpos(d_txt, 'Smoke D Cliente') > 0 or strpos(d_txt, 'Smoke D Privado') > 0
+       or d_txt ~ '300000009[0-9]' or strpos(d_txt, 'vetapp.invalid') > 0 then
+      failures := failures || 'T42 el directorio expone datos de un cliente'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T42 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T43 Visibilidad: la clínica oculta y la que no tiene veterinario activo no aparecen; el detalle de la
+  -- oculta y el de un id inexistente devuelven el mismo null.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from public.directorio_clinicas() x where x.id in (d_c_oculta, d_c_ret);
+    if d_n <> 0 then
+      failures := failures || format('T43 %s clínicas ocultas o sin veterinario activo aparecen', d_n);
+    end if;
+    select count(*) into d_n from public.directorio_clinicas() x where x.id in (d_c_beta, d_c_gratis);
+    if d_n <> 2 then
+      failures := failures || format('T43 control positivo: esperaba Beta y Gratis, llegaron %s', d_n);
+    end if;
+    if public.directorio_clinica(d_c_oculta) is not null or public.directorio_clinica(d_c_ret) is not null
+       or public.directorio_clinica(gen_random_uuid()) is not null then
+      failures := failures || 'T43 el detalle de una clínica oculta o inexistente no es null'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T43 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T44 Logo por plan: Beta devuelve logo_path; Gratis (prueba vencida) devuelve null, en lista y detalle.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select x.logo_path into d_txt from public.directorio_clinicas() x where x.id = d_c_beta;
+    select x.logo_path into d_txt2 from public.directorio_clinicas() x where x.id = d_c_gratis;
+    if d_txt is distinct from d_logo_beta or d_txt2 is not null then
+      failures := failures || format('T44 lista: logo Beta=%s Gratis=%s', coalesce(d_txt, 'null'), coalesce(d_txt2, 'null'));
+    end if;
+    if (public.directorio_clinica(d_c_beta)->>'logo_path') is distinct from d_logo_beta
+       or (public.directorio_clinica(d_c_gratis)->>'logo_path') is not null then
+      failures := failures || 'T44 detalle: el logo no respeta el plan'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T44 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T45 Promedio y conteo: reseñas 5, 4 y 4 en Beta -> 4.3 y 3, igual a round(avg, 1) de la tabla;
+  -- Gratis sin reseñas -> null y 0.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.resenas (clinica_id, autor_id, estrellas, comentario)
+      values (d_c_beta, d_cli_a, 5, 'Smoke D excelente') returning id into d_res_a;
+    insert into public.resenas (clinica_id, autor_id, estrellas, comentario)
+      values (d_c_beta, d_cli_b, 4, null) returning id into d_res_b;
+    insert into public.resenas (clinica_id, autor_id, estrellas, comentario)
+      values (d_c_beta, d_cli_c, 4, 'Smoke D buena');
+    select round(avg(estrellas)::numeric, 1) into d_num from public.resenas where clinica_id = d_c_beta;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select * into d_row from public.directorio_clinicas() x where x.id = d_c_beta;
+    if d_row.calificacion is distinct from 4.3 or d_row.num_resenas is distinct from 3
+       or d_row.calificacion is distinct from d_num then
+      failures := failures || format('T45 Beta esperaba 4.3 y 3 (tabla %s), llegó %s y %s', d_num, d_row.calificacion, d_row.num_resenas);
+    end if;
+    select * into d_row from public.directorio_clinicas() x where x.id = d_c_gratis;
+    if d_row.calificacion is not null or d_row.num_resenas is distinct from 0 then
+      failures := failures || format('T45 Gratis sin reseñas esperaba null y 0, llegó %s y %s', d_row.calificacion, d_row.num_resenas);
+    end if;
+    d_json := public.directorio_clinica(d_c_beta);
+    if (d_json->>'calificacion')::numeric is distinct from 4.3 or (d_json->>'num_resenas')::int is distinct from 3
+       or (d_json->>'total_resenas')::int is distinct from 3 then
+      failures := failures || 'T45 el detalle no coincide con el agregado de la lista'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T45 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T46 guardar_resena (REV-02): el CLIENTE A crea su reseña de Gratis; repetir con 2 estrellas la
+  -- actualiza (sigue 1 fila, mismo id, updated_at no retrocede).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_res_ag := public.guardar_resena(d_c_gratis, 5, 'Smoke D bien');
+    d_res_ag2 := public.guardar_resena(d_c_gratis, 2, 'Smoke D cambió');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    select count(*) into d_n from public.resenas where clinica_id = d_c_gratis and autor_id = d_cli_a;
+    select * into d_row from public.resenas where id = d_res_ag;
+    if d_n <> 1 or d_res_ag is null or d_res_ag2 is distinct from d_res_ag then
+      failures := failures || format('T46 esperaba 1 reseña con el mismo id, hay %s', d_n);
+    elsif d_row.estrellas is distinct from 2::smallint or d_row.comentario is distinct from 'Smoke D cambió'
+       or d_row.updated_at < d_row.created_at then
+      failures := failures || 'T46 el upsert no actualizó estrellas, comentario o updated_at'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T46 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T47 Checks: estrellas 0 y 6 rechazadas, comentario de 501 rechazado, comentario en blanco se guarda null.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.guardar_resena(d_c_gratis, 0, null);
+      failures := failures || 'T47 se aceptaron 0 estrellas'::text;
+    exception
+      when sqlstate '23514' then null;
+      when others then failures := failures || ('T47 0 estrellas esperaba 23514 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    begin
+      perform public.guardar_resena(d_c_gratis, 6, null);
+      failures := failures || 'T47 se aceptaron 6 estrellas'::text;
+    exception
+      when sqlstate '23514' then null;
+      when others then failures := failures || ('T47 6 estrellas esperaba 23514 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    begin
+      perform public.guardar_resena(d_c_gratis, 3, repeat('x', 501));
+      failures := failures || 'T47 se aceptó un comentario de 501 caracteres'::text;
+    exception
+      when sqlstate '23514' then null;
+      when others then failures := failures || ('T47 comentario 501 esperaba 23514 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform public.guardar_resena(d_c_gratis, 3, '   ');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    select * into d_row from public.resenas where clinica_id = d_c_gratis and autor_id = d_cli_a;
+    if d_row.comentario is not null or d_row.estrellas is distinct from 3::smallint then
+      failures := failures || format('T47 comentario en blanco esperaba null y 3 estrellas, llegó %s y %s',
+        coalesce(d_row.comentario, 'null'), d_row.estrellas);
+    end if;
+  exception when others then
+    failures := failures || ('T47 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T48 SELECT de resenas (REV-03): el CLIENTE B y un veterinario de otra clínica ven las 3 de Beta; anon no.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if has_table_privilege('anon', 'public.resenas', 'select') then
+      failures := failures || 'T48 anon tiene select sobre resenas'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from public.resenas where clinica_id = d_c_beta;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_gratis, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n2 from public.resenas where clinica_id = d_c_beta;
+    if d_n <> 3 or d_n2 <> 3 then
+      failures := failures || format('T48 esperaba 3 reseñas de Beta, CLIENTE B vio %s y el veterinario %s', d_n, d_n2);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T48 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T49 Propiedad (REV-04): B no actualiza ni borra la reseña de A (0 filas), no inserta con autor A y no
+  -- puede mover su propia reseña de clínica (sin privilegio de columna).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.resenas set estrellas = 1 where id = d_res_a;
+    get diagnostics d_n = row_count;
+    delete from public.resenas where id = d_res_a;
+    get diagnostics d_n2 = row_count;
+    if d_n <> 0 or d_n2 <> 0 then
+      failures := failures || format('T49 B cambió la reseña de A (update %s, delete %s)', d_n, d_n2);
+    end if;
+    begin
+      -- La política WITH CHECK se evalúa antes del índice único: 42501, no 23505.
+      insert into public.resenas (clinica_id, autor_id, estrellas) values (d_c_beta, d_cli_a, 1);
+      failures := failures || 'T49 B insertó una reseña a nombre de A'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T49 insert ajeno esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    begin
+      update public.resenas set clinica_id = d_c_gratis where id = d_res_b;
+      failures := failures || 'T49 B pudo mover su reseña de clínica'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T49 update de clinica_id esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.resenas where id = d_res_a and estrellas = 5) then
+      failures := failures || 'T49 la reseña de A cambió'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T49 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T50 Autor "Nombre I." sin autor_id ni email en directorio_clinica y resenas_clinica; es_mia solo para
+  -- el autor; recientes excluye la mía; el cursor (updated_at, id) pagina sin repetir.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.directorio_clinica(d_c_beta);
+    if (d_json->'mi_resena'->>'autor') is distinct from 'Dalia S.'
+       or (d_json->'mi_resena'->>'es_mia')::boolean is distinct from true
+       or (d_json->'mi_resena'->>'id')::uuid is distinct from d_res_a then
+      failures := failures || ('T50 mi_resena inesperada: ' || coalesce(d_json->>'mi_resena', 'null'));
+    end if;
+    if jsonb_array_length(coalesce(d_json->'resenas_recientes', '[]'::jsonb)) <> 2
+       or exists (select 1 from jsonb_array_elements(coalesce(d_json->'resenas_recientes', '[]'::jsonb)) e
+                   where (e->>'es_mia')::boolean or (e->>'id')::uuid = d_res_a) then
+      failures := failures || 'T50 resenas_recientes debía traer las 2 ajenas, sin la mía'::text;
+    end if;
+    if not exists (select 1 from jsonb_array_elements(coalesce(d_json->'resenas_recientes', '[]'::jsonb)) e
+                    where e->>'autor' = 'Bruno S.') then
+      failures := failures || 'T50 el autor de B no salió como "Bruno S."'::text;
+    end if;
+    if strpos(d_json::text, '"autor_id"') > 0 or strpos(d_json::text, '"email"') > 0
+       or strpos(d_json::text, 'vetapp.invalid') > 0 then
+      failures := failures || 'T50 directorio_clinica expone autor_id o email'::text;
+    end if;
+    select coalesce(jsonb_agg(to_jsonb(r)), '[]'::jsonb)::text into d_txt from public.resenas_clinica(d_c_beta) r;
+    if strpos(d_txt, '"autor_id"') > 0 or strpos(d_txt, '"email"') > 0 or strpos(d_txt, 'vetapp.invalid') > 0 then
+      failures := failures || 'T50 resenas_clinica expone autor_id o email'::text;
+    end if;
+    select count(*) into d_n from public.resenas_clinica(d_c_beta) r where r.es_mia;
+    select count(*) into d_n2 from public.resenas_clinica(d_c_beta) r where r.es_mia and r.id = d_res_a and r.autor = 'Dalia S.';
+    if d_n <> 1 or d_n2 <> 1 then
+      failures := failures || format('T50 es_mia esperaba 1 fila (la de A), llegaron %s/%s', d_n, d_n2);
+    end if;
+    select array_agg(r.id order by r.updated_at desc, r.id desc) into d_ids
+      from public.resenas_clinica(d_c_beta, null, null, 2) r;
+    select r.updated_at into d_ts from public.resenas_clinica(d_c_beta, null, null, 2) r
+     where r.id = d_ids[array_length(d_ids, 1)];
+    select count(*), count(*) filter (where r.id = any (d_ids)) into d_n, d_n2
+      from public.resenas_clinica(d_c_beta, d_ts, d_ids[array_length(d_ids, 1)], 2) r;
+    if array_length(d_ids, 1) is distinct from 2 or d_n <> 1 or d_n2 <> 0 then
+      failures := failures || format('T50 cursor: primera página %s, segunda %s, repetidas %s',
+        coalesce(array_length(d_ids, 1), 0), d_n, d_n2);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T50 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T51 Un veterinario activo y uno retirado no reseñan; un CLIENTE no reseña una clínica oculta; A borra
+  -- su reseña (D-14).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.guardar_resena(d_c_gratis, 5, null);
+      failures := failures || 'T51 un veterinario activo pudo reseñar'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T51 veterinario esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_ret, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.guardar_resena(d_c_beta, 5, null);
+      failures := failures || 'T51 un veterinario retirado pudo reseñar (Pitfall 3)'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T51 retirado esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.guardar_resena(d_c_oculta, 5, null);
+      failures := failures || 'T51 un CLIENTE reseñó una clínica oculta'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T51 clínica oculta esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    delete from public.resenas where id = d_res_ag;
+    get diagnostics d_n = row_count;
+    if d_n <> 1 then
+      failures := failures || format('T51 A no pudo borrar su reseña (%s filas)', d_n);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T51 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T52 Storage: el CLIENTE lee solo el logo vigente de Beta; el de Gratis, el de la oculta (sin vínculo) y
+  -- una ruta vieja de Beta dan 0 filas; vinculado a la oculta, su logo vigente se ve.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from storage.objects where bucket_id = 'clinica-logos' and name = d_logo_beta;
+    select count(*) into d_n2 from storage.objects
+     where bucket_id = 'clinica-logos' and name in (d_logo_gratis, d_logo_oculta, d_logo_beta_viejo);
+    if d_n <> 1 or d_n2 <> 0 then
+      failures := failures || format('T52 logo Beta visible=%s (esperaba 1), no permitidos visibles=%s (esperaba 0)', d_n, d_n2);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clientes set perfiles_id = d_cli_a where id = d_cl_oculta_a;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from storage.objects where bucket_id = 'clinica-logos' and name = d_logo_oculta;
+    if d_n <> 1 then
+      failures := failures || format('T52 vinculado a la oculta esperaba ver su logo, vio %s', d_n);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T52 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T53 vincular_cliente: un código válido vincula (perfiles_id = A, código y expiración en null) y devuelve
+  -- la clínica; el mismo código otra vez da 'invalido' (un solo uso).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.vincular_cliente(d_cods[1]);
+    if (d_json->>'ok')::boolean is distinct from true
+       or (d_json->'clinica'->>'id') is distinct from d_c_beta::text
+       or (d_json->'clinica'->>'nombre') is distinct from 'Smoke D Beta'
+       or (d_json->>'mascotas')::int is distinct from 1 then
+      failures := failures || ('T53 vinculación inesperada: ' || coalesce(d_json::text, 'null'));
+    end if;
+    d_json := public.vincular_cliente(d_cods[1]);
+    if (d_json->>'ok')::boolean is distinct from false or (d_json->>'motivo') is distinct from 'invalido' then
+      failures := failures || ('T53 el código usado no dio invalido: ' || coalesce(d_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.clientes
+                    where id = d_cl_beta_a and perfiles_id = d_cli_a
+                      and codigo_vinculacion is null and codigo_expira_en is null) then
+      failures := failures || 'T53 el registro no quedó vinculado con el código consumido'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T53 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T54 Código vencido e inexistente dan la misma respuesta 'invalido'; generar_codigo_vinculacion sobre un
+  -- cliente ya vinculado sigue fallando.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.vincular_cliente(d_cods[2]);
+    d_json2 := public.vincular_cliente(d_cods[4]);
+    if (d_json - 'intentos_restantes') is distinct from '{"ok": false, "motivo": "invalido"}'::jsonb
+       or (d_json2 - 'intentos_restantes') is distinct from '{"ok": false, "motivo": "invalido"}'::jsonb
+       or not (d_json ? 'intentos_restantes') or not (d_json2 ? 'intentos_restantes') then
+      failures := failures || format('T54 vencido=%s inexistente=%s', coalesce(d_json::text, 'null'), coalesce(d_json2::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if exists (select 1 from public.clientes where id = d_cl_vencido and perfiles_id is not null) then
+      failures := failures || 'T54 un código vencido vinculó el registro'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform * from public.generar_codigo_vinculacion(d_cl_beta_a);
+      failures := failures || 'T54 se generó un código para un cliente ya vinculado'::text;
+    exception when others then null;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T54 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T55 Límite de intentos: 5 fallos y el sexto, con un código válido, da 'bloqueado' sin vincular; quedan 6
+  -- intentos registrados del perfil; el CLIENTE B no queda bloqueado.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_c, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    for d_n in 5..9 loop
+      d_json := public.vincular_cliente(d_cods[d_n]);
+      if (d_json->>'motivo') is distinct from 'invalido' then
+        failures := failures || format('T55 el fallo %s no dio invalido: %s', d_n - 4, coalesce(d_json::text, 'null'));
+      end if;
+    end loop;
+    d_json := public.vincular_cliente(d_cods[3]);
+    if (d_json->>'ok')::boolean is distinct from false or (d_json->>'motivo') is distinct from 'bloqueado'
+       or (d_json->>'intentos_restantes')::int is distinct from 0 then
+      failures := failures || ('T55 el sexto intento no quedó bloqueado: ' || coalesce(d_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if exists (select 1 from public.clientes where id = d_cl_c and perfiles_id is not null) then
+      failures := failures || 'T55 un perfil bloqueado logró vincular'::text;
+    end if;
+    select count(*) into d_n from public.vinculacion_intentos where perfil_id = d_cli_c;
+    if d_n <> 6 then
+      failures := failures || format('T55 esperaba 6 intentos registrados, hay %s', d_n);
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.vincular_cliente(d_cods[10]);
+    if (d_json->>'motivo') is distinct from 'invalido' or (d_json->>'intentos_restantes')::int is distinct from 4 then
+      failures := failures || ('T55 el CLIENTE B quedó afectado por el bloqueo de C: ' || coalesce(d_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T55 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T56 Un veterinario activo que llama vincular_cliente recibe 42501; anon sin execute; la tabla de
+  -- intentos no se concede a anon ni a authenticated.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if has_function_privilege('anon', 'public.vincular_cliente(text)', 'execute') then
+      failures := failures || 'T56 anon puede ejecutar vincular_cliente'::text;
+    end if;
+    if has_table_privilege('anon', 'public.vinculacion_intentos', 'select')
+       or has_table_privilege('authenticated', 'public.vinculacion_intentos', 'select')
+       or has_table_privilege('authenticated', 'public.vinculacion_intentos', 'insert') then
+      failures := failures || 'T56 vinculacion_intentos está concedida a anon o authenticated'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      d_json := public.vincular_cliente(d_cods[11]);
+      failures := failures || 'T56 un veterinario pudo llamar vincular_cliente'::text;
+    exception
+      when sqlstate '42501' then
+        if sqlerrm <> 'Solo una cuenta de dueño puede vincularse.' then
+          failures := failures || ('T56 mensaje inesperado: ' || sqlerrm);
+        end if;
+      when others then failures := failures || ('T56 veterinario esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T56 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T57 mis_mascotas: A ve solo sus 2 mascotas, agrupadas en sus 2 clínicas vinculadas, sin notas, email,
+  -- cédula ni consultas; B ve []. carne_de_mascota: A con la suya OK (sin foto_path), con una ajena 42501;
+  -- el veterinario de la clínica sigue OK.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.mis_mascotas();
+    select count(*) into d_n from jsonb_array_elements(d_json) g;
+    select array_agg((m->>'id')::uuid) into d_ids
+      from jsonb_array_elements(d_json) g, jsonb_array_elements(g->'mascotas') m;
+    if d_n <> 2 or coalesce(array_length(d_ids, 1), 0) <> 2 or not (d_ids @> array[d_m_a1, d_m_a2]) then
+      failures := failures || format('T57 A esperaba 2 clínicas y sus 2 mascotas, llegaron %s y %s', d_n, coalesce(array_length(d_ids, 1), 0));
+    end if;
+    if strpos(d_json::text, '"notas"') > 0 or strpos(d_json::text, '"email"') > 0
+       or strpos(d_json::text, '"cedula"') > 0 or strpos(d_json::text, '"consultas"') > 0
+       or strpos(d_json::text, 'Smoke D nota privada') > 0 then
+      failures := failures || 'T57 mis_mascotas expone campos fuera de la lista blanca'::text;
+    end if;
+    d_json := public.carne_de_mascota(d_m_a1);
+    if d_json is null or (d_json->'mascota'->>'id')::uuid is distinct from d_m_a1
+       or (d_json->'mascota'->>'foto_path') is not null then
+      failures := failures || 'T57 el carné del dueño no salió o trae foto_path'::text;
+    end if;
+    begin
+      perform public.carne_de_mascota(d_m_privado);
+      failures := failures || 'T57 A leyó el carné de una mascota ajena'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T57 carné ajeno esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.mis_mascotas() is distinct from '[]'::jsonb then
+      failures := failures || 'T57 B sin vínculos debía ver []'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.carne_de_mascota(d_m_a1);
+    if (d_json->'mascota'->>'foto_path') is null then
+      failures := failures || 'T57 el carné del veterinario perdió foto_path'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T57 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T58 solicitar_cita de A: estado 'solicitada', solicitada_por = A, cita_mascotas con la mascota,
+  -- fecha_hora 09:00 Bogotá (mañana), veterinario = admin; no entra en la consulta de próximas.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_sol1 := public.solicitar_cita(d_m_a1, d_hoy + 1, 'manana', 'Smoke D vacunas');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    select * into d_row from public.citas where id = d_sol1;
+    if d_row.id is null or d_row.estado is distinct from 'solicitada' or d_row.solicitada_por is distinct from d_cli_a
+       or d_row.clinica_id is distinct from d_c_beta or d_row.cliente_id is distinct from d_cl_beta_a
+       or d_row.franja_preferida is distinct from 'manana' or d_row.motivo is distinct from 'Smoke D vacunas'
+       or d_row.veterinario_id is distinct from d_vet_beta
+       or d_row.fecha_hora is distinct from (((d_hoy + 1) + time '09:00') at time zone 'America/Bogota') then
+      failures := failures || 'T58 la solicitud no quedó con la forma esperada'::text;
+    end if;
+    if not exists (select 1 from public.cita_mascotas where cita_id = d_sol1 and mascota_id = d_m_a1 and clinica_id = d_c_beta) then
+      failures := failures || 'T58 falta la fila de cita_mascotas'::text;
+    end if;
+    select count(*) into d_n from public.citas where id = d_sol1 and estado in ('pendiente', 'confirmada');
+    if d_n <> 0 then
+      failures := failures || 'T58 la solicitud aparece entre las próximas'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T58 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T59 solicitar_cita rechazada: mascota de otro dueño, mascota no vinculada, fecha pasada, fecha a más de
+  -- 60 días, franja inválida, motivo largo, clínica oculta, veterinario llamando y cuarta solicitud abierta.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy + 1, 'manana');
+      failures := failures || 'T59 B solicitó para la mascota de A'::text;
+    exception when others then
+      if sqlstate <> '42501' or sqlerrm <> 'Esa mascota no está vinculada a tu cuenta.' then
+        failures := failures || ('T59 mascota de otro dueño: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.solicitar_cita(d_m_privado, d_hoy + 1, 'manana');
+      failures := failures || 'T59 A solicitó para una mascota no vinculada'::text;
+    exception when others then
+      if sqlstate <> '42501' or sqlerrm <> 'Esa mascota no está vinculada a tu cuenta.' then
+        failures := failures || ('T59 mascota no vinculada: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy - 1, 'manana');
+      failures := failures || 'T59 se aceptó una fecha pasada'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'La fecha preferida debe estar entre hoy y los próximos 60 días.' then
+        failures := failures || ('T59 fecha pasada: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy + 61, 'manana');
+      failures := failures || 'T59 se aceptó una fecha a más de 60 días'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'La fecha preferida debe estar entre hoy y los próximos 60 días.' then
+        failures := failures || ('T59 fecha lejana: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy + 1, 'noche');
+      failures := failures || 'T59 se aceptó una franja inválida'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'La franja debe ser mañana o tarde.' then
+        failures := failures || ('T59 franja: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy + 1, 'tarde', repeat('m', 201));
+      failures := failures || 'T59 se aceptó un motivo de 201 caracteres'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'El motivo admite máximo 200 caracteres.' then
+        failures := failures || ('T59 motivo: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      perform public.solicitar_cita(d_m_a2, d_hoy + 1, 'manana');
+      failures := failures || 'T59 se solicitó en una clínica oculta'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'Esta veterinaria no está recibiendo solicitudes.' then
+        failures := failures || ('T59 clínica oculta: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    d_sol2 := public.solicitar_cita(d_m_a1, d_hoy + 2, 'tarde');
+    d_sol3 := public.solicitar_cita(d_m_a1, d_hoy + 3, 'tarde');
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy + 4, 'manana');
+      failures := failures || 'T59 se aceptó una cuarta solicitud abierta'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'Ya tienes 3 solicitudes pendientes en esta veterinaria.' then
+        failures := failures || ('T59 cuarta solicitud: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.solicitar_cita(d_m_a1, d_hoy + 1, 'manana');
+      failures := failures || 'T59 un veterinario pudo solicitar'::text;
+    exception when others then
+      if sqlstate <> '42501' or sqlerrm <> 'Solo una cuenta de dueño puede solicitar citas.' then
+        failures := failures || ('T59 veterinario: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T59 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T60 El CLIENTE vinculado no inserta directo en citas (ni como 'solicitada') y lee 0 filas de citas,
+  -- cita_mascotas, clinicas, clientes, mascotas y dosis_aplicadas (todo pasa por RPC en lista blanca).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+        values (d_c_beta, d_cl_beta_a, d_vet_beta, now() + interval '5 days', 'solicitada', d_cli_a, 'manana');
+      failures := failures || 'T60 el CLIENTE insertó una cita directa'::text;
+    exception when others then null;
+    end;
+    select (select count(*) from public.citas) + (select count(*) from public.cita_mascotas)
+         + (select count(*) from public.clinicas) + (select count(*) from public.clientes)
+         + (select count(*) from public.mascotas) + (select count(*) from public.dosis_aplicadas)
+      into d_n;
+    if d_n <> 0 then
+      failures := failures || format('T60 el CLIENTE vinculado leyó %s filas de tablas de la clínica', d_n);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T60 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T61 Aceptar: el veterinario de la clínica pasa una solicitud a 'pendiente' con fecha y veterinario
+  -- nuevos, y otra a 'confirmada'.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    d_ts := ((d_hoy + 1) + time '10:30') at time zone 'America/Bogota';
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.citas set estado = 'pendiente', fecha_hora = d_ts, veterinario_id = d_vet_col
+     where id = d_sol1 and estado = 'solicitada';
+    get diagnostics d_n = row_count;
+    update public.citas set estado = 'confirmada'
+     where id = d_sol2 and estado = 'solicitada';
+    get diagnostics d_n2 = row_count;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if d_n <> 1 or d_n2 <> 1 then
+      failures := failures || format('T61 aceptar actualizó %s y %s filas (esperaba 1 y 1)', d_n, d_n2);
+    end if;
+    if not exists (select 1 from public.citas where id = d_sol1 and estado = 'pendiente' and fecha_hora = d_ts and veterinario_id = d_vet_col)
+       or not exists (select 1 from public.citas where id = d_sol2 and estado = 'confirmada') then
+      failures := failures || 'T61 las solicitudes aceptadas no quedaron como se pidió'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T61 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T62 Aceptar desde otra clínica actualiza 0 filas; el colega en solo lectura recibe LP004.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_gratis, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.citas set estado = 'pendiente' where id = d_sol3 and estado = 'solicitada';
+    get diagnostics d_n = row_count;
+    if d_n <> 0 then
+      failures := failures || format('T62 otra clínica aceptó la solicitud (%s filas)', d_n);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clinica_planes
+       set plan = 'gratis', miembros_max = 1, fundador = false, pagado_hasta = null,
+           prueba_pro_hasta = d_hoy - 17, prueba_clinica_hasta = d_hoy - 16, prueba_clinica_usada = true, beta_hasta = null
+     where clinica_id = d_c_beta;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_col, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      update public.citas set estado = 'pendiente' where id = d_sol3 and estado = 'solicitada';
+      failures := failures || 'T62 el colega en solo lectura aceptó una solicitud'::text;
+    exception
+      when sqlstate 'LP004' then null;
+      when others then failures := failures || ('T62 solo lectura esperaba LP004 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform public.asignar_plan(d_c_beta, 'beta');
+  exception when others then
+    failures := failures || ('T62 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T63 Rechazar: solicitada -> cancelada con motivo_rechazo; motivo_rechazo en una cita que no es solicitud
+  -- rechazado; cancelada -> solicitada rechazado; solicitada_por y franja_preferida inmutables.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.citas set estado = 'cancelada', motivo_rechazo = 'Smoke D sin agenda'
+     where id = d_sol3 and estado = 'solicitada';
+    get diagnostics d_n = row_count;
+    if d_n <> 1 then
+      failures := failures || format('T63 rechazar actualizó %s filas', d_n);
+    end if;
+    begin
+      update public.citas set motivo_rechazo = 'Smoke D' where id = d_sol1;
+      failures := failures || 'T63 se registró motivo_rechazo fuera de un rechazo'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'El motivo de rechazo solo se registra al rechazar una solicitud.' then
+        failures := failures || ('T63 motivo_rechazo: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      update public.citas set estado = 'solicitada' where id = d_sol3;
+      failures := failures || 'T63 una cita volvió a solicitada'::text;
+    exception
+      when sqlstate '23514' then null;
+      when others then failures := failures || ('T63 -> solicitada esperaba 23514 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    begin
+      update public.citas set solicitada_por = d_cli_b where id = d_sol1;
+      failures := failures || 'T63 se cambió solicitada_por'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'La solicitud original no se puede modificar.' then
+        failures := failures || ('T63 solicitada_por: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    begin
+      update public.citas set franja_preferida = 'tarde' where id = d_sol1;
+      failures := failures || 'T63 se cambió franja_preferida'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'La solicitud original no se puede modificar.' then
+        failures := failures || ('T63 franja_preferida: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.citas where id = d_sol3 and estado = 'cancelada' and motivo_rechazo = 'Smoke D sin agenda') then
+      failures := failures || 'T63 el rechazo no quedó guardado con su motivo'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T63 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T64 retirar_miembro también mueve las solicitudes del retirado al destino.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+      values (d_c_beta, d_cl_beta_a, d_vet_col, now() + interval '2 days', 'solicitada', d_cli_a, 'tarde')
+      returning id into d_sol_ret;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.retirar_miembro(d_vet_col);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.citas where id = d_sol_ret and veterinario_id = d_vet_beta and estado = 'solicitada') then
+      failures := failures || 'T64 la solicitud del retirado no pasó al destino'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T64 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T65 actualizar_clinica: visible false y horario persisten; horario de 201 rechazado; una llamada sin los
+  -- parámetros nuevos conserva ambos y el NIT; un no admin recibe 42501; la clínica sale del directorio.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.actualizar_clinica(
+      p_nombre => 'Smoke D Beta', p_ciudad => 'Smoke D Ciudad', p_direccion => 'Calle Smoke D 1',
+      p_telefono => '3000000081', p_logo_path => d_logo_beta, p_nit => '__sin_cambio__',
+      p_visible_en_directorio => false, p_horario => '  Lun a vie 8 a 6  ');
+    if (d_json->>'visible_en_directorio')::boolean is distinct from false
+       or (d_json->>'horario') is distinct from 'Lun a vie 8 a 6' then
+      failures := failures || ('T65 respuesta inesperada: ' || coalesce(d_json::text, 'null'));
+    end if;
+    begin
+      perform public.actualizar_clinica(
+        p_nombre => 'Smoke D Beta', p_ciudad => 'Smoke D Ciudad', p_direccion => 'Calle Smoke D 1',
+        p_telefono => '3000000081', p_logo_path => d_logo_beta, p_horario => repeat('h', 201));
+      failures := failures || 'T65 se aceptó un horario de 201 caracteres'::text;
+    exception
+      when sqlstate '23514' then null;
+      when others then failures := failures || ('T65 horario 201 esperaba 23514 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform public.actualizar_clinica(
+      p_nombre => 'Smoke D Beta', p_ciudad => 'Smoke D Ciudad', p_direccion => 'Calle Smoke D 1',
+      p_telefono => '3000000081', p_logo_path => d_logo_beta);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.clinicas
+                    where id = d_c_beta and not visible_en_directorio and horario = 'Lun a vie 8 a 6' and nit = '900123456') then
+      failures := failures || 'T65 la llamada sin parámetros nuevos no conservó visibilidad, horario o NIT'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_col2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.actualizar_clinica(
+        p_nombre => 'Smoke D Beta', p_ciudad => '', p_direccion => '', p_telefono => '', p_logo_path => null,
+        p_visible_en_directorio => true);
+      failures := failures || 'T65 un no admin cambió los datos de la clínica'::text;
+    exception
+      when sqlstate '42501' then null;
+      when others then failures := failures || ('T65 no admin esperaba 42501 y llegó ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from public.directorio_clinicas() x where x.id = d_c_beta;
+    if d_n <> 0 then
+      failures := failures || 'T65 la clínica oculta por el admin sigue en el directorio'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T65 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T66 Regresión de privacidad: con todas las RPC del cliente ejecutadas, ningún dato de 'Smoke D Privado'
+  -- (nombre, teléfono, correo) sale por directorio_*, resenas_clinica ni mis_mascotas, para A ni para B.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    foreach d_txt2 in array array[d_cli_a::text, d_cli_b::text] loop
+      perform set_config('request.jwt.claims', json_build_object('sub', d_txt2::uuid, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select coalesce((select jsonb_agg(to_jsonb(x)) from public.directorio_clinicas() x), '[]'::jsonb)::text
+          || coalesce(public.directorio_clinica(d_c_gratis)::text, '')
+          || coalesce(public.directorio_clinica(d_c_beta)::text, '')
+          || coalesce((select jsonb_agg(to_jsonb(r)) from public.resenas_clinica(d_c_gratis) r), '[]'::jsonb)::text
+          || public.mis_mascotas()::text
+        into d_txt;
+      if strpos(d_txt, 'Smoke D Privado') > 0 or strpos(d_txt, '3000000099') > 0
+         or strpos(d_txt, 'smoke-d-privado') > 0 or strpos(d_txt, 'Smoke D Ajeno') > 0 then
+        failures := failures || 'T66 un dato del cliente privado de otra clínica salió por una RPC del dueño'::text;
+      end if;
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+    end loop;
+  exception when others then
+    failures := failures || ('T66 error inesperado: ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------

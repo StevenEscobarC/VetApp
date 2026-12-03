@@ -107,7 +107,7 @@ else
   any_fail=1
 fi
 
-for rpc in registrar_cliente_con_mascota registrar_mascota generar_codigo_vinculacion registrar_consulta crear_cita actualizar_cita mi_perfil es_veterinario mi_clinica_id crear_perfil_nuevo_usuario generar_invitacion_clinica revocar_invitacion retirar_miembro cambiar_rol_miembro crear_mi_clinica unirse_a_clinica es_admin_clinica es_miembro_activo es_autor_en_mi_clinica consumir_invitacion protocolos_efectivos guardar_protocolo restablecer_protocolo desactivar_protocolo registrar_dosis anular_dosis previsualizar_dosis carne_de_mascota vacunas_pendientes vacunas_resumen vacunas_resumen_mascotas gestionar_alerta_vacuna obtener_o_crear_enlace_carne regenerar_enlace_carne carne_publico actualizar_clinica mi_plan puede_escribir plan_permite_logo asignar_plan _plan_efectivo mover_stock crear_producto actualizar_producto archivar_producto inventario_resumen crear_cuenta_cobro crear_cotizacion editar_cotizacion marcar_cobro_pagado anular_cobro cobros_resumen inicio_resumen cobro_para_pdf guardar_servicio archivar_servicio _aplicar_movimiento_stock _total_items_cobro _insertar_items_cobro _numero_cobro; do
+for rpc in registrar_cliente_con_mascota registrar_mascota generar_codigo_vinculacion registrar_consulta crear_cita actualizar_cita mi_perfil es_veterinario mi_clinica_id crear_perfil_nuevo_usuario generar_invitacion_clinica revocar_invitacion retirar_miembro cambiar_rol_miembro crear_mi_clinica unirse_a_clinica es_admin_clinica es_miembro_activo es_autor_en_mi_clinica consumir_invitacion protocolos_efectivos guardar_protocolo restablecer_protocolo desactivar_protocolo registrar_dosis anular_dosis previsualizar_dosis carne_de_mascota vacunas_pendientes vacunas_resumen vacunas_resumen_mascotas gestionar_alerta_vacuna obtener_o_crear_enlace_carne regenerar_enlace_carne carne_publico actualizar_clinica mi_plan puede_escribir plan_permite_logo asignar_plan _plan_efectivo mover_stock crear_producto actualizar_producto archivar_producto inventario_resumen crear_cuenta_cobro crear_cotizacion editar_cotizacion marcar_cobro_pagado anular_cobro cobros_resumen inicio_resumen cobro_para_pdf guardar_servicio archivar_servicio _aplicar_movimiento_stock _total_items_cobro _insertar_items_cobro _numero_cobro directorio_clinicas directorio_clinica resenas_clinica guardar_resena vincular_cliente mis_mascotas solicitar_cita es_cliente _clinica_en_directorio logo_visible_para_mi; do
   payload="{}"
   case "$rpc" in
     mover_stock)
@@ -186,7 +186,28 @@ for rpc in registrar_cliente_con_mascota registrar_mascota generar_codigo_vincul
       payload='{"p_token":"0000000000000000000000000000000000000000000000000000000000000000"}'
       ;;
     actualizar_clinica)
-      payload='{"p_nombre":"probe","p_ciudad":"","p_direccion":"","p_telefono":"","p_logo_path":null,"p_nit":null}'
+      payload='{"p_nombre":"probe","p_ciudad":"","p_direccion":"","p_telefono":"","p_logo_path":null,"p_nit":null,"p_visible_en_directorio":null,"p_horario":"__sin_cambio__"}'
+      ;;
+    directorio_clinica)
+      payload='{"p_id":"00000000-0000-0000-0000-000000000000"}'
+      ;;
+    resenas_clinica|_clinica_en_directorio)
+      payload='{"p_clinica":"00000000-0000-0000-0000-000000000000"}'
+      ;;
+    guardar_resena)
+      payload='{"p_clinica_id":"00000000-0000-0000-0000-000000000000","p_estrellas":5,"p_comentario":null}'
+      ;;
+    vincular_cliente)
+      payload='{"p_codigo":"000000"}'
+      ;;
+    solicitar_cita)
+      payload='{"p_mascota_id":"00000000-0000-0000-0000-000000000000","p_fecha":"2026-01-01","p_franja":"manana"}'
+      ;;
+    logo_visible_para_mi)
+      payload='{"p_name":"x"}'
+      ;;
+    directorio_clinicas|mis_mascotas|es_cliente)
+      payload='{}'
       ;;
     asignar_plan)
       payload='{"p_clinica":"00000000-0000-0000-0000-000000000000","p_plan":"gratis"}'
@@ -238,6 +259,9 @@ for rpc in registrar_cliente_con_mascota registrar_mascota generar_codigo_vincul
   elif [ "$rpc_code" = "404" ] && case "$rpc" in crear_cuenta_cobro|crear_cotizacion|editar_cotizacion|marcar_cobro_pagado|anular_cobro|cobros_resumen|inicio_resumen|cobro_para_pdf|guardar_servicio|archivar_servicio) true ;; *) false ;; esac; then
     # Fase 7 e inicio_resumen (Fase 8): anon sin execute; 401/403/404 es protegido, 200 es FAIL. La existencia la prueba el smoke (T2/T30/T33).
     echo "OK rpc $rpc protegida 404 (facturación, anon sin execute)"
+  elif [ "$rpc_code" = "404" ] && case "$rpc" in directorio_clinicas|directorio_clinica|resenas_clinica|guardar_resena|vincular_cliente|mis_mascotas|solicitar_cita|es_cliente|_clinica_en_directorio|logo_visible_para_mi) true ;; *) false ;; esac; then
+    # Fase 9: anon sin execute; 401/403/404 es protegido, 200 es FAIL. La existencia la prueba el smoke (T41).
+    echo "OK rpc $rpc protegida 404 (Fase 9, anon sin execute)"
   elif [ "$rpc_code" = "404" ]; then
     echo "FAIL rpc $rpc 404 (no aplicada)"
     any_fail=1
@@ -263,6 +287,25 @@ else
   any_fail=1
 fi
 rm -f "$cp_body"
+
+# Fase 9: resenas (lectura solo para authenticated) y vinculacion_intentos (sin privilegios para nadie más que
+# la RPC) no conceden nada a anon. Se acepta 401/403/404 o 200 con cuerpo [] -- nunca filas.
+for f9_table in resenas vinculacion_intentos; do
+  f9_body=$(mktemp)
+  f9_code=$(curl -s -o "$f9_body" -w '%{http_code}' \
+    -H "apikey: $SUPABASE_ANON_KEY" \
+    -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+    "$SUPABASE_URL/rest/v1/$f9_table?select=id&limit=1")
+  if [ "$f9_code" = "401" ] || [ "$f9_code" = "403" ] || [ "$f9_code" = "404" ]; then
+    echo "OK $f9_table protegida $f9_code"
+  elif [ "$f9_code" = "200" ] && [ "$(tr -d '[:space:]' < "$f9_body")" = "[]" ]; then
+    echo "OK $f9_table 200 sin filas"
+  else
+    echo "FAIL $f9_table $f9_code (anon no debe ver filas)"
+    any_fail=1
+  fi
+  rm -f "$f9_body"
+done
 
 # Sonda de embeds de la agenda (Fase 4): valida los hints de relación que usa el
 # repositorio de citas. Con anon, RLS oculta todo: se espera 200 con cuerpo [].
