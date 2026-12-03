@@ -74,13 +74,15 @@ Future<void> _montar(
   if (asentar) await tester.pumpAndSettle();
 }
 
-Finder _chip(String etiqueta) =>
-    find.widgetWithText(AppFilterChip, etiqueta);
+Finder _chip(String etiqueta) => find.widgetWithText(AppFilterChip, etiqueta);
 
 bool _seleccionado(WidgetTester tester, String etiqueta) =>
     tester.widget<AppFilterChip>(_chip(etiqueta)).selected;
 
 Finder get _tarjetas => find.byType(ClinicaDirectorioCard);
+
+/// Línea de conteo ("1 veterinaria" / "{n} veterinarias").
+Finder get _conteo => find.textContaining(RegExp(r'^[0-9.]+ veterinarias?$'));
 
 void main() {
   testWidgets('lista en el orden del servidor con el conteo', (tester) async {
@@ -177,7 +179,7 @@ void main() {
     expect(find.text(_sinResultados), findsOneWidget);
     expect(find.byIcon(Icons.search_off), findsOneWidget);
     expect(find.byType(AppFilterChip), findsNWidgets(3));
-    expect(find.textContaining('veterinaria'), findsNothing);
+    expect(_conteo, findsNothing);
 
     await tester.tap(find.text('Limpiar búsqueda'));
     await tester.pump();
@@ -196,7 +198,7 @@ void main() {
     expect(find.byIcon(Icons.storefront_outlined), findsOneWidget);
     expect(find.text('Limpiar búsqueda'), findsNothing);
     expect(find.byType(AppFilterChip), findsNothing);
-    expect(find.textContaining('veterinarias'), findsNothing);
+    expect(_conteo, findsNothing);
   });
 
   testWidgets('cargando: búsqueda deshabilitada y 5 esqueletos', (
@@ -215,7 +217,7 @@ void main() {
       findsNWidgets(5),
     );
     expect(find.byType(AppFilterChip), findsNothing);
-    expect(find.textContaining('veterinaria'), findsNothing);
+    expect(_conteo, findsNothing);
     expect(_tarjetas, findsNothing);
 
     bloqueo.complete();
