@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/misc.dart';
 import 'package:vetapp/features/directory/data/repositories/supabase_directorio_repository.dart';
 import 'package:vetapp/features/directory/domain/clinica_directorio.dart';
 import 'package:vetapp/features/directory/domain/resena.dart';
+import 'package:vetapp/features/directory/presentation/providers/directorio_providers.dart';
 
 /// Reemplazo en memoria de [SupabaseDirectorioRepository]: devuelve
 /// [clinicas], [detalles] y [resenasPorClinica], lanza [error] si está
@@ -103,3 +105,11 @@ class FakeDirectorioRepository implements SupabaseDirectorioRepository {
     borradas.add(clinicaId);
   }
 }
+
+/// Overrides para cualquier test que lea los providers del directorio: el
+/// repositorio queda en memoria (sin red real).
+List<Override> directorioOverrides({FakeDirectorioRepository? repo}) => [
+  directorioRepositoryProvider.overrideWithValue(
+    repo ?? FakeDirectorioRepository(),
+  ),
+];
