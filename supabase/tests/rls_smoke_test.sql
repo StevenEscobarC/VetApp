@@ -3193,12 +3193,12 @@ begin
     failures := failures || ('Q47 error inesperado: ' || sqlerrm);
   end;
 
-  -- Q48: actualizar_clinica: anon no la ejecuta, authenticated sí. Desde la Fase 7 la firma tiene 6 argumentos
-  -- (p_nit con default); la de 5 ya no existe (T28).
+  -- Q48: actualizar_clinica: anon no la ejecuta, authenticated sí. Desde la Fase 9 la firma tiene 8 argumentos
+  -- (p_nit, p_visible_en_directorio y p_horario con default); la de 5 y la de 6 ya no existen (T28, T41).
   checks := checks + 1;
   perform set_config('role', 'postgres', true);
-  if has_function_privilege('anon', 'public.actualizar_clinica(text,text,text,text,text,text)', 'execute')
-     or not has_function_privilege('authenticated', 'public.actualizar_clinica(text,text,text,text,text,text)', 'execute') then
+  if has_function_privilege('anon', 'public.actualizar_clinica(text,text,text,text,text,text,boolean,text)', 'execute')
+     or not has_function_privilege('authenticated', 'public.actualizar_clinica(text,text,text,text,text,text,boolean,text)', 'execute') then
     failures := failures || 'Q48 grants de actualizar_clinica incorrectos (anon debe fallar, authenticated ejecutar)';
   end if;
 
@@ -6523,8 +6523,9 @@ begin
     if to_regprocedure('public.actualizar_clinica(text,text,text,text,text)') is not null then
       failures := failures || 'T28 la firma de 5 argumentos de actualizar_clinica sigue existiendo'::text;
     end if;
-    if to_regprocedure('public.actualizar_clinica(text,text,text,text,text,text)') is null then
-      failures := failures || 'T28 falta la firma de 6 argumentos de actualizar_clinica'::text;
+    -- Fase 9: la firma vigente es la de 8 argumentos (p_nit sigue en sexto lugar con su centinela).
+    if to_regprocedure('public.actualizar_clinica(text,text,text,text,text,text,boolean,text)') is null then
+      failures := failures || 'T28 falta la firma de 8 argumentos de actualizar_clinica'::text;
     end if;
   exception when others then
     failures := failures || ('T28 error inesperado: ' || sqlerrm);
