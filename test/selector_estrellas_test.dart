@@ -97,11 +97,11 @@ void main() {
 
     expect(
       tester.getSemantics(find.bySemanticsLabel(RegExp(r'^1 estrella$'))),
-      containsSemantics(label: '1 estrella', isButton: true, isSelected: false),
+      isSemantics(label: '1 estrella', isButton: true, isSelected: false),
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel(RegExp(r'^2 estrellas$'))),
-      containsSemantics(label: '2 estrellas', isButton: true, isSelected: true),
+      isSemantics(label: '2 estrellas', isButton: true, isSelected: true),
     );
 
     expect(find.byTooltip('1 estrella'), findsOneWidget);
@@ -109,7 +109,7 @@ void main() {
 
     expect(
       tester.getSemantics(find.text('2 de 5 · Mala')),
-      containsSemantics(isLiveRegion: true),
+      isSemantics(isLiveRegion: true),
     );
     handle.dispose();
   });
