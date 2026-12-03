@@ -2,6 +2,7 @@ import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/features/appointments/data/repositories/supabase_cita_repository.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
+import 'package:vetapp/features/appointments/domain/entities/solicitud_cita.dart';
 
 /// In-memory [SupabaseCitaRepository] stand-in so no test touches a real
 /// Supabase client. [entre] filters by range but deliberately does NOT sort,
@@ -14,9 +15,26 @@ class FakeCitaRepository implements SupabaseCitaRepository {
     this.errorCrear,
     this.errorEstado,
     this.idResultado = 'cita-nueva',
-  }) : citas = List.of(citas);
+    List<SolicitudCita> solicitudesData = const [],
+    this.errorSolicitudes,
+    this.errorAceptar,
+    this.errorRechazar,
+  }) : citas = List.of(citas),
+       solicitudesData = List.of(solicitudesData);
 
   final List<Cita> citas;
+
+  /// Solicitudes pendientes; aceptar o rechazar quita la atendida.
+  final List<SolicitudCita> solicitudesData;
+
+  /// Si se establece, solo [solicitudes] lo lanza.
+  final Object? errorSolicitudes;
+
+  /// Si se establece, solo [aceptarSolicitud] lo lanza.
+  final Object? errorAceptar;
+
+  /// Si se establece, solo [rechazarSolicitud] lo lanza.
+  final Object? errorRechazar;
   final Object? error;
   final String idResultado;
 
@@ -186,6 +204,10 @@ class FakeCitaRepository implements SupabaseCitaRepository {
 
   final List<({DateTime inicio, DateTime fin})> consultasEntre = [];
 
+  /// Solo por rango: el fake guarda [Cita], que no puede ser `solicitada`
+  /// (se lee como pendiente), así que el `neq.solicitada` de la consulta
+  /// real no tiene equivalente aquí. Las solicitudes viven en
+  /// [solicitudesData].
   @override
   Future<List<Cita>> entre(DateTime inicioUtc, DateTime finUtc) async {
     consultasEntre.add((inicio: inicioUtc, fin: finUtc));
@@ -229,6 +251,58 @@ class FakeCitaRepository implements SupabaseCitaRepository {
       if (c.id == id) return c;
     }
     throw const CitaFailure('Esta cita ya no existe.');
+  }
+
+  /// Cuántas veces se leyó [solicitudes] (prueba de refresco).
+  int lecturasSolicitudes = 0;
+
+  @override
+  Future<List<SolicitudCita>> solicitudes() async {
+    lecturasSolicitudes++;
+    if (errorSolicitudes != null) throw errorSolicitudes!;
+    if (error != null) throw error!;
+    return List.of(solicitudesData);
+  }
+
+  /// Cada llamada exitosa a [aceptarSolicitud], en orden.
+  final List<
+    ({
+      String id,
+      DateTime fechaHoraUtc,
+      String veterinarioId,
+      bool confirmar,
+      int duracionMin,
+    })
+  >
+  aceptadas = [];
+
+  @override
+  Future<void> aceptarSolicitud({
+    required String id,
+    required DateTime fechaHoraUtc,
+    required String veterinarioId,
+    required bool confirmar,
+    required int duracionMin,
+  }) async {
+    if (errorAceptar != null) throw errorAceptar!;
+    aceptadas.add((
+      id: id,
+      fechaHoraUtc: fechaHoraUtc,
+      veterinarioId: veterinarioId,
+      confirmar: confirmar,
+      duracionMin: duracionMin,
+    ));
+    solicitudesData.removeWhere((s) => s.id == id);
+  }
+
+  /// Cada llamada exitosa a [rechazarSolicitud], en orden.
+  final List<(String, String?)> rechazadas = [];
+
+  @override
+  Future<void> rechazarSolicitud(String id, {String? motivo}) async {
+    if (errorRechazar != null) throw errorRechazar!;
+    rechazadas.add((id, motivo));
+    solicitudesData.removeWhere((s) => s.id == id);
   }
 }
 

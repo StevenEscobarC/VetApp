@@ -3,10 +3,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/data/limite_plan_postgrest.dart';
 import '../../../../core/errors/limite_plan.dart';
+import '../../../../core/utils/formato.dart' show blancoANull;
 import '../../../inventory/data/repositories/supabase_inventario_repository.dart'
     show esErrorDeRed;
 import '../../domain/cita_failure.dart';
 import '../../domain/entities/cita.dart';
+import '../../domain/entities/solicitud_cita.dart';
 
 /// Acceso concreto a Supabase para `citas` (lado lectura). Sin método de
 /// borrado: cancelar una cita es un cambio de estado, no un `delete`.
@@ -24,12 +26,24 @@ class SupabaseCitaRepository {
       'consultas(mascota_id), '
       'veterinario:perfiles!citas_veterinario_perfil_fkey(nombre)';
 
+  /// Columnas de una [SolicitudCita]: mismos hints de FK que [_select].
+  static const _selectSolicitud =
+      'id, fecha_hora, franja_preferida, motivo, created_at, veterinario_id, '
+      'clientes!citas_cliente_misma_clinica_fkey(nombre, telefono), '
+      'cita_mascotas(mascotas!cita_mascotas_mascota_fkey(id, nombre, especie))';
+
   /// Citas con `fecha_hora` en `[inicioUtc, finUtc)`, por hora ascendente.
+  /// Las solicitudes se excluyen en SQL y no en Dart: `solicitada` se lee
+  /// como pendiente en [citaDesdeFila], y una solicitud no ocupa agenda
+  /// (D-08), así que no debe llegar a la agenda semanal, a los avisos de
+  /// solape ni a los recordatorios locales.
   Future<List<Cita>> entre(DateTime inicioUtc, DateTime finUtc) async {
     try {
       final rows = await _client
           .from('citas')
           .select(_select)
+          // Fase 9: una solicitud no ocupa agenda (D-08).
+          .neq('estado', 'solicitada')
           .gte('fecha_hora', inicioUtc.toUtc().toIso8601String())
           .lt('fecha_hora', finUtc.toUtc().toIso8601String())
           .order('fecha_hora');
@@ -70,6 +84,83 @@ class SupabaseCitaRepository {
     } catch (e) {
       if (esErrorDeRed(e)) rethrow;
       throw const CitaFailure('No pudimos cargar las próximas citas.');
+    }
+  }
+
+  /// Solicitudes de cita pendientes de la clínica (toda la clínica, no solo
+  /// las del veterinario), de la más antigua a la más reciente. Los errores
+  /// de red se relanzan tal cual, como en [proximas].
+  Future<List<SolicitudCita>> solicitudes() async {
+    try {
+      final rows = await _client
+          .from('citas')
+          .select(_selectSolicitud)
+          .eq('estado', 'solicitada')
+          // postgrest-dart ordena descendente por defecto.
+          .order('created_at', ascending: true);
+      return (rows as List)
+          .map((row) => SolicitudCita.desdeFila(row as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (e) {
+      throw CitaFailure(_messageFor(e), limite: limitePlanDe(e));
+    } catch (e) {
+      if (esErrorDeRed(e)) rethrow;
+      throw const CitaFailure('No pudimos cargar las solicitudes.');
+    }
+  }
+
+  /// Acepta una solicitud: la vuelve cita (pendiente o, con [confirmar],
+  /// confirmada) con la hora, el veterinario y la duración elegidos. El
+  /// servidor asignó un veterinario de marcador, así que siempre se reescribe.
+  Future<void> aceptarSolicitud({
+    required String id,
+    required DateTime fechaHoraUtc,
+    required String veterinarioId,
+    required bool confirmar,
+    required int duracionMin,
+  }) => _actualizarSolicitud(id, {
+    'estado': confirmar
+        ? EstadoCita.confirmada.valor
+        : EstadoCita.pendiente.valor,
+    'fecha_hora': fechaHoraUtc.toUtc().toIso8601String(),
+    'veterinario_id': veterinarioId,
+    'duracion_min': duracionMin,
+  }, generico: 'No pudimos aceptar la solicitud. Inténtalo de nuevo.');
+
+  /// Rechaza una solicitud con un [motivo] opcional (en blanco -> null).
+  Future<void> rechazarSolicitud(String id, {String? motivo}) =>
+      _actualizarSolicitud(id, {
+        'estado': EstadoCita.cancelada.valor,
+        'motivo_rechazo': blancoANull(motivo),
+      }, generico: 'No pudimos rechazar la solicitud. Inténtalo de nuevo.');
+
+  /// Como [_actualizarFila], con el guard `estado = solicitada`: si otro
+  /// colega ya la atendió (o RLS la oculta) el update toca 0 filas y se
+  /// lanza [CitaFailure.yaAtendida] para que la hoja se cierre y refresque.
+  Future<void> _actualizarSolicitud(
+    String id,
+    Map<String, dynamic> valores, {
+    required String generico,
+  }) async {
+    try {
+      final filas = await _client
+          .from('citas')
+          .update(valores)
+          .eq('id', id)
+          .eq('estado', 'solicitada')
+          .select('id');
+      if ((filas as List).isEmpty) {
+        throw const CitaFailure(
+          'Esta solicitud ya fue atendida.',
+          yaAtendida: true,
+        );
+      }
+    } on CitaFailure {
+      rethrow;
+    } on PostgrestException catch (e) {
+      throw CitaFailure(_messageFor(e, estado: true), limite: limitePlanDe(e));
+    } catch (_) {
+      throw CitaFailure(generico);
     }
   }
 
@@ -287,6 +378,13 @@ String mensajeErrorCita(PostgrestException e, {bool estado = false}) {
       return 'El cliente o la mascota no existe en tu clínica.';
     case '23514':
       final m = e.message.toLowerCase();
+      // Guardias de solicitudes (Fase 9): frases completas del trigger.
+      if (m.contains('la solicitud original no se puede modificar')) {
+        return 'Esta solicitud no se puede modificar.';
+      }
+      if (m.contains('el motivo de rechazo solo se registra')) {
+        return 'El motivo solo se registra al rechazar una solicitud.';
+      }
       if (m.contains('solo se pueden reasignar')) {
         return 'Solo se pueden reasignar citas pendientes o confirmadas.';
       }
