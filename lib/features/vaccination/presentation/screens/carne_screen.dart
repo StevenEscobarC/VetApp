@@ -7,11 +7,14 @@ import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/status/dosis_estado_chip.dart';
+import '../../../clinical_history/domain/consulta_failure.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
 import '../../../plan/presentation/widgets/control_escritura.dart';
 import '../../domain/entities/carne.dart';
 import '../../domain/estado_dosis_ui.dart';
+import '../../domain/vacuna_failure.dart';
+import '../providers/carne_pdf_providers.dart';
 import '../providers/registrar_dosis_providers.dart';
 import '../providers/vacuna_providers.dart';
 import '../vacunacion_routes.dart';
@@ -30,12 +33,16 @@ class CarneScreen extends ConsumerStatefulWidget {
     super.key,
     required this.mascotaId,
     this.abrirCompartir = false,
+    this.soloLectura = false,
   });
 
   final String mascotaId;
 
   /// Abre la hoja "Compartir carné" tras el primer frame (`?compartir=1`).
   final bool abrirCompartir;
+
+  /// Modo del dueño (Fase 9): sin acciones de escritura; "Compartir carné" genera el PDF directo.
+  final bool soloLectura;
 
   @override
   ConsumerState<CarneScreen> createState() => _CarneScreenState();
@@ -45,15 +52,39 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.abrirCompartir) {
+    if (widget.abrirCompartir && !widget.soloLectura) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _compartir();
       });
     }
   }
 
+  bool _generando = false;
+
   void _compartir() =>
       showCompartirCarneSheet(context, mascotaId: widget.mascotaId);
+
+  void _aviso(String texto) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  /// Dueño: el PDF directo, sin la hoja (que crearía el enlace público).
+  Future<void> _compartirPdf() async {
+    final carne = ref.read(carneProvider(widget.mascotaId)).asData?.value;
+    if (carne == null || _generando) return;
+    setState(() => _generando = true);
+    try {
+      await compartirCarnePdf(ref, carne);
+    } on VacunaFailure catch (e) {
+      if (mounted) _aviso(e.message);
+    } on ConsultaFailure catch (e) {
+      if (mounted) _aviso(e.message);
+    } finally {
+      if (mounted) setState(() => _generando = false);
+    }
+  }
 
   Future<void> _registrar() async {
     // Solo lectura: la hoja explicativa en vez del formulario (D-12). Es la
@@ -77,15 +108,11 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
 
   void _compartirDesdeBoton(int activas) {
     if (activas == 0) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Registra al menos una dosis para compartir el carné',
-            ),
-          ),
-        );
+      _aviso('Registra al menos una dosis para compartir el carné');
+      return;
+    }
+    if (widget.soloLectura) {
+      _compartirPdf();
       return;
     }
     _compartir();
@@ -94,7 +121,9 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
   @override
   Widget build(BuildContext context) {
     final carneAsync = ref.watch(carneProvider(widget.mascotaId));
-    final puedeEscribir = ref.watch(puedeEscribirProvider);
+    final soloLectura = widget.soloLectura;
+    // El dueño nunca lee el plan (RESEARCH Pitfall 7): su modo es explícito.
+    final puedeEscribir = soloLectura || ref.watch(puedeEscribirProvider);
     final activas = carneAsync.maybeWhen(
       data: (c) => c.dosis.where((d) => !d.anulada).length,
       orElse: () => 0,
@@ -119,7 +148,8 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
         children: [
           Expanded(
             child: carneAsync.when(
-              data: (carne) => _Contenido(carne: carne),
+              data: (carne) =>
+                  _Contenido(carne: carne, soloLectura: soloLectura),
               loading: () => const _Esqueleto(),
               error: (_, _) => Center(
                 child: Padding(
@@ -156,19 +186,22 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
                     label: 'Compartir carné',
                     icon: Icons.share_outlined,
                     variant: AppButtonVariant.outline,
+                    isLoading: _generando,
                     onPressed: () => _compartirDesdeBoton(activas),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  ControlEscritura(
-                    puedeEscribir: puedeEscribir,
-                    label: 'Registrar dosis',
-                    onTap: _registrar,
-                    child: AppButton(
+                  if (!soloLectura) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    ControlEscritura(
+                      puedeEscribir: puedeEscribir,
                       label: 'Registrar dosis',
-                      icon: iconoEscritura(puedeEscribir, Icons.add),
-                      onPressed: _registrar,
+                      onTap: _registrar,
+                      child: AppButton(
+                        label: 'Registrar dosis',
+                        icon: iconoEscritura(puedeEscribir, Icons.add),
+                        onPressed: _registrar,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -209,9 +242,10 @@ int _rango(EstadoCarne e) => switch (e) {
 };
 
 class _Contenido extends StatelessWidget {
-  const _Contenido({required this.carne});
+  const _Contenido({required this.carne, required this.soloLectura});
 
   final Carne carne;
+  final bool soloLectura;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +321,7 @@ class _Contenido extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         for (final b in grupos) ...[
-          _Grupo(carne: carne, biologico: b),
+          _Grupo(carne: carne, biologico: b, soloLectura: soloLectura),
           const SizedBox(height: AppSpacing.lg),
         ],
       ],
@@ -296,10 +330,15 @@ class _Contenido extends StatelessWidget {
 }
 
 class _Grupo extends StatefulWidget {
-  const _Grupo({required this.carne, required this.biologico});
+  const _Grupo({
+    required this.carne,
+    required this.biologico,
+    required this.soloLectura,
+  });
 
   final Carne carne;
   final BiologicoCarne biologico;
+  final bool soloLectura;
 
   @override
   State<_Grupo> createState() => _GrupoState();
@@ -331,6 +370,7 @@ class _GrupoState extends State<_Grupo> {
             biologico: b,
             mascotaId: carne.mascotaId,
             hoy: carne.hoy,
+            soloLectura: widget.soloLectura,
           ),
         if (otras.isNotEmpty) ...[
           InkWell(
@@ -353,7 +393,12 @@ class _GrupoState extends State<_Grupo> {
           ),
           if (_abierto)
             for (final d in otras) ...[
-              DosisCard(dosis: d, mascotaId: carne.mascotaId, hoy: carne.hoy),
+              DosisCard(
+                dosis: d,
+                mascotaId: carne.mascotaId,
+                hoy: carne.hoy,
+                soloLectura: widget.soloLectura,
+              ),
               const SizedBox(height: AppSpacing.sm),
             ],
         ],

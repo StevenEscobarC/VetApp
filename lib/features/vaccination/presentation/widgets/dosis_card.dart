@@ -23,12 +23,16 @@ class DosisCard extends StatelessWidget {
     required this.mascotaId,
     required this.hoy,
     this.biologico,
+    this.soloLectura = false,
   });
 
   final DosisCarne dosis;
   final String mascotaId;
   final DateTime hoy;
   final BiologicoCarne? biologico;
+
+  /// Carné del dueño (Fase 9): sin el menú "Anular dosis".
+  final bool soloLectura;
 
   String? get _etiqueta =>
       dosis.etiquetaDosis ?? (dosis.esRefuerzo ? 'Refuerzo' : null);
@@ -118,7 +122,7 @@ class DosisCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                          if (!anulada)
+                          if (!anulada && !soloLectura)
                             PopupMenuButton<String>(
                               tooltip: 'Más acciones',
                               icon: const Icon(Icons.more_vert),
