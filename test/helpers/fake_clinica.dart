@@ -36,8 +36,10 @@ class FakeClinicaRepository implements SupabaseClinicaRepository {
     required String ciudad,
     required String direccion,
     required String telefono,
+    required bool visibleEnDirectorio,
     String? logoPath,
     String? nit,
+    String? horario,
   }) async {
     llamadasActualizar.add({
       'nombre': nombre,
@@ -46,8 +48,11 @@ class FakeClinicaRepository implements SupabaseClinicaRepository {
       'telefono': telefono,
       'logoPath': logoPath,
       'nit': nit,
+      'visibleEnDirectorio': visibleEnDirectorio,
+      'horario': horario,
     });
     if (error != null) throw error!;
+    final h = horario?.trim();
     clinica = Clinica(
       id: clinica.id,
       nombre: nombre,
@@ -56,6 +61,8 @@ class FakeClinicaRepository implements SupabaseClinicaRepository {
       telefono: telefono,
       logoPath: logoPath,
       nit: nit,
+      visibleEnDirectorio: visibleEnDirectorio,
+      horario: (h == null || h.isEmpty) ? null : h,
     );
     return clinica;
   }

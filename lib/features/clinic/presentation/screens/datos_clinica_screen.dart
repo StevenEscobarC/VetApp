@@ -242,6 +242,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
             nuevoLogo: _preview,
             quitarLogo: _quitar,
             nit: nit.valor,
+            visibleEnDirectorio: _actual.visibleEnDirectorio,
+            horario: _actual.horario,
           );
       messenger.showSnackBar(
         const SnackBar(content: Text('Datos de la clínica guardados')),

@@ -41,9 +41,11 @@ class GuardarDatosClinica {
     required String ciudad,
     required String direccion,
     required String telefono,
+    required bool visibleEnDirectorio,
     Uint8List? nuevoLogo,
     bool quitarLogo = false,
     String? nit,
+    String? horario,
   }) async {
     if (nuevoLogo != null && nuevoLogo.length > kMaxBytesLogo) {
       throw const ClinicaFailure(
@@ -74,6 +76,8 @@ class GuardarDatosClinica {
             telefono: telefono.trim(),
             logoPath: subido ?? (quitarLogo ? null : actual.logoPath),
             nit: nit,
+            visibleEnDirectorio: visibleEnDirectorio,
+            horario: horario,
           );
     } on ClinicaFailure {
       if (subido != null) {

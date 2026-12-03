@@ -2,7 +2,9 @@
 /// del RPC `actualizar_clinica`. [logoPath] es la ruta del objeto en el bucket
 /// privado `clinica-logos`, nunca una URL (D-26/D-27). [nit] es el NIT o la
 /// cédula opcional (D-04) normalizado (`'900123456-7'`); sale en las
-/// cotizaciones y cuentas de cobro.
+/// cotizaciones y cuentas de cobro. [visibleEnDirectorio] y [horario] (D-05)
+/// controlan si la clínica sale en el directorio y el horario que se publica
+/// ahí; el NIT nunca se publica.
 class Clinica {
   const Clinica({
     required this.id,
@@ -12,11 +14,14 @@ class Clinica {
     required this.telefono,
     this.logoPath,
     this.nit,
+    this.visibleEnDirectorio = true,
+    this.horario,
   });
 
   factory Clinica.desdeJson(Map<String, dynamic> json) {
     final logo = json['logo_path'] as String?;
     final nit = json['nit'] as String?;
+    final horario = json['horario'] as String?;
     return Clinica(
       id: json['id'] as String,
       nombre: json['nombre'] as String? ?? '',
@@ -25,6 +30,8 @@ class Clinica {
       telefono: json['telefono'] as String? ?? '',
       logoPath: (logo == null || logo.isEmpty) ? null : logo,
       nit: (nit == null || nit.isEmpty) ? null : nit,
+      visibleEnDirectorio: json['visible_en_directorio'] as bool? ?? true,
+      horario: (horario == null || horario.trim().isEmpty) ? null : horario,
     );
   }
 
@@ -35,6 +42,8 @@ class Clinica {
   final String telefono;
   final String? logoPath;
   final String? nit;
+  final bool visibleEnDirectorio;
+  final String? horario;
 
   /// [quitarLogo] permite poner [logoPath] en null (copyWith no distingue
   /// "no cambiar" de "null" por sí solo).
@@ -45,6 +54,8 @@ class Clinica {
     String? telefono,
     String? logoPath,
     String? nit,
+    bool? visibleEnDirectorio,
+    String? horario,
     bool quitarLogo = false,
   }) {
     return Clinica(
@@ -55,6 +66,8 @@ class Clinica {
       telefono: telefono ?? this.telefono,
       logoPath: quitarLogo ? null : (logoPath ?? this.logoPath),
       nit: nit ?? this.nit,
+      visibleEnDirectorio: visibleEnDirectorio ?? this.visibleEnDirectorio,
+      horario: horario ?? this.horario,
     );
   }
 }
