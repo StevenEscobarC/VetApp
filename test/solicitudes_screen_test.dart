@@ -292,11 +292,10 @@ void main() {
     await tester.pumpWidget(_app(repo));
     await tester.pumpAndSettle();
     final antes = repo.lecturasSolicitudes;
-    await tester.fling(
-      find.text('Luna · Rita Gómez'),
-      const Offset(0, 400),
-      1000,
-    );
+    // Arrastre largo: la pantalla de prueba mide 2400 px de alto.
+    await tester.fling(find.byType(ListView), const Offset(0, 1000), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(repo.lecturasSolicitudes, greaterThan(antes));
   });

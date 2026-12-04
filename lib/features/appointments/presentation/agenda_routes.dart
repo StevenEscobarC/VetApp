@@ -6,6 +6,7 @@ import '../../patients/presentation/screens/mascota_form_screen.dart';
 import 'screens/agenda_screen.dart';
 import 'screens/cita_detail_screen.dart';
 import 'screens/completar_cita_screen.dart';
+import 'screens/solicitudes_screen.dart';
 import 'screens/cita_form_screen.dart';
 
 /// `yyyy-mm-dd` -> `DateTime.utc(y, m, d)`; `null` si falta o es inválido.
@@ -70,13 +71,16 @@ String rutaNuevaCita({String? clienteId, String? mascotaId, String? motivo}) =>
 /// Root route for the Agenda tab. Child routes are declared in the order
 /// `nueva` (04-05), then `:id` with its children (04-06): static child
 /// segments MUST precede `:id` so `/agenda/nueva` never matches it (same
-/// rule as `clientes_routes.dart`).
+/// rule as `clientes_routes.dart`). `solicitudes` (09-12, D-09) is also a
+/// static segment, so it sits after `nueva` and before `:id`: otherwise
+/// `/agenda/solicitudes` would be read as a cita id.
 final GoRoute agendaRoute = GoRoute(
   path: '/agenda',
   builder: (_, state) =>
       AgendaScreen(diaInicial: _parseDia(state.uri.queryParameters['dia'])),
   routes: [
     _nuevaCita(path: 'nueva', ruta: '/agenda/nueva'),
+    GoRoute(path: 'solicitudes', builder: (_, _) => const SolicitudesScreen()),
     GoRoute(
       path: ':id',
       builder: (_, state) =>
