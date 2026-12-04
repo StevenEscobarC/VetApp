@@ -174,9 +174,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(_ubicacion(tester), '/cliente');
 
+      // `push` no cambia la URL reportada (optionURLReflectsImperativeAPIs).
       await tester.tap(find.text('Clínica Sol'));
       await tester.pumpAndSettle();
-      expect(_ubicacion(tester), '/cliente/clinica/c1');
+      expect(find.byType(ClinicaDetalleScreen), findsOneWidget);
 
       await tester.tap(
         find.descendant(of: barra, matching: find.text('Veterinarias')),
