@@ -4,12 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/appointments/presentation/agenda_routes.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
-import '../../features/auth/presentation/screens/client_home_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/billing/presentation/cobros_routes.dart';
 import '../../features/billing/presentation/servicios_routes.dart';
+import '../../features/client_portal/presentation/cliente_routes.dart';
 import '../../features/clients/presentation/clientes_routes.dart';
 import '../../features/appointments/presentation/screens/recordatorios_screen.dart';
 import '../../features/home/presentation/app_shell.dart';
@@ -64,8 +64,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         return _publicPaths.contains(location) ? null : '/login';
       }
 
+      // El dueño vive bajo el prefijo `/cliente/` y nunca se compara con un
+      // `startsWith('/cliente')` pelado: dejaría entrar a `/clientes` del vet
+      // (C1, T-09-36).
+      final rutaDeCliente =
+          location == '/cliente' || location.startsWith('/cliente/');
       if (!profile.esVeterinario) {
-        return location == '/cliente' ? null : '/cliente';
+        return rutaDeCliente ? null : '/cliente';
       }
 
       if (!profile.activo) {
@@ -78,9 +83,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/login',
         '/register',
         '/reset-password',
-        '/cliente',
       };
       if (vetExitPaths.contains(location)) return '/inicio';
+      if (rutaDeCliente) return '/inicio';
 
       return null;
     },
@@ -96,7 +101,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/reset-password',
         builder: (_, _) => const ResetPasswordScreen(),
       ),
-      GoRoute(path: '/cliente', builder: (_, _) => const ClientHomeScreen()),
+      vincularRoute,
+      clienteShellRoute,
       GoRoute(
         path: '/acceso-revocado',
         builder: (_, _) => const AccesoRevocadoScreen(),

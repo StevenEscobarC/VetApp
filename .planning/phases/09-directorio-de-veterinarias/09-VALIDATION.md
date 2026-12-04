@@ -93,8 +93,8 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 9-13-03 | 13 | 4 | REV-03 | T-09-03 | Mi reseña nunca dos veces | widget | `flutter test test/resenas_screen_test.dart` -> RESENAS_LISTA_OK | ❌ W0 | ⬜ pending |
 | 9-14-01 | 14 | 4 | DIR-06 | T-09-02 | Sin envío automático; una llamada por toque | widget | `flutter test test/vincular_screen_test.dart` -> VINCULAR_OK | ❌ W0 | ⬜ pending |
 | 9-14-02 | 14 | 4 | DIR-05 | T-09-34, T-09-35 | Solo mis mascotas de esa clínica; ventana de 60 días | widget | `flutter test test/solicitud_cita_screen_test.dart` -> SOLICITUD_FORM_OK | ❌ W0 | ⬜ pending |
-| 9-15-01 | 15 | 5 | DIR-06 | — | Shell sin providers de veterinario | widget | `flutter test test/cuenta_screen_test.dart` -> CUENTA_SHELL_OK | ❌ W0 | ⬜ pending |
-| 9-15-02 | 15 | 5 | DIR-01, DIR-04, DIR-05, DIR-06 | T-09-05, T-09-36, T-09-37 | Redirect en ambas direcciones; '/clientes' rebota al CLIENTE | widget (router) | `flutter test test/router_cliente_shell_test.dart test/widget_test.dart ...` -> CLIENTE_ROUTER_OK | ❌ W0 / ✅ ampliar | ⬜ pending |
+| 9-15-01 | 15 | 5 | DIR-06 | — | Shell sin providers de veterinario | widget | `flutter test test/cuenta_screen_test.dart` -> CUENTA_SHELL_OK | ✅ (71c1a56 RED, 7fb350a GREEN) | ✅ green — 8/8 tests; CUENTA_SHELL_OK impreso; grep sin miPlanProvider/inicioRevisionProvider/AppShell; DASH04_GATES: PASS; analyze sin issues |
+| 9-15-02 | 15 | 5 | DIR-01, DIR-04, DIR-05, DIR-06 | T-09-05, T-09-36, T-09-37 | Redirect en ambas direcciones; '/clientes' rebota al CLIENTE | widget (router) | `flutter test test/router_cliente_shell_test.dart test/widget_test.dart ...` -> CLIENTE_ROUTER_OK | ✅ (b6e09b6 RED, 8da6fa1 GREEN) | ✅ green — 86/86 en el set del plan (16 en router_cliente_shell: CLIENTE se queda en /cliente, /mascotas, /cuenta, /vincular, /clinica/c1; /clientes, /inicio y /agenda/solicitudes rebotan a /cliente; vet en /cliente* -> /inicio y /clientes se queda; carné soloLectura sin 'Registrar dosis'); ClientHomeScreen borrado (grep vacío); CLIENTE_ROUTER_OK impreso; suite completa 2147/2147; analyze sin issues |
 | 9-16-01 | 16 | 6 | all | T-09-01..05 | Suite, analyze, APK, compuertas DASH-04 y de modo oscuro | integrated | gate + greps -> PHASE9_GATE_OK | ✅ | ⬜ pending |
 | 9-16-02 | 16 | 6 | all | T-09-38 | Re-auditoría de marca; INFO en Linear (incl. rojo destructivo) | audit | report checks -> BRAND_AUDIT_F9_OK | ❌ (se crea) | ⬜ pending |
 | 9-16-03 | 16 | 6 | all | T-09-38, T-09-39 | Revisión de código, docs, VALIDATION | review + docs | greps -> REVIEW_DOCS_F9_OK | ❌ (se crea) | ⬜ pending |
@@ -114,7 +114,7 @@ Each plan writes its red tests first (TDD), so Wave 0 is distributed per plan:
 - [ ] `test/helpers/fake_directorio.dart` (09-04) y `test/helpers/fake_portal_cliente.dart` (09-05)
 - [ ] `test/helpers/fake_citas.dart` ampliado con `solicitudes`, `aceptarSolicitud`, `rechazarSolicitud` (09-06, mismo commit que el repositorio)
 - [ ] `test/helpers/fake_clinica.dart` con la nueva firma de `actualizar` (09-07, mismo commit)
-- [ ] `test/helpers/fake_auth.dart` con `clienteShellOverrides` dentro de `appUnderTest` (09-15)
+- [x] `test/helpers/fake_auth.dart` con `clienteShellOverrides` dentro de `appUnderTest` (09-15, b6e09b6)
 - [ ] Bloque T41..T66 y cabecera "Total esperado: 327." en el smoke (09-03)
 - [ ] Framework install: ninguno (sin dependencias nuevas)
 

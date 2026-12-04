@@ -102,8 +102,23 @@ void main() {
     await tester.pumpWidget(appUnderTest(profile: clienteProfile));
     await tester.pumpAndSettle();
 
-    expect(find.text('Mis mascotas'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    final navigationBar = find.byType(NavigationBar);
+    expect(navigationBar, findsOneWidget);
+    expect(
+      find.descendant(
+        of: navigationBar,
+        matching: find.byType(NavigationDestination),
+      ),
+      findsNWidgets(3),
+    );
+    for (final label in ['Veterinarias', 'Mis mascotas', 'Cuenta']) {
+      expect(
+        find.descendant(of: navigationBar, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    // Título de la pestaña Veterinarias (además de su etiqueta en la barra).
+    expect(find.text('Veterinarias'), findsNWidgets(2));
   });
 
   testWidgets('login muestra el bloque de marca', (WidgetTester tester) async {
@@ -165,7 +180,15 @@ void main() {
     await tester.pumpWidget(appUnderTest(profile: clienteProfile));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Cerrar sesión'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Cuenta'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Cerrar sesión'));
+    await tester.tap(find.text('Cerrar sesión'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bienvenido a VetApp'), findsOneWidget);

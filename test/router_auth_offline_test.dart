@@ -48,6 +48,7 @@ Widget _appConRepo(FakeAuthRepository repo) {
         FakeRecordatoriosService(),
       ),
       ...inicioShellOverrides(),
+      ...clienteShellOverrides(),
       ..._inventario,
     ],
     child: const VetApp(),
