@@ -126,11 +126,21 @@ Finder get _enviar => find.byWidgetPredicate(
   (w) => w is AppButton && w.label == 'Enviar solicitud',
 );
 
+/// El campo de fecha (el hint solo no recibe toques).
+Finder get _campoFecha => find.ancestor(
+  of: find.byIcon(Icons.event_outlined),
+  matching: find.byType(TextField),
+);
+
+/// Botón de confirmar del calendario en es_CO (el texto varía en mayúsculas).
+Finder get _aceptar =>
+    find.textContaining(RegExp(r'^aceptar$', caseSensitive: false));
+
 Future<void> _elegirDia(WidgetTester tester, int dia) async {
-  await tester.tap(find.text('Elige una fecha'));
+  await tester.tap(_campoFecha);
   await tester.pumpAndSettle();
   await tester.tap(find.text('$dia'));
-  await tester.tap(find.text('Aceptar'));
+  await tester.tap(_aceptar);
   await tester.pumpAndSettle();
 }
 
@@ -155,6 +165,7 @@ void main() {
     expect(_seleccionado(tester, 'Luna'), isFalse);
     expect(_seleccionado(tester, 'Toby'), isFalse);
     expect(find.text('Fecha preferida'), findsOneWidget);
+    expect(find.text('Elige una fecha'), findsOneWidget);
     expect(find.text('Franja'), findsOneWidget);
     expect(_seleccionado(tester, 'Mañana'), isFalse);
     expect(_seleccionado(tester, 'Tarde'), isFalse);
@@ -179,7 +190,7 @@ void main() {
       'fechaLarga', (tester) async {
     await _abrir(tester, FakePortalClienteRepository(grupos: _dosMascotas()));
 
-    await tester.tap(find.text('Elige una fecha'));
+    await tester.tap(_campoFecha);
     await tester.pumpAndSettle();
     final picker = tester.widget<DatePickerDialog>(
       find.byType(DatePickerDialog),
@@ -187,7 +198,7 @@ void main() {
     expect(DateUtils.dateOnly(picker.firstDate), DateTime(2026, 12, 2));
     expect(DateUtils.dateOnly(picker.lastDate), DateTime(2027, 1, 31));
     await tester.tap(find.text('15'));
-    await tester.tap(find.text('Aceptar'));
+    await tester.tap(_aceptar);
     await tester.pumpAndSettle();
     expect(find.text('mar 15/12/2026'), findsOneWidget);
   });
