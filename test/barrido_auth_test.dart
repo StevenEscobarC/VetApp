@@ -10,17 +10,20 @@ import 'package:vetapp/core/theme/app_theme.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/auth/presentation/screens/auth_scaffold.dart';
-import 'package:vetapp/features/auth/presentation/screens/client_home_screen.dart';
 import 'package:vetapp/features/auth/presentation/screens/login_screen.dart';
+import 'package:vetapp/features/client_portal/presentation/cliente_shell.dart';
+import 'package:vetapp/features/client_portal/presentation/screens/cuenta_screen.dart';
 
 import 'helpers/fake_auth.dart';
+import 'helpers/fake_portal_cliente.dart';
 import 'helpers/router_harness.dart';
 
 const _archivos = [
   'lib/features/auth/presentation/screens/login_screen.dart',
   'lib/features/auth/presentation/screens/reset_password_screen.dart',
   'lib/features/auth/presentation/screens/auth_scaffold.dart',
-  'lib/features/auth/presentation/screens/client_home_screen.dart',
+  'lib/features/client_portal/presentation/cliente_shell.dart',
+  'lib/features/client_portal/presentation/screens/cuenta_screen.dart',
   'lib/main.dart',
 ];
 
@@ -146,34 +149,65 @@ void main() {
   });
 
   group('cliente', () {
-    testWidgets('sin CTAs muertos y con cerrar sesión intacto', (tester) async {
+    testWidgets('shell de 3 pestañas y Cerrar sesión en Cuenta', (
+      tester,
+    ) async {
       final spy = _SignOutSpy();
       await tester.pumpWidget(
-        ProviderScope(
-          retry: (retryCount, error) => null,
-          overrides: [authProfileProvider.overrideWith(() => spy)],
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const ClientHomeScreen(),
-          ),
+        routerHarness(
+          initialLocation: '/cliente/cuenta',
+          routes: [
+            StatefulShellRoute.indexedStack(
+              builder: (_, _, shell) => ClienteShell(navigationShell: shell),
+              branches: [
+                StatefulShellBranch(
+                  routes: [
+                    GoRoute(
+                      path: '/cliente',
+                      builder: (_, _) => const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+                StatefulShellBranch(
+                  routes: [
+                    GoRoute(
+                      path: '/cliente/mascotas',
+                      builder: (_, _) => const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+                StatefulShellBranch(
+                  routes: [
+                    GoRoute(
+                      path: '/cliente/cuenta',
+                      builder: (_, _) => const CuentaScreen(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          overrides: [
+            authProfileProvider.overrideWith(() => spy),
+            ...portalOverrides(),
+          ],
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Mis mascotas'), findsOneWidget);
-      expect(find.text('Aún no tienes mascotas registradas.'), findsOneWidget);
-      expect(
-        find.text(
-          'Tu veterinario registra tus mascotas; aquí podrás consultar su '
-          'historial.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Agregar mascota'), findsNothing);
-      expect(find.text('Agendar cita'), findsNothing);
-      expect(find.byType(AppButton), findsNothing);
+      final barra = find.byType(NavigationBar);
+      expect(barra, findsOneWidget);
+      for (final label in ['Veterinarias', 'Mis mascotas', 'Cuenta']) {
+        expect(
+          find.descendant(of: barra, matching: find.text(label)),
+          findsOneWidget,
+        );
+      }
+      expect(find.byType(NavigationDestination), findsNWidgets(3));
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      final cerrar = find.widgetWithText(AppButton, 'Cerrar sesión');
+      await tester.ensureVisible(cerrar);
+      await tester.tap(cerrar);
       await tester.pumpAndSettle();
       expect(spy.signOuts, 1);
     });
