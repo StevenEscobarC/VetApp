@@ -15,18 +15,19 @@ Derivado de `supabase/schema.sql` (la fuente de verdad). Si algo aquí difiere d
 9. productos y movimientos_inventario (Fase 6)
 10. cobros, cobro_items, clinica_servicios, cobro_contadores (Fase 7)
 11. Inicio: inicio_resumen y próximas citas (Fase 8)
+12. Directorio, reseñas, vinculación y solicitudes de cita (Fase 9)
 
 ## 1. Convenciones generales
 
 - Multi-tenencia por `clinica_id`. Las tablas hijas llevan `clinica_id` y FKs compuestas `(x_id, clinica_id)` hacia `unique (id, clinica_id)` del padre, para que una fila nunca apunte a otra clínica. [DB]
-- Solo VETERINARIO opera datos de negocio; los clientes (dueños) **no tienen cuenta** salvo vinculación (Fase 9).
+- Solo VETERINARIO opera datos de negocio. El dueño puede tener una cuenta CLIENTE (Fase 9): explora el directorio, reseña, se vincula con un código y solicita citas, siempre por RPC; no tiene políticas sobre las tablas de la clínica.
 - Historial append-only para peso y consultas: sin política update/delete. [DB]
 - `estado` de cita es `text` + check, no enum (el enum solo existe para `rol_perfil`).
 - Teléfonos y textos libres se guardan como `text not null default ''`.
 
 ## 2. clinicas y perfiles
 
-**clinicas**: `id`, `nombre` (no vacío [DB]), `ciudad`, `direccion`, `telefono`, `created_at`. La crea el trigger de registro cuando el usuario es VETERINARIO. Lectura solo para veterinarios de esa clínica. [DB]
+**clinicas**: `id`, `nombre` (no vacío [DB]), `ciudad`, `direccion`, `telefono`, `created_at`, y desde la Fase 9 `visible_en_directorio boolean not null default true` y `horario text` (nullable, ≤ 200, check `clinicas_horario_longitud`), editables solo por el admin vía `actualizar_clinica` (8 argumentos; `p_visible_en_directorio null` y `p_horario '__sin_cambio__'` conservan el valor). La crea el trigger de registro cuando el usuario es VETERINARIO. Lectura directa solo para veterinarios de esa clínica; el CLIENTE la ve únicamente por las RPC del directorio. [DB]
 
 **perfiles**: `id` (= `auth.users.id`, on delete cascade), `nombre`, `rol` (`rol_perfil`: `VETERINARIO` | `CLIENTE`), `clinica_id` (on delete set null), `telefono`, `created_at`.
 
@@ -41,7 +42,7 @@ Dueños de mascotas registrados por el veterinario. Columnas: `id`, `clinica_id`
 
 - `unique (id, clinica_id)` habilita las FKs compuestas. [DB]
 - `codigo_vinculacion` debe ser exactamente 6 dígitos y es único **global** (índice parcial), no solo por clínica. [DB]
-- El código lo genera la RPC `generar_codigo_vinculacion` (security invoker); el lado CLIENTE que lo reclama (`reclamar_codigo_cliente`) **no existe aún** (Fase 9). [DB]
+- El código lo genera la RPC `generar_codigo_vinculacion` (security invoker); el CLIENTE lo reclama con `vincular_cliente(p_codigo)` (Fase 9, sección 12), que pone `perfiles_id = auth.uid()` y borra el código en la misma sentencia (un solo uso). [DB]
 - `updated_at` lo mantiene el trigger `tocar_updated_at`. [DB]
 - Solo el veterinario de la clínica hace select/insert/update/delete. [DB]
 - Normalización del teléfono a `57XXXXXXXXXX` y aviso de número dudoso: solo en Flutter (`telefono_co.dart`). [App]
@@ -74,7 +75,8 @@ Historia clínica. Columnas: `id`, `mascota_id` (cascade), `veterinario_id` (FK 
 
 **citas**: `id`, `clinica_id`, `cliente_id`, `veterinario_id`, `fecha_hora timestamptz`, `duracion_min` (5 a 480, default 30), `modalidad` (`consultorio` | `domicilio`, default `consultorio`), `direccion`, `motivo` (no vacío, default `Consulta general`), `notas`, `estado` (default `pendiente`), `recordatorio_enviado_at` (nullable), `created_at`, `updated_at`.
 
-- `estado` en: `solicitada`, `pendiente`, `confirmada`, `completada`, `cancelada`, `no_asistio`. `solicitada` está reservada para la Fase 9; la app trata un valor desconocido o `solicitada` como pendiente (`EstadoCita.desdeValor`). [DB]/[App]
+- `estado` en: `solicitada`, `pendiente`, `confirmada`, `completada`, `cancelada`, `no_asistio`. `solicitada` solo la crea `solicitar_cita` (Fase 9, sección 12); la app trata un valor desconocido o `solicitada` como pendiente (`EstadoCita.desdeValor`), por eso las lecturas de agenda la excluyen en SQL. [DB]/[App]
+- Columnas de solicitud (Fase 9, nulas en las citas del veterinario): `solicitada_por` (FK a `perfiles`, on delete set null), `franja_preferida` (`manana` | `tarde`), `motivo_rechazo` (≤ 200). Índice parcial `citas_solicitadas_idx (clinica_id, created_at) where estado = 'solicitada'`. [DB]
 - `domicilio` exige `direccion` no vacía (`citas_domicilio_requiere_direccion`). [DB]
 - FK compuesta `(cliente_id, clinica_id) -> clientes` on delete cascade (borrar cliente borra sus citas). `veterinario_id -> auth.users` on delete **restrict**: no se puede borrar un veterinario con citas. [DB]
 - Insert directo solo en `pendiente`/`confirmada`, con `veterinario_id = auth.uid()`. Sin política delete: cancelar es cambiar el estado. [DB]
@@ -85,6 +87,7 @@ Historia clínica. Columnas: `id`, `mascota_id` (cascade), `veterinario_id` (FK 
   - Transiciones permitidas: `solicitada -> pendiente|confirmada|cancelada`; `pendiente -> confirmada|completada|cancelada|no_asistio`; `confirmada -> pendiente|completada|cancelada|no_asistio`; `cancelada|no_asistio -> pendiente` (Reabrir, siempre).
   - Solo dentro de 10 minutos desde `old.updated_at` ("Deshacer"): `cancelada|no_asistio -> confirmada` y `completada -> pendiente|confirmada`.
   - Nunca: volver a `solicitada`, ni `cancelada|no_asistio -> completada`, ni terminal a terminal.
+  - Fase 9: `solicitada_por` y `franja_preferida` son inmutables (salvo el `set null` de la FK al borrar el perfil); `motivo_rechazo` solo se registra en la transición `solicitada -> cancelada`.
 - **Solapes**: sin exclusion constraint. Dos citas pueden cruzarse; la app solo **avisa sin bloquear** (Fase 4, D-09/D-10) con `cita_solapes.dart`. [App]
 - `crear_cita` y `actualizar_cita` (security invoker) manejan la cita y sus mascotas en una transacción. [DB]
 - Recordatorios locales (`flutter_local_notifications`) y mensaje de WhatsApp: [App].
@@ -97,15 +100,15 @@ Historia clínica. Columnas: `id`, `mascota_id` (cascade), `veterinario_id` (FK 
 
 - Helpers `security definer`: `mi_perfil()`, `es_veterinario()`, `mi_clinica_id()`; `execute` revocado a `anon`/`public` y concedido a `authenticated`. [DB]
 - Todas las políticas son `to authenticated` y combinan `es_veterinario()` con `clinica_id = mi_clinica_id()` (o un `exists` sobre la mascota/cita padre).
-- No hay políticas para el rol CLIENTE sobre datos clínicos; las agregará la Fase 9.
+- El rol CLIENTE sigue **sin políticas** sobre las tablas de la clínica (`clinicas`, `clientes`, `mascotas`, `citas`, `cita_mascotas`, `dosis_aplicadas`): todo lo que ve o escribe pasa por RPCs `security definer` que validan `es_cliente()` y filtran por `clientes.perfiles_id = auth.uid()` (sección 12). Sus únicas políticas directas son las de `resenas` y la de lectura de logos en Storage.
 - Cada cambio de RLS lleva checks en `supabase/tests/rls_smoke_test.sql`.
 
 ## 8. Planeado (sin columnas definidas)
 
 No existen tablas ni columnas para esto en `schema.sql`; no inventes columnas al diseñarlas, defínelas en la fase correspondiente con `vetapp-supabase`.
 
-- Vacunas y desparasitación: Fase 5.
-- Directorio de veterinarias, reclamo del código de vinculación, citas `solicitada` y reseñas (estrellas + comentario, una por cliente y clínica): Fase 9.
+- Vacunas y desparasitación: Fase 5 (ya implementado).
+- Directorio, vinculación, solicitudes y reseñas: implementados en la Fase 9 (sección 12). Diferido: reseñar "solo con cita real" en la clínica, moderación de reseñas y desvinculación desde el lado del veterinario.
 
 
 
@@ -175,3 +178,34 @@ No hay tablas nuevas. Inicio lee dos cosas:
 **Próximas citas** (`SupabaseCitaRepository.proximas`): `citas` con `estado in (pendiente, confirmada)`, `fecha_hora >= ahora` (reloj de `clockProvider`), orden ascendente explícito, `limit 5`. La RLS de `citas` acota la clínica; el cliente no filtra por tenant. Los errores de red se relanzan y el provider los traduce a `InicioFailure(sinConexion: true)`. [App + RLS]
 
 **Refresco:** `inicioRevisionProvider` (`core/data/inicio_revision.dart`) es un contador que las features incrementan después de escribir citas, consultas, cobros o altas de mascota (en un `finally`, así sube también si la escritura falla). Inicio lo observa junto con el regreso a primer plano y el pull-to-refresh; no hay polling. [App]
+
+## 12. Directorio, reseñas, vinculación y solicitudes de cita (Fase 9)
+
+El CLIENTE (dueño con cuenta) explora el directorio, reseña, se vincula con el código de su clínica y solicita citas. Regla general: **toda función definer valida el rol y filtra por `auth.uid()`**, devuelve columnas en lista blanca (nunca la fila completa de `clinicas`: ni NIT, ni plan, ni datos de otros clientes) y tiene `execute` revocado a `anon`/`public` y concedido a `authenticated`. Sin límite de plan para directorio, reseñas ni solicitudes (D-15). Smoke T41..T66. [DB]
+
+**Helpers:**
+- `es_cliente()` (definer): `rol = 'CLIENTE'` del llamador (no `not es_veterinario()`, que sería verdadero para un veterinario retirado). [DB]
+- `_clinica_en_directorio(p_clinica)` (definer): la clínica tiene `visible_en_directorio` y al menos un VETERINARIO activo. [DB]
+
+**resenas**: `id`, `clinica_id` (cascade), `autor_id` (FK a `perfiles`, cascade), `estrellas smallint` (1..5), `comentario` (nullable, ≤ 500), `created_at`, `updated_at` (trigger `tocar_updated_at`). [DB]
+- Una reseña por cliente y clínica: `unique (clinica_id, autor_id)` (REV-02). [DB]
+- RLS: `select` para todo `authenticated`; `insert` solo si `autor_id = auth.uid()`, `es_cliente()` y `_clinica_en_directorio(clinica_id)`; `update`/`delete` solo el autor CLIENTE. La clínica no borra ni responde en v1. [DB]
+- Grants por columna: `select, insert, delete` y `update (estrellas, comentario)` únicamente; el autor no puede mover la reseña de clínica ni cambiar el autor. Nada para `anon`. [DB]
+- El autor se muestra como "Nombre I." (`_nombre_corto`, fallback `Cliente`); las RPC nunca devuelven `autor_id`. [DB]
+- El promedio se calcula en un solo lugar, `round(avg(estrellas), 1)` en SQL (REV-05). **El cliente nunca promedia** (lección CR-01). [DB + App]
+
+**vinculacion_intentos**: `id` (identity), `perfil_id` (cascade), `exito`, `created_at`. RLS activa sin políticas y todo revocado a `anon`/`authenticated`: solo la RPC la lee y escribe. Se limpian las filas de más de 7 días dentro de la RPC (sin cron). [DB]
+
+**RPCs de la Fase 9 y su guarda:**
+- `directorio_clinicas()` (definer, `stable`): clínicas con `auth.uid()` no nulo y `_clinica_en_directorio`; devuelve `id, nombre, ciudad, direccion, telefono, horario, logo_path, calificacion, num_resenas`. `logo_path` solo si `_plan_efectivo(...).logo_permitido`. [DB]
+- `directorio_clinica(p_id)` (definer): `null` si no hay sesión o la clínica no está en el directorio; si no, la ficha en lista blanca más `vinculado` (existe `clientes` con `perfiles_id = auth.uid()`), `mi_resena` y `resenas_recientes` (de otros autores). [DB]
+- `resenas_clinica(p_clinica, p_antes, p_antes_id, p_limite)` (definer, `stable`): paginación por cursor `(updated_at desc, id desc)`, límite 1..50 (default 20); vacío si la clínica no está en el directorio; columna `es_mia`. [DB]
+- `guardar_resena(p_clinica_id, p_estrellas, p_comentario)` (**security invoker**): upsert `on conflict (clinica_id, autor_id)`; la RLS de `resenas` aplica adentro. [DB]
+- `logo_visible_para_mi(p_name)` (definer): verdadero solo si `p_name` es **exactamente** el `logo_path` vigente de una clínica cuyo plan permite logo y que está en el directorio o vinculada al llamador. Lo usa la política `clinica_logos_directorio_select` de Storage; el bucket sigue privado. [DB]
+- `vincular_cliente(p_codigo)` (definer, `volatile`): **la única excepción que lanza es la guarda de rol** (`insufficient_privilege` si no hay sesión o no es CLIENTE). Después toma `pg_advisory_xact_lock` por perfil, cuenta fallos de la última hora y **nunca hace raise** (un raise revertiría el registro del intento): con 5 fallos devuelve `{ok:false, motivo:'bloqueado'}`; código vencido, usado, inexistente o ya vinculado dan el mismo `{ok:false, motivo:'invalido', intentos_restantes}` (sin oráculo); el éxito devuelve `{ok:true, clinica:{id,nombre}, mascotas:n}`. El código se consume en la misma sentencia que vincula. Sin conexión no cuenta como intento (`esErrorDeRed` en el repositorio, lección WR-01). [DB + App]
+- `mis_mascotas()` (definer): agrupado por clínica vinculada; cada subconsulta filtra por `clientes.perfiles_id = auth.uid()`. Sin notas, email, cédula, consultas ni cobros. Citas: futuras `solicitada|pendiente|confirmada` y solicitudes rechazadas de los últimos 7 días, hasta 5 por clínica. [DB]
+- `carne_de_mascota(p_mascota_id)` (definer): rama del veterinario sin cambios; rama `es_cliente()` solo para mascotas de sus registros vinculados, sin `foto_path` y con `motivo_anulacion` vacío. [DB]
+- `solicitar_cita(p_mascota_id, p_fecha, p_franja, p_motivo)` (definer): guarda `es_cliente()`; la clínica y el cliente salen de la mascota del llamador (`cl.perfiles_id = auth.uid()`), nunca de un parámetro. Fecha entre hoy y 60 días, franja `manana|tarde`, motivo ≤ 200, clínica en el directorio, máximo 3 solicitudes abiertas por dueño y clínica (serializado). Inserta la cita en `solicitada` con `fecha_hora` marcador en Bogotá (09:00 mañana, 14:00 tarde). [DB]
+- `actualizar_clinica(...)` (8 argumentos, admin): agrega `p_visible_en_directorio` y `p_horario`. [DB]
+
+**Ciclo de vida de `solicitada`:** la crea solo `solicitar_cita`; el veterinario de la clínica la **acepta** (`-> pendiente|confirmada`, fijando la hora real) o la **rechaza** (`-> cancelada` con `motivo_rechazo` opcional) por **update directo** sobre `citas` (`citas_update` + `citas_validar_update` endurecido + `guard_solo_lectura`), con guarda `.eq('estado', 'solicitada')` en `SupabaseCitaRepository.aceptarSolicitud`/`rechazarSolicitud` y candado de escritura (`ControlEscritura` + `asegurarEscritura`). `retirar_miembro` también cancela las solicitudes del retirado. `SupabaseCitaRepository.entre()` y `proximas` **excluyen** `solicitada` en SQL (`.neq('estado', 'solicitada')`); las solicitudes se listan aparte (`/agenda/solicitudes`). `CitaActions` invalida en un `finally` al aceptar o rechazar (WR-03). [DB + App]
