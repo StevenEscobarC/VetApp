@@ -76,9 +76,9 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 9-06-03 | 06 | 2 | DIR-05 | T-09-18 | Invalidación de Agenda, solicitudes e Inicio en finally | unit (providers) | `flutter test test/solicitudes_providers_test.dart` -> SOLICITUDES_PROVIDERS_OK | ❌ W0 | ⬜ pending |
 | 9-07-01 | 07 | 2 | DIR-01, DIR-04 | T-09-20 | Parámetros siempre presentes; horario ≤ 200 | unit | `flutter test test/clinica_contrato_test.dart test/guardar_datos_clinica_test.dart` -> CLINICA_DIR_DATA_OK | ✅ ampliar | ⬜ pending |
 | 9-07-02 | 07 | 2 | DIR-01, DIR-04 | T-09-19 | No administrador: interruptor deshabilitado | widget | `flutter test test/datos_clinica_screen_test.dart` -> DATOS_CLINICA_DIR_OK | ✅ ampliar | ⬜ pending |
-| 9-08-01 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-01, T-09-21 | Revisión estática antes de producción | SQL (grep) | awk + grep -> PREAPPLY_F9_OK | ✅ | ⬜ pending |
-| 9-08-02 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-01..05, T-09-21, T-09-22, T-09-24 | "sí" explícito del usuario registrado antes de aplicar (migración, regla QA, conteo demo); smoke en vivo pegado por el usuario | SQL smoke (manual paste) | línea literal `RLS SMOKE: PASS (327 checks)` -> SMOKE_327_LIVE_OK | ✅ | ⬜ pending |
-| 9-08-03 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-02, T-09-03, T-09-04, T-09-23 | anon sin acceso a RPC ni tablas nuevas; bucket privado; SUMMARY y DELTA sin claves, ref ni teléfonos | live probe | `bash supabase/tests/verify_live_schema.sh` -> LIVE_F9_OK | ✅ | ⬜ pending |
+| 9-08-01 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-01, T-09-21 | Revisión estática antes de producción | SQL (grep) | awk + grep -> PREAPPLY_F9_OK | ✅ | ✅ green |
+| 9-08-02 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-01..05, T-09-21, T-09-22, T-09-24 | "sí" explícito del usuario registrado antes de aplicar (migración, regla QA, conteo demo); smoke en vivo pegado por el usuario | SQL smoke (manual paste) | línea literal `RLS SMOKE: PASS (327 checks)` -> SMOKE_327_LIVE_OK | ✅ | ✅ green |
+| 9-08-03 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-02, T-09-03, T-09-04, T-09-23 | anon sin acceso a RPC ni tablas nuevas; bucket privado; SUMMARY y DELTA sin claves, ref ni teléfonos | live probe | `bash supabase/tests/verify_live_schema.sh` -> LIVE_F9_OK | ✅ | ✅ green |
 | 9-09-01 | 09 | 3 | DIR-01 | T-09-04 | Logo solo con path del servidor; inicial ante fallo | widget | `flutter test test/clinica_directorio_card_test.dart` -> DIR_CARD_OK | ❌ W0 | ⬜ pending |
 | 9-09-02 | 09 | 3 | DIR-01, DIR-02, DIR-03 | T-09-03 | Solo el agregado del servidor en la lista | widget | `flutter test test/directorio_screen_test.dart` -> DIR_SCREEN_OK | ❌ W0 | ⬜ pending |
 | 9-10-01 | 10 | 3 | REV-01 | — | Estrellas de 48 dp con semántica por estrella | widget | `flutter test test/selector_estrellas_test.dart` -> ESTRELLAS_INPUT_OK | ❌ W0 | ⬜ pending |
@@ -104,7 +104,7 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
-**Smoke en vivo:** _pendiente (09-08)_ — se copia aquí la línea literal `RLS SMOKE: PASS (327 checks) - cambios revertidos`.
+**Smoke en vivo (2026-12-03):** `RLS SMOKE: PASS (327 checks) - cambios revertidos` (pegado por el usuario). `verify_live_schema.sh` -> `LIVE_SCHEMA_OK`.
 
 ---
 
