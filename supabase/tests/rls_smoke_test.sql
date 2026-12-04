@@ -6584,7 +6584,7 @@ begin
       'public.cobro_para_pdf(uuid)',
       'public.guardar_servicio(uuid,text,int)',
       'public.archivar_servicio(uuid)',
-      'public.actualizar_clinica(text,text,text,text,text,text)'
+      'public.actualizar_clinica(text,text,text,text,text,text,boolean,text)'
     ] loop
       if to_regprocedure(t_t) is null then
         failures := failures || ('T30 falta la RPC ' || t_t);
@@ -6678,7 +6678,7 @@ begin
       failures := failures || 'T32 la llamada de 5 argumentos posicionales borró el NIT'::text;
     end if;
     if (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'actualizar_clinica') <> 1
-       or pg_get_function_arguments(to_regprocedure('public.actualizar_clinica(text,text,text,text,text,text)')) not like '%__sin_cambio__%' then
+       or pg_get_function_arguments(to_regprocedure('public.actualizar_clinica(text,text,text,text,text,text,boolean,text)')) not like '%__sin_cambio__%' then
       failures := failures || 'T32 actualizar_clinica debe tener una sola firma con p_nit default ''__sin_cambio__'''::text;
     end if;
   exception when others then
