@@ -65,9 +65,7 @@ void main() {
       expect(llena.size, 16);
     });
 
-    testWidgets('4,4: cuatro llenas y una vacía en textoTenue', (
-      tester,
-    ) async {
+    testWidgets('4,4: cuatro llenas y una vacía en textoTenue', (tester) async {
       await tester.pumpWidget(_app(const EstrellasCalificacion(valor: 4.4)));
       expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
       expect(find.byIcon(Icons.star_half_rounded), findsNothing);
@@ -118,9 +116,9 @@ void main() {
       expect(find.text('12 reseñas'), findsOneWidget);
       expect(find.byType(EstrellasCalificacion), findsOneWidget);
       expect(
-        tester.widget<EstrellasCalificacion>(
-          find.byType(EstrellasCalificacion),
-        ).size,
+        tester
+            .widget<EstrellasCalificacion>(find.byType(EstrellasCalificacion))
+            .size,
         20,
       );
       expect(

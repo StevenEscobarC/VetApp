@@ -42,16 +42,20 @@ const _cliente = AuthProfile(
 
 final _t0 = DateTime.utc(2026, 11, 1, 15);
 
-Resena _resena(String id, String autor, {int estrellas = 4, bool mia = false}) =>
-    Resena(
-      id: id,
-      autor: autor,
-      estrellas: estrellas,
-      comentario: 'Comentario de $autor',
-      creadaEn: _t0,
-      actualizadaEn: _t0,
-      esMia: mia,
-    );
+Resena _resena(
+  String id,
+  String autor, {
+  int estrellas = 4,
+  bool mia = false,
+}) => Resena(
+  id: id,
+  autor: autor,
+  estrellas: estrellas,
+  comentario: 'Comentario de $autor',
+  creadaEn: _t0,
+  actualizadaEn: _t0,
+  esMia: mia,
+);
 
 ClinicaDirectorio _clinica({
   String telefono = _celular,
@@ -79,7 +83,11 @@ DetalleClinica _detalle({
 }) {
   final r =
       recientes ??
-      [_resena('r1', 'Ana P.'), _resena('r2', 'Luis M.'), _resena('r3', 'Eva R.')];
+      [
+        _resena('r1', 'Ana P.'),
+        _resena('r2', 'Luis M.'),
+        _resena('r3', 'Eva R.'),
+      ];
   return DetalleClinica(
     clinica: clinica ?? _clinica(),
     vinculado: vinculado,
@@ -147,7 +155,7 @@ Future<FakeLanzadorExterno> _pump(
 }
 
 FakeDirectorioRepository _repo(DetalleClinica? d) =>
-    FakeDirectorioRepository(detalles: {if (d != null) 'c1': d});
+    FakeDirectorioRepository(detalles: {'c1': ?d});
 
 void main() {
   group('encabezado y resumen', () {
@@ -174,9 +182,7 @@ void main() {
   });
 
   group('contacto', () {
-    testWidgets('celular: Llamar y WhatsApp abren sus enlaces', (
-      tester,
-    ) async {
+    testWidgets('celular: Llamar y WhatsApp abren sus enlaces', (tester) async {
       final lanzador = await _pump(tester, _repo(_detalle()));
       expect(find.text('Contacto'), findsOneWidget);
       expect(find.text(_celular), findsOneWidget);
@@ -194,10 +200,7 @@ void main() {
     });
 
     testWidgets('fijo: sin fila de WhatsApp', (tester) async {
-      await _pump(
-        tester,
-        _repo(_detalle(clinica: _clinica(telefono: _fijo))),
-      );
+      await _pump(tester, _repo(_detalle(clinica: _clinica(telefono: _fijo))));
       expect(find.text('Llamar'), findsOneWidget);
       expect(find.text('Escribir por WhatsApp'), findsNothing);
     });
@@ -212,10 +215,7 @@ void main() {
 
     testWidgets('horario con saltos de línea', (tester) async {
       const horario = 'Lun a vie 8:00 a. m. - 6:00 p. m.\nSáb 9:00 a. m.';
-      await _pump(
-        tester,
-        _repo(_detalle(clinica: _clinica(horario: horario))),
-      );
+      await _pump(tester, _repo(_detalle(clinica: _clinica(horario: horario))));
       expect(find.byIcon(Icons.schedule_outlined), findsOneWidget);
       expect(find.text(horario), findsOneWidget);
     });
@@ -223,7 +223,11 @@ void main() {
     testWidgets('sin datos: aviso de contacto vacío', (tester) async {
       await _pump(
         tester,
-        _repo(_detalle(clinica: _clinica(telefono: '', direccion: ''))),
+        _repo(
+          _detalle(
+            clinica: _clinica(telefono: '', direccion: ''),
+          ),
+        ),
       );
       expect(
         find.text('Esta veterinaria no ha publicado datos de contacto.'),
@@ -304,9 +308,7 @@ void main() {
       expect(find.text('Ver más'), findsNothing);
     });
 
-    testWidgets('sin reseñas: resumen vacío y solo Calificar', (
-      tester,
-    ) async {
+    testWidgets('sin reseñas: resumen vacío y solo Calificar', (tester) async {
       await _pump(
         tester,
         _repo(
@@ -396,7 +398,10 @@ void main() {
       final repo = _repo(_detalle());
       await _pump(tester, repo);
       final antes = repo.llamadas.where((l) => l == 'detalle:c1').length;
-      await tester.fling(find.text('Clínica Sol'), const Offset(0, 400), 1000);
+      // La superficie mide 2400: el indicador se arma con más de un 25 %.
+      await tester.fling(find.byType(ListView), const Offset(0, 1000), 1000);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       final despues = repo.llamadas.where((l) => l == 'detalle:c1').length;
       expect(despues, greaterThan(antes));
