@@ -32,6 +32,7 @@ import '../widgets/day_strip.dart';
 import '../widgets/notificaciones_banner.dart';
 import '../widgets/proxima_banner.dart';
 import '../widgets/recordar_manana_sheet.dart';
+import '../widgets/solicitudes_aviso.dart';
 
 /// Agenda del veterinario (AGND-01): semana LUN-DOM con conteos por día,
 /// lista del día por hora, banner de próxima cita y estados de carga /
@@ -171,6 +172,8 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
       ),
       body: Column(
         children: [
+          // Fase 9 (D-09): solo ocupa espacio si hay solicitudes.
+          const SolicitudesAviso(),
           const NotificacionesBanner(),
           _EncabezadoSemana(
             lunes: _lunes,
