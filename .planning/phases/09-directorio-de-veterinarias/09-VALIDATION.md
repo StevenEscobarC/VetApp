@@ -3,7 +3,7 @@ phase: 9
 slug: directorio-de-veterinarias
 status: draft
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-12-01
 ---
 
@@ -57,47 +57,47 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| 9-01-01 | 01 | 1 | DIR-06 | T-09-06 | Chips 'Solicitada'/'No aceptada' con icono + texto, AA en claro y oscuro | widget | `flutter test test/contraste_oscuro_core_test.dart` -> CHIPS_F9_OK | ✅ ampliar | ⬜ pending |
-| 9-01-02 | 01 | 1 | REV-01 | T-09-03 | Contador 500/200 espejo del check del servidor; campos existentes sin cambios | widget | `flutter test test/app_text_field_test.dart` -> TEXTFIELD_F9_OK | ✅ ampliar | ⬜ pending |
-| 9-01-03 | 01 | 1 | DIR-01, DIR-04 | T-09-06 | Error por bloque con texto fijo; inicial sin correo | widget + unit | `flutter test test/app_bloque_error_test.dart test/app_inicial_test.dart` -> CORE_WIDGETS_F9_OK | ❌ W0 | ⬜ pending |
-| 9-02-01 | 02 | 1 | DIR-02, DIR-03, REV-05 | T-09-08 | tel: solo desde dígitos normalizados; calificación sin recálculo | unit | `flutter test test/formato_test.dart test/telefono_co_test.dart` -> HELPERS_F9_OK | ✅ ampliar | ⬜ pending |
-| 9-02-02 | 02 | 1 | DIR-05 | T-09-08, T-09-09 | wa.me con Uri.encodeComponent; las 5 llamadas siguen verdes | unit + widget | `flutter test test/whatsapp_uri_test.dart ...` -> WAME_CORE_OK | ❌ W0 | ⬜ pending |
-| 9-03-01 | 03 | 2 | DIR-01..06, REV-01..05 | T-09-01..05 | Bloque T41..T66 (26 checks, etiquetas `-- T4n <descripción>`), cabecera 327; T60 incluye 0 filas en lectura directa de tablas de la clínica | SQL smoke (grep) | grep counts -> SMOKE_327_RED_OK | ✅ ampliar | ⬜ pending |
-| 9-03-02 | 03 | 2 | DIR-01, DIR-04, REV-01..05 | T-09-01, T-09-03, T-09-04 | RPC en lista blanca, RLS de reseñas, política de logos | SQL (grep) | awk + grep -> DELTA_A_OK | ✅ | ⬜ pending |
-| 9-03-03 | 03 | 2 | DIR-05, DIR-06 | T-09-02, T-09-05, T-09-10, T-09-12 | vincular sin raise con límite; solicitar solo mascota vinculada; trigger endurecido | SQL (grep) + bash -n | awk + grep -> DELTA_B_OK | ✅ | ⬜ pending |
-| 9-04-01 | 04 | 2 | DIR-02, DIR-03 | T-09-01 | Entidades sin campos privados; filtro sin tildes | unit | `flutter test test/filtro_directorio_test.dart` -> DIR_DOMAIN_OK | ❌ W0 | ⬜ pending |
-| 9-04-02 | 04 | 2 | DIR-01, DIR-04, REV-01..04 | T-09-03, T-09-14 | Borrado con 0 filas = error; 42501 -> copia de dueños | unit (MockClient) | `flutter test test/supabase_directorio_repository_test.dart` -> DIR_REPO_OK | ❌ W0 | ⬜ pending |
-| 9-04-03 | 04 | 2 | REV-02, REV-05 | T-09-13 | Invalidación en finally; sin promedio en Dart | unit (providers) | `flutter test test/directorio_providers_test.dart` -> DIR_PROVIDERS_OK | ❌ W0 | ⬜ pending |
-| 9-05-01 | 05 | 2 | DIR-06 | T-09-01 | Modelo sin notas, cédula, correo, cobros ni fotos | unit | `flutter test test/mis_mascotas_test.dart` -> PORTAL_DOMAIN_OK | ❌ W0 | ⬜ pending |
-| 9-05-02 | 05 | 2 | DIR-05, DIR-06 | T-09-02, T-09-15, T-09-16 | Motivos desconocidos -> copia de inválido; fecha como día de Bogotá | unit (MockClient) | `flutter test test/supabase_portal_cliente_repository_test.dart` -> PORTAL_REPO_OK | ❌ W0 | ⬜ pending |
-| 9-05-03 | 05 | 2 | DIR-06 | T-09-02 | Vincular incrementa la revisión en finally | unit (providers) | `flutter test test/portal_cliente_providers_test.dart` -> PORTAL_PROVIDERS_OK | ❌ W0 | ⬜ pending |
-| 9-06-01 | 06 | 2 | DIR-05 | T-09-17 | 'solicitada' fuera de EstadoCita | unit | `flutter test test/solicitud_cita_test.dart test/cita_test.dart` -> SOLICITUD_ENTIDAD_OK | ❌ W0 | ⬜ pending |
-| 9-06-02 | 06 | 2 | DIR-05 | T-09-05, T-09-17, T-09-18 | entre() con neq.solicitada; update con guarda de estado | unit (MockClient) | `flutter test test/supabase_cita_repository_test.dart ...` -> CITAS_SOLICITUD_REPO_OK | ✅ ampliar | ⬜ pending |
-| 9-06-03 | 06 | 2 | DIR-05 | T-09-18 | Invalidación de Agenda, solicitudes e Inicio en finally | unit (providers) | `flutter test test/solicitudes_providers_test.dart` -> SOLICITUDES_PROVIDERS_OK | ❌ W0 | ⬜ pending |
-| 9-07-01 | 07 | 2 | DIR-01, DIR-04 | T-09-20 | Parámetros siempre presentes; horario ≤ 200 | unit | `flutter test test/clinica_contrato_test.dart test/guardar_datos_clinica_test.dart` -> CLINICA_DIR_DATA_OK | ✅ ampliar | ⬜ pending |
-| 9-07-02 | 07 | 2 | DIR-01, DIR-04 | T-09-19 | No administrador: interruptor deshabilitado | widget | `flutter test test/datos_clinica_screen_test.dart` -> DATOS_CLINICA_DIR_OK | ✅ ampliar | ⬜ pending |
+| 9-01-01 | 01 | 1 | DIR-06 | T-09-06 | Chips 'Solicitada'/'No aceptada' con icono + texto, AA en claro y oscuro | widget | `flutter test test/contraste_oscuro_core_test.dart` -> CHIPS_F9_OK | ✅ | ✅ green — `CHIPS_F9_OK` impreso (09-01-SUMMARY.md) |
+| 9-01-02 | 01 | 1 | REV-01 | T-09-03 | Contador 500/200 espejo del check del servidor; campos existentes sin cambios | widget | `flutter test test/app_text_field_test.dart` -> TEXTFIELD_F9_OK | ✅ | ✅ green — `TEXTFIELD_F9_OK` impreso (09-01-SUMMARY.md) |
+| 9-01-03 | 01 | 1 | DIR-01, DIR-04 | T-09-06 | Error por bloque con texto fijo; inicial sin correo | widget + unit | `flutter test test/app_bloque_error_test.dart test/app_inicial_test.dart` -> CORE_WIDGETS_F9_OK | ✅ | ✅ green — `CORE_WIDGETS_F9_OK` impreso (09-01-SUMMARY.md) |
+| 9-02-01 | 02 | 1 | DIR-02, DIR-03, REV-05 | T-09-08 | tel: solo desde dígitos normalizados; calificación sin recálculo | unit | `flutter test test/formato_test.dart test/telefono_co_test.dart` -> HELPERS_F9_OK | ✅ | ✅ green — `HELPERS_F9_OK` impreso (09-02-SUMMARY.md) |
+| 9-02-02 | 02 | 1 | DIR-05 | T-09-08, T-09-09 | wa.me con Uri.encodeComponent; las 5 llamadas siguen verdes | unit + widget | `flutter test test/whatsapp_uri_test.dart ...` -> WAME_CORE_OK | ✅ | ✅ green — `WAME_CORE_OK` impreso (09-02-SUMMARY.md) |
+| 9-03-01 | 03 | 2 | DIR-01..06, REV-01..05 | T-09-01..05 | Bloque T41..T66 (26 checks, etiquetas `-- T4n <descripción>`), cabecera 327; T60 incluye 0 filas en lectura directa de tablas de la clínica | SQL smoke (grep) | grep counts -> SMOKE_327_RED_OK | ✅ | ✅ green — `SMOKE_327_RED_OK` impreso (09-03-SUMMARY.md) |
+| 9-03-02 | 03 | 2 | DIR-01, DIR-04, REV-01..05 | T-09-01, T-09-03, T-09-04 | RPC en lista blanca, RLS de reseñas, política de logos | SQL (grep) | awk + grep -> DELTA_A_OK | ✅ | ✅ green — `DELTA_A_OK` impreso (09-03-SUMMARY.md) |
+| 9-03-03 | 03 | 2 | DIR-05, DIR-06 | T-09-02, T-09-05, T-09-10, T-09-12 | vincular sin raise con límite; solicitar solo mascota vinculada; trigger endurecido | SQL (grep) + bash -n | awk + grep -> DELTA_B_OK | ✅ | ✅ green — `DELTA_B_OK` impreso (09-03-SUMMARY.md) |
+| 9-04-01 | 04 | 2 | DIR-02, DIR-03 | T-09-01 | Entidades sin campos privados; filtro sin tildes | unit | `flutter test test/filtro_directorio_test.dart` -> DIR_DOMAIN_OK | ✅ | ✅ green — `DIR_DOMAIN_OK` impreso (09-04-SUMMARY.md) |
+| 9-04-02 | 04 | 2 | DIR-01, DIR-04, REV-01..04 | T-09-03, T-09-14 | Borrado con 0 filas = error; 42501 -> copia de dueños | unit (MockClient) | `flutter test test/supabase_directorio_repository_test.dart` -> DIR_REPO_OK | ✅ | ✅ green — `DIR_REPO_OK` impreso (09-04-SUMMARY.md) |
+| 9-04-03 | 04 | 2 | REV-02, REV-05 | T-09-13 | Invalidación en finally; sin promedio en Dart | unit (providers) | `flutter test test/directorio_providers_test.dart` -> DIR_PROVIDERS_OK | ✅ | ✅ green — `DIR_PROVIDERS_OK` impreso (09-04-SUMMARY.md) |
+| 9-05-01 | 05 | 2 | DIR-06 | T-09-01 | Modelo sin notas, cédula, correo, cobros ni fotos | unit | `flutter test test/mis_mascotas_test.dart` -> PORTAL_DOMAIN_OK | ✅ | ✅ green — `PORTAL_DOMAIN_OK` impreso (09-05-SUMMARY.md) |
+| 9-05-02 | 05 | 2 | DIR-05, DIR-06 | T-09-02, T-09-15, T-09-16 | Motivos desconocidos -> copia de inválido; fecha como día de Bogotá | unit (MockClient) | `flutter test test/supabase_portal_cliente_repository_test.dart` -> PORTAL_REPO_OK | ✅ | ✅ green — `PORTAL_REPO_OK` impreso (09-05-SUMMARY.md) |
+| 9-05-03 | 05 | 2 | DIR-06 | T-09-02 | Vincular incrementa la revisión en finally | unit (providers) | `flutter test test/portal_cliente_providers_test.dart` -> PORTAL_PROVIDERS_OK | ✅ | ✅ green — `PORTAL_PROVIDERS_OK` impreso (09-05-SUMMARY.md) |
+| 9-06-01 | 06 | 2 | DIR-05 | T-09-17 | 'solicitada' fuera de EstadoCita | unit | `flutter test test/solicitud_cita_test.dart test/cita_test.dart` -> SOLICITUD_ENTIDAD_OK | ✅ | ✅ green — `SOLICITUD_ENTIDAD_OK` impreso (09-06-SUMMARY.md) |
+| 9-06-02 | 06 | 2 | DIR-05 | T-09-05, T-09-17, T-09-18 | entre() con neq.solicitada; update con guarda de estado | unit (MockClient) | `flutter test test/supabase_cita_repository_test.dart ...` -> CITAS_SOLICITUD_REPO_OK | ✅ | ✅ green — `CITAS_SOLICITUD_REPO_OK` impreso (09-06-SUMMARY.md) |
+| 9-06-03 | 06 | 2 | DIR-05 | T-09-18 | Invalidación de Agenda, solicitudes e Inicio en finally | unit (providers) | `flutter test test/solicitudes_providers_test.dart` -> SOLICITUDES_PROVIDERS_OK | ✅ | ✅ green — `SOLICITUDES_PROVIDERS_OK` impreso (09-06-SUMMARY.md) |
+| 9-07-01 | 07 | 2 | DIR-01, DIR-04 | T-09-20 | Parámetros siempre presentes; horario ≤ 200 | unit | `flutter test test/clinica_contrato_test.dart test/guardar_datos_clinica_test.dart` -> CLINICA_DIR_DATA_OK | ✅ | ✅ green — `CLINICA_DIR_DATA_OK` impreso (09-07-SUMMARY.md) |
+| 9-07-02 | 07 | 2 | DIR-01, DIR-04 | T-09-19 | No administrador: interruptor deshabilitado | widget | `flutter test test/datos_clinica_screen_test.dart` -> DATOS_CLINICA_DIR_OK | ✅ | ✅ green — `DATOS_CLINICA_DIR_OK` impreso (09-07-SUMMARY.md) |
 | 9-08-01 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-01, T-09-21 | Revisión estática antes de producción | SQL (grep) | awk + grep -> PREAPPLY_F9_OK | ✅ | ✅ green |
 | 9-08-02 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-01..05, T-09-21, T-09-22, T-09-24 | "sí" explícito del usuario registrado antes de aplicar (migración, regla QA, conteo demo); smoke en vivo pegado por el usuario | SQL smoke (manual paste) | línea literal `RLS SMOKE: PASS (327 checks)` -> SMOKE_327_LIVE_OK | ✅ | ✅ green |
 | 9-08-03 | 08 | 3 | DIR-01..06, REV-01..05 | T-09-02, T-09-03, T-09-04, T-09-23 | anon sin acceso a RPC ni tablas nuevas; bucket privado; SUMMARY y DELTA sin claves, ref ni teléfonos | live probe | `bash supabase/tests/verify_live_schema.sh` -> LIVE_F9_OK | ✅ | ✅ green |
-| 9-09-01 | 09 | 3 | DIR-01 | T-09-04 | Logo solo con path del servidor; inicial ante fallo | widget | `flutter test test/clinica_directorio_card_test.dart` -> DIR_CARD_OK | ❌ W0 | ⬜ pending |
-| 9-09-02 | 09 | 3 | DIR-01, DIR-02, DIR-03 | T-09-03 | Solo el agregado del servidor en la lista | widget | `flutter test test/directorio_screen_test.dart` -> DIR_SCREEN_OK | ❌ W0 | ⬜ pending |
-| 9-10-01 | 10 | 3 | REV-01 | — | Estrellas de 48 dp con semántica por estrella | widget | `flutter test test/selector_estrellas_test.dart` -> ESTRELLAS_INPUT_OK | ❌ W0 | ⬜ pending |
-| 9-10-02 | 10 | 3 | REV-01, REV-02, REV-04 | T-09-03, T-09-27 | Upsert (sin duplicado), vista previa "Nombre I.", borrar con confirmación | widget | `flutter test test/resena_sheet_test.dart` -> RESENA_SHEET_OK | ❌ W0 | ⬜ pending |
-| 9-10-03 | 10 | 3 | DIR-05 | T-09-26 | Sin registros en BD; mensaje codificado | widget | `flutter test test/contactar_clinica_sheet_test.dart` -> CONTACTO_SHEET_OK | ❌ W0 | ⬜ pending |
-| 9-11-01 | 11 | 3 | DIR-06 | T-09-28, T-09-29 | Carné del dueño sin escrituras ni enlace público | widget | `flutter test test/carne_screen_test.dart ...` -> CARNE_SOLO_LECTURA_OK | ✅ ampliar | ⬜ pending |
-| 9-11-02 | 11 | 3 | DIR-06 | T-09-01 | Solo campos del modelo; sin edición | widget | `flutter test test/mis_mascotas_screen_test.dart` -> MIS_MASCOTAS_OK | ❌ W0 | ⬜ pending |
-| 9-12-01 | 12 | 3 | DIR-05 | T-09-05, T-09-31, T-09-32 | LP004 -> hoja del plan; "ya fue atendida" cierra y refresca | widget | `flutter test test/aceptar_rechazar_solicitud_test.dart` -> SOLICITUD_SHEETS_OK | ❌ W0 | ⬜ pending |
-| 9-12-02 | 12 | 3 | DIR-05 | T-09-05 | Candado en solo lectura; ruta antes de ':id' | widget | `flutter test test/solicitudes_screen_test.dart test/agenda_screen_test.dart` -> SOLICITUDES_UI_OK | ❌ W0 / ✅ ampliar | ⬜ pending |
-| 9-13-01 | 13 | 4 | REV-03, REV-05 | T-09-01, T-09-03 | Autor "Nombre I."; estrellas del valor del servidor | widget | `flutter test test/resena_widgets_test.dart` -> RESENA_WIDGETS_OK | ❌ W0 | ⬜ pending |
-| 9-13-02 | 13 | 4 | DIR-04, DIR-05, REV-01..04 | T-09-03, T-09-33 | Acciones solo en mi reseña; oculta = inexistente | widget | `flutter test test/clinica_detalle_screen_test.dart` -> DETALLE_OK | ❌ W0 | ⬜ pending |
-| 9-13-03 | 13 | 4 | REV-03 | T-09-03 | Mi reseña nunca dos veces | widget | `flutter test test/resenas_screen_test.dart` -> RESENAS_LISTA_OK | ❌ W0 | ⬜ pending |
-| 9-14-01 | 14 | 4 | DIR-06 | T-09-02 | Sin envío automático; una llamada por toque | widget | `flutter test test/vincular_screen_test.dart` -> VINCULAR_OK | ❌ W0 | ⬜ pending |
-| 9-14-02 | 14 | 4 | DIR-05 | T-09-34, T-09-35 | Solo mis mascotas de esa clínica; ventana de 60 días | widget | `flutter test test/solicitud_cita_screen_test.dart` -> SOLICITUD_FORM_OK | ❌ W0 | ⬜ pending |
+| 9-09-01 | 09 | 3 | DIR-01 | T-09-04 | Logo solo con path del servidor; inicial ante fallo | widget | `flutter test test/clinica_directorio_card_test.dart` -> DIR_CARD_OK | ✅ | ✅ green — `DIR_CARD_OK` impreso (09-09-SUMMARY.md) |
+| 9-09-02 | 09 | 3 | DIR-01, DIR-02, DIR-03 | T-09-03 | Solo el agregado del servidor en la lista | widget | `flutter test test/directorio_screen_test.dart` -> DIR_SCREEN_OK | ✅ | ✅ green — `DIR_SCREEN_OK` impreso (09-09-SUMMARY.md) |
+| 9-10-01 | 10 | 3 | REV-01 | — | Estrellas de 48 dp con semántica por estrella | widget | `flutter test test/selector_estrellas_test.dart` -> ESTRELLAS_INPUT_OK | ✅ | ✅ green — `ESTRELLAS_INPUT_OK` impreso (09-10-SUMMARY.md) |
+| 9-10-02 | 10 | 3 | REV-01, REV-02, REV-04 | T-09-03, T-09-27 | Upsert (sin duplicado), vista previa "Nombre I.", borrar con confirmación | widget | `flutter test test/resena_sheet_test.dart` -> RESENA_SHEET_OK | ✅ | ✅ green — `RESENA_SHEET_OK` impreso (09-10-SUMMARY.md) |
+| 9-10-03 | 10 | 3 | DIR-05 | T-09-26 | Sin registros en BD; mensaje codificado | widget | `flutter test test/contactar_clinica_sheet_test.dart` -> CONTACTO_SHEET_OK | ✅ | ✅ green — `CONTACTO_SHEET_OK` impreso (09-10-SUMMARY.md) |
+| 9-11-01 | 11 | 3 | DIR-06 | T-09-28, T-09-29 | Carné del dueño sin escrituras ni enlace público | widget | `flutter test test/carne_screen_test.dart ...` -> CARNE_SOLO_LECTURA_OK | ✅ | ✅ green — `CARNE_SOLO_LECTURA_OK` impreso (09-11-SUMMARY.md) |
+| 9-11-02 | 11 | 3 | DIR-06 | T-09-01 | Solo campos del modelo; sin edición | widget | `flutter test test/mis_mascotas_screen_test.dart` -> MIS_MASCOTAS_OK | ✅ | ✅ green — `MIS_MASCOTAS_OK` impreso (09-11-SUMMARY.md) |
+| 9-12-01 | 12 | 3 | DIR-05 | T-09-05, T-09-31, T-09-32 | LP004 -> hoja del plan; "ya fue atendida" cierra y refresca | widget | `flutter test test/aceptar_rechazar_solicitud_test.dart` -> SOLICITUD_SHEETS_OK | ✅ | ✅ green — `SOLICITUD_SHEETS_OK` impreso (09-12-SUMMARY.md) |
+| 9-12-02 | 12 | 3 | DIR-05 | T-09-05 | Candado en solo lectura; ruta antes de ':id' | widget | `flutter test test/solicitudes_screen_test.dart test/agenda_screen_test.dart` -> SOLICITUDES_UI_OK | ✅ | ✅ green — 09-12-SUMMARY registró las partes por separado (55 passed, `DASH04_GATES: PASS`, analyze sin issues) sin el marcador; 09-16 re-ejecutó la cadena literal completa e imprimió `SOLICITUDES_UI_OK` (55 passed) |
+| 9-13-01 | 13 | 4 | REV-03, REV-05 | T-09-01, T-09-03 | Autor "Nombre I."; estrellas del valor del servidor | widget | `flutter test test/resena_widgets_test.dart` -> RESENA_WIDGETS_OK | ✅ | ✅ green — `RESENA_WIDGETS_OK` impreso (09-13-SUMMARY.md) |
+| 9-13-02 | 13 | 4 | DIR-04, DIR-05, REV-01..04 | T-09-03, T-09-33 | Acciones solo en mi reseña; oculta = inexistente | widget | `flutter test test/clinica_detalle_screen_test.dart` -> DETALLE_OK | ✅ | ✅ green — `DETALLE_OK` impreso (09-13-SUMMARY.md) |
+| 9-13-03 | 13 | 4 | REV-03 | T-09-03 | Mi reseña nunca dos veces | widget | `flutter test test/resenas_screen_test.dart` -> RESENAS_LISTA_OK | ✅ | ✅ green — `RESENAS_LISTA_OK` impreso (09-13-SUMMARY.md) |
+| 9-14-01 | 14 | 4 | DIR-06 | T-09-02 | Sin envío automático; una llamada por toque | widget | `flutter test test/vincular_screen_test.dart` -> VINCULAR_OK | ✅ | ✅ green — `VINCULAR_OK` impreso (09-14-SUMMARY.md) |
+| 9-14-02 | 14 | 4 | DIR-05 | T-09-34, T-09-35 | Solo mis mascotas de esa clínica; ventana de 60 días | widget | `flutter test test/solicitud_cita_screen_test.dart` -> SOLICITUD_FORM_OK | ✅ | ✅ green — `SOLICITUD_FORM_OK` impreso (09-14-SUMMARY.md) |
 | 9-15-01 | 15 | 5 | DIR-06 | — | Shell sin providers de veterinario | widget | `flutter test test/cuenta_screen_test.dart` -> CUENTA_SHELL_OK | ✅ (71c1a56 RED, 7fb350a GREEN) | ✅ green — 8/8 tests; CUENTA_SHELL_OK impreso; grep sin miPlanProvider/inicioRevisionProvider/AppShell; DASH04_GATES: PASS; analyze sin issues |
 | 9-15-02 | 15 | 5 | DIR-01, DIR-04, DIR-05, DIR-06 | T-09-05, T-09-36, T-09-37 | Redirect en ambas direcciones; '/clientes' rebota al CLIENTE | widget (router) | `flutter test test/router_cliente_shell_test.dart test/widget_test.dart ...` -> CLIENTE_ROUTER_OK | ✅ (b6e09b6 RED, 8da6fa1 GREEN) | ✅ green — 86/86 en el set del plan (16 en router_cliente_shell: CLIENTE se queda en /cliente, /mascotas, /cuenta, /vincular, /clinica/c1; /clientes, /inicio y /agenda/solicitudes rebotan a /cliente; vet en /cliente* -> /inicio y /clientes se queda; carné soloLectura sin 'Registrar dosis'); ClientHomeScreen borrado (grep vacío); CLIENTE_ROUTER_OK impreso; suite completa 2147/2147; analyze sin issues |
-| 9-16-01 | 16 | 6 | all | T-09-01..05 | Suite, analyze, APK, compuertas DASH-04 y de modo oscuro | integrated | gate + greps -> PHASE9_GATE_OK | ✅ | ⬜ pending |
+| 9-16-01 | 16 | 6 | all | T-09-01..05 | Suite, analyze, APK, compuertas DASH-04 y de modo oscuro | integrated | gate + greps -> PHASE9_GATE_OK | ✅ | ✅ green — `PHASE9_GATE_OK` impreso (09-16-SUMMARY.md): `LIVE_SCHEMA_OK`, analyze "No issues found!", suite 2147/2147 "All tests passed!", APK debug construido, `DASH04_GATES: PASS` (EXENTOS: 1, SW-01 Switch), 327 checks |
 | 9-16-02 | 16 | 6 | all | T-09-38 | Re-auditoría de marca; INFO en Linear (incl. rojo destructivo) | audit | report checks -> BRAND_AUDIT_F9_OK | ❌ (se crea) | ⬜ pending |
-| 9-16-03 | 16 | 6 | all | T-09-38, T-09-39 | Revisión de código, docs, VALIDATION | review + docs | greps -> REVIEW_DOCS_F9_OK | ❌ (se crea) | ⬜ pending |
+| 9-16-03 | 16 | 6 | all | T-09-38, T-09-39 | Revisión de código, docs, VALIDATION | review + docs | greps -> REVIEW_DOCS_F9_OK | ❌ (se crea) | ⬜ pending — docs hechos en 09-16 (modelo-dominio.md §12; SKILL.md §1, §3, §5, §7, §11); falta 09-REVIEW.md |
 | 9-17-01 | 17 | 7 | all | T-09-01..05, T-09-40, T-09-41 | QA en emulador SC1..SC6, V1, V2 en claro y oscuro con cuentas QA | manual (vetapp-qa) | report checks -> QA_F9_FLOWS_OK | ❌ (se crea) | ⬜ pending |
 | 9-17-02 | 17 | 7 | DIR-05, DIR-06, REV-01 | T-09-40, T-09-41 | Cuenta real del dueño: vincular, reseña, aceptar y rechazar | manual (BLOCKING) | report checks -> QA_R1_OK | ❌ (se crea) | ⬜ pending |
 | 9-17-03 | 17 | 7 | all | T-09-42 | Aprobación con las palabras literales del usuario | manual (BLOCKING) | grep -> SIGNOFF_F9_RECORDED | ✅ | ⬜ pending |
@@ -111,12 +111,12 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 ## Wave 0 Requirements
 
 Each plan writes its red tests first (TDD), so Wave 0 is distributed per plan:
-- [ ] `test/helpers/fake_directorio.dart` (09-04) y `test/helpers/fake_portal_cliente.dart` (09-05)
-- [ ] `test/helpers/fake_citas.dart` ampliado con `solicitudes`, `aceptarSolicitud`, `rechazarSolicitud` (09-06, mismo commit que el repositorio)
-- [ ] `test/helpers/fake_clinica.dart` con la nueva firma de `actualizar` (09-07, mismo commit)
+- [x] `test/helpers/fake_directorio.dart` (09-04) y `test/helpers/fake_portal_cliente.dart` (09-05)
+- [x] `test/helpers/fake_citas.dart` ampliado con `solicitudes`, `aceptarSolicitud`, `rechazarSolicitud` (09-06, mismo commit que el repositorio)
+- [x] `test/helpers/fake_clinica.dart` con la nueva firma de `actualizar` (09-07, mismo commit)
 - [x] `test/helpers/fake_auth.dart` con `clienteShellOverrides` dentro de `appUnderTest` (09-15, b6e09b6)
-- [ ] Bloque T41..T66 y cabecera "Total esperado: 327." en el smoke (09-03)
-- [ ] Framework install: ninguno (sin dependencias nuevas)
+- [x] Bloque T41..T66 y cabecera "Total esperado: 327." en el smoke (09-03)
+- [x] Framework install: ninguno (sin dependencias nuevas)
 
 ---
 
@@ -129,7 +129,7 @@ Each plan writes its red tests first (TDD), so Wave 0 is distributed per plan:
 | Flujo real del dueño (vincular, reseña, aceptar y rechazar) | DIR-05, DIR-06, REV-01 | Credenciales y código del usuario; datos de su clínica | 09-17 Task 2 |
 | Aprobación de la fase | todas | Decisión del usuario | 09-17 Task 3 |
 
-**SW-01 exenciones justificadas:** `Switch` tematizado en `datos_clinica_screen.dart` (precedente "A domicilio" de `cita_form_screen.dart`); `AlertDialog` tematizado en el diálogo de borrar reseña. **Excepción de contraste conocida:** texto rojo de `AppButton.destructive` ("Eliminar", "Rechazar solicitud"), registrada en Linear en 09-16.
+**SW-01 exenciones justificadas:** `Switch` tematizado en `datos_clinica_screen.dart` (precedente "A domicilio" de `cita_form_screen.dart`; es la única entrada EXENTOS de `dash04_gates.sh` en 09-16); `AlertDialog` tematizado en el diálogo de borrar reseña (`AlertDialog` no está en el patrón SW-01, así que no consume exención). **Excepción de contraste conocida:** texto rojo de `AppButton.destructive` ("Eliminar", "Rechazar solicitud"), registrada en Linear en 09-16.
 
 ---
 
