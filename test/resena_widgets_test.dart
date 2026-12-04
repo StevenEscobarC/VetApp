@@ -255,7 +255,7 @@ void main() {
       expect(find.text('Llamar'), findsOneWidget);
       final nodo = find.bySemanticsLabel('Llamar a Clínica Sol, 300 123 4567');
       expect(nodo, findsOneWidget);
-      expect(tester.getSemantics(nodo), containsSemantics(isButton: true));
+      expect(tester.getSemantics(nodo), isSemantics(isButton: true));
       await tester.tap(find.byType(ContactoFila));
       expect(toques, 1);
       handle.dispose();
