@@ -63,13 +63,11 @@ DetalleClinica _detalle({Resena? mia, int total = 25}) => DetalleClinica(
   totalResenas: total,
 );
 
-FakeDirectorioRepository _repo({
-  List<Resena>? resenas,
-  Resena? mia,
-}) => FakeDirectorioRepository(
-  detalles: {'c1': _detalle(mia: mia)},
-  resenasPorClinica: {'c1': resenas ?? _otras(25)},
-);
+FakeDirectorioRepository _repo({List<Resena>? resenas, Resena? mia}) =>
+    FakeDirectorioRepository(
+      detalles: {'c1': _detalle(mia: mia)},
+      resenasPorClinica: {'c1': resenas ?? _otras(25)},
+    );
 
 List<RouteBase> get _rutas => [
   GoRoute(
@@ -176,10 +174,7 @@ void main() {
     final repo = _repo()..bloqueo = Completer<void>();
     await _pump(tester, repo, asentar: false);
     await tester.pump();
-    expect(
-      find.byKey(const ValueKey('resena-esqueleto')),
-      findsNWidgets(2),
-    );
+    expect(find.byKey(const ValueKey('resena-esqueleto')), findsNWidgets(2));
     repo.bloqueo!.complete();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('resena-esqueleto')), findsNothing);
