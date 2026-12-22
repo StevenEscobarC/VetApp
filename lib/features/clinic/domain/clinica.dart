@@ -30,7 +30,7 @@ class Clinica {
       telefono: json['telefono'] as String? ?? '',
       logoPath: (logo == null || logo.isEmpty) ? null : logo,
       nit: (nit == null || nit.isEmpty) ? null : nit,
-      visibleEnDirectorio: json['visible_en_directorio'] as bool? ?? true,
+      visibleEnDirectorio: json['visible_en_directorio'] as bool? ?? false,
       horario: (horario == null || horario.trim().isEmpty) ? null : horario,
     );
   }

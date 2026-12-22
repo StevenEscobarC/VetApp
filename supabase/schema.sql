@@ -5704,7 +5704,9 @@ grant execute on function public.inicio_resumen() to authenticated;
 -- la clínica (clinicas, clientes, mascotas, citas, cita_mascotas, dosis_aplicadas).
 
 -- 1. Columnas del directorio (D-05).
-alter table public.clinicas add column if not exists visible_en_directorio boolean not null default true;
+-- Una clínica nace oculta: teléfono y dirección se publican solo si su admin enciende la visibilidad.
+alter table public.clinicas add column if not exists visible_en_directorio boolean not null default false;
+alter table public.clinicas alter column visible_en_directorio set default false;
 alter table public.clinicas add column if not exists horario text;
 alter table public.clinicas drop constraint if exists clinicas_horario_longitud;
 alter table public.clinicas add constraint clinicas_horario_longitud
