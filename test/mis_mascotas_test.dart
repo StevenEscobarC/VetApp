@@ -58,6 +58,7 @@ Map<String, dynamic> _grupo() => {
       'franja_preferida': 'tarde',
       'motivo': 'Baño',
       'motivo_rechazo': 'No hay agenda esa semana',
+      'rechazada': true,
       'es_solicitud': true,
       'mascotas': ['Michi'],
     },

@@ -119,9 +119,14 @@ class SupabasePortalClienteRepository {
           kVinculacionSaturada,
           tipo: TipoVinculacion.limite,
         ),
-        _ => const VinculacionFailure(
+        'invalido' => const VinculacionFailure(
           kCodigoInvalido,
           tipo: TipoVinculacion.invalido,
+        ),
+        // Motivo desconocido = desfase de contrato, nunca "código no válido".
+        _ => const VinculacionFailure(
+          kErrorVincular,
+          tipo: TipoVinculacion.otro,
         ),
       };
     }

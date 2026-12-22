@@ -98,8 +98,9 @@ class CitaCliente {
     this.motivoRechazo,
     required this.esSolicitud,
     required this.nombresMascotas,
-    bool? rechazada,
-  }) : _rechazada = rechazada;
+    this.rechazada = false,
+    this.vencida = false,
+  });
 
   final String id;
   final DateTime fechaHora;
@@ -112,15 +113,16 @@ class CitaCliente {
   final bool esSolicitud;
   final List<String> nombresMascotas;
 
-  final bool? _rechazada;
-
   /// Solicitud que la clínica no aceptó: el servidor la devuelve 7 días
   /// (UI-SPEC §8.2). Una cita que la clínica canceló no cuenta. El servidor
-  /// marca `rechazada` solo para el paso solicitada -> cancelada
-  /// (`citas.rechazada_at`, 09-23), así una solicitud aceptada y luego
-  /// cancelada no se lee como rechazo. Sin la clave (payload anterior al
-  /// delta) se usa la regla previa.
-  bool get rechazada => _rechazada ?? (esSolicitud && estado == 'cancelada');
+  /// la marca solo en el paso solicitada -> cancelada (`citas.rechazada_at`,
+  /// 09-23); el cliente no deduce nada.
+  final bool rechazada;
+
+  /// Solicitud sin respuesta cuyo día preferido ya pasó (antes de hoy en
+  /// Bogotá). El servidor la devuelve 7 días más (09-24); el lado del
+  /// veterinario nunca la muestra.
+  final bool vencida;
 
   factory CitaCliente.desdeJson(Map<String, dynamic> j) => CitaCliente(
     id: j['id'] as String,
@@ -133,7 +135,8 @@ class CitaCliente {
     nombresMascotas: [
       for (final n in (j['mascotas'] as List? ?? const [])) n as String,
     ],
-    rechazada: j['rechazada'] as bool?,
+    rechazada: (j['rechazada'] as bool?) ?? false,
+    vencida: (j['vencida'] as bool?) ?? false,
   );
 }
 
