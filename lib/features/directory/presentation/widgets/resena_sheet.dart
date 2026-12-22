@@ -81,6 +81,12 @@ class _ResenaSheetState extends ConsumerState<_ResenaSheet> {
   Future<void> _guardar() async {
     if (_guardando || _valor < 1) return;
     final comentario = _comentarioCtrl.text.trim();
+    // El contador cuenta grafemas; el servidor (char_length) cuenta code
+    // points. Un emoji compuesto pasa el contador pero no el check 23514.
+    if (comentario.runes.length > _maxComentario) {
+      setState(() => _error = 'Tu comentario es muy largo. Acórtalo un poco.');
+      return;
+    }
     setState(() {
       _guardando = true;
       _error = null;

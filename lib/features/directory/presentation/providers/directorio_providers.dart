@@ -58,8 +58,10 @@ final resenasClinicaProvider = AsyncNotifierProvider.autoDispose
       ResenasClinicaNotifier.new,
     );
 
-/// Lista paginada de reseñas de [clinicaId] con cursor (fecha, id) del
-/// último elemento.
+/// Lista paginada de reseñas de [clinicaId]. El cursor es (updated_at, id)
+/// del último elemento, es decir [Resena.actualizadaEn] y [Resena.id]: las
+/// mismas columnas del ORDER BY de `resenas_clinica`. Usar la fecha de
+/// creación saltaría reseñas cuando la del borde fue editada.
 class ResenasClinicaNotifier extends AsyncNotifier<ResenasPaginadas> {
   ResenasClinicaNotifier(this.clinicaId);
 
@@ -95,7 +97,7 @@ class ResenasClinicaNotifier extends AsyncNotifier<ResenasPaginadas> {
           .read(directorioRepositoryProvider)
           .resenas(
             clinicaId,
-            antes: ultima?.creadaEn,
+            antes: ultima?.actualizadaEn,
             antesId: ultima?.id,
             limite: kResenasPorPagina,
           );

@@ -122,7 +122,7 @@ void main() {
       await c.read(resenasClinicaProvider('c').notifier).cargarMas();
       final segunda = fake.paginas[1];
       expect(segunda.antesId, 'r19');
-      expect(segunda.antes, _r(19).creadaEn);
+      expect(segunda.antes, _r(19).actualizadaEn);
       expect(segunda.limite, 20);
       final p = c.read(resenasClinicaProvider('c')).value!;
       expect(p.items, hasLength(25));
