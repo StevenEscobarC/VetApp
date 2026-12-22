@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -54,14 +54,16 @@ class MovimientoTile extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                decoration: BoxDecoration(
+                  color: ColoresTema.superficieSuave(context),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   entra ? Icons.arrow_upward : Icons.arrow_downward,
                   size: 20,
-                  color: entra ? AppColors.success : AppColors.textSecondary,
+                  color: entra
+                      ? ColoresTema.textoExito(context)
+                      : ColoresTema.textoSecundario(context),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -74,7 +76,7 @@ class MovimientoTile extends StatelessWidget {
                     Text(
                       subtitulo,
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                   ],

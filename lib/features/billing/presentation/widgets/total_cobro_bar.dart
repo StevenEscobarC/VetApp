@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 
@@ -58,20 +58,22 @@ class TotalCobroBar extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                  color: ColoresTema.superficieSuave(context),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                 ),
                 child: Text(
                   etiquetaCta,
-                  style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                  style: t.labelLarge?.copyWith(
+                    color: ColoresTema.textoTenue(context),
+                  ),
                 ),
               ),
             ),
           );
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: ColoresTema.borde(context))),
       ),
       child: SafeArea(
         top: false,
@@ -86,7 +88,7 @@ class TotalCobroBar extends StatelessWidget {
                   Text(
                     'Total',
                     style: t.labelLarge?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: ColoresTema.textoSecundario(context),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -101,7 +103,7 @@ class TotalCobroBar extends StatelessWidget {
                           child: Text(
                             formatearCop(totalCop),
                             style: t.displaySmall?.copyWith(
-                              color: AppColors.primaryText,
+                              color: ColoresTema.textoDinero(context),
                             ),
                           ),
                         ),
@@ -114,7 +116,9 @@ class TotalCobroBar extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   ayuda!,
-                  style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                  style: t.labelLarge?.copyWith(
+                    color: ColoresTema.textoTenue(context),
+                  ),
                 ),
               ],
               if (error != null) ...[
@@ -123,17 +127,17 @@ class TotalCobroBar extends StatelessWidget {
                   liveRegion: true,
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline,
                         size: 16,
-                        color: AppColors.destructive,
+                        color: Theme.of(context).colorScheme.error,
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
                           error!,
                           style: t.labelLarge?.copyWith(
-                            color: AppColors.destructive,
+                            color: Theme.of(context).colorScheme.error,
                           ),
                         ),
                       ),

@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -322,7 +322,7 @@ class _ProductoFormScreenState extends ConsumerState<ProductoFormScreen> {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Column(
@@ -330,7 +330,9 @@ class _ProductoFormScreenState extends ConsumerState<ProductoFormScreen> {
         children: [
           Text(
             etiqueta,
-            style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
           Text(valor, style: textTheme.bodyLarge),
         ],
@@ -410,12 +412,12 @@ class _ProductoFormScreenState extends ConsumerState<ProductoFormScreen> {
                           Text(
                             'Más detalles',
                             style: textTheme.labelLarge?.copyWith(
-                              color: AppColors.textMuted,
+                              color: ColoresTema.textoTenue(context),
                             ),
                           ),
                           Icon(
                             _detalles ? Icons.expand_less : Icons.expand_more,
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           ),
                         ],
                       ),
@@ -610,7 +612,7 @@ class _ProductoFormScreenState extends ConsumerState<ProductoFormScreen> {
       texto,
       style: Theme.of(
         context,
-      ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+      ).textTheme.labelLarge?.copyWith(color: ColoresTema.textoTenue(context)),
     ),
   );
 
@@ -705,12 +707,12 @@ class _ProductoFormScreenState extends ConsumerState<ProductoFormScreen> {
                           Text(
                             'Agregar más detalles',
                             style: textTheme.labelLarge?.copyWith(
-                              color: AppColors.textMuted,
+                              color: ColoresTema.textoTenue(context),
                             ),
                           ),
                           Icon(
                             _detalles ? Icons.expand_less : Icons.expand_more,
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           ),
                         ],
                       ),
@@ -774,7 +776,7 @@ class _ProductoFormScreenState extends ConsumerState<ProductoFormScreen> {
                     Text(
                       'Este inventario es de control interno de tu clínica.',
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                   ],

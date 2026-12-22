@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 
 /// Fila de una característica del plan (logo, protocolos propios): título a
@@ -26,7 +26,9 @@ class CaracteristicaTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final color = incluido ? AppColors.success : AppColors.textMuted;
+    final color = incluido
+        ? ColoresTema.textoExito(context)
+        : ColoresTema.textoTenue(context);
     return Semantics(
       container: true,
       excludeSemantics: true,
@@ -37,7 +39,7 @@ class CaracteristicaTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icono, color: AppColors.textSecondary),
+                Icon(icono, color: ColoresTema.textoSecundario(context)),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(child: Text(titulo, style: textTheme.bodyLarge)),
                 const SizedBox(width: AppSpacing.sm),
@@ -61,7 +63,7 @@ class CaracteristicaTile extends StatelessWidget {
               Text(
                 ayuda!,
                 style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],

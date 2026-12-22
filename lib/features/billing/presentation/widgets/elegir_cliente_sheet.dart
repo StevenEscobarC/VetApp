@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../clients/domain/entities/cliente.dart';
 import '../../../clients/presentation/providers/clientes_providers.dart';
@@ -84,7 +84,7 @@ class _ElegirClienteSheetState extends ConsumerState<ElegirClienteSheet> {
           q.isEmpty
               ? 'Aún no tienes clientes.'
               : 'No encontramos clientes con «$q»',
-          style: t.bodyLarge?.copyWith(color: AppColors.textMuted),
+          style: t.bodyLarge?.copyWith(color: ColoresTema.textoTenue(context)),
         ),
       );
     } else {
@@ -109,7 +109,9 @@ class _ElegirClienteSheetState extends ConsumerState<ElegirClienteSheet> {
                   if (c.telefono.isNotEmpty)
                     Text(
                       c.telefono,
-                      style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                      style: t.labelLarge?.copyWith(
+                        color: ColoresTema.textoTenue(context),
+                      ),
                     ),
                 ],
               ),

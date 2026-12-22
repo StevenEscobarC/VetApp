@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
@@ -22,7 +22,6 @@ Future<Producto?> showProductoCobroSheet(
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  backgroundColor: AppColors.surface,
   constraints: BoxConstraints(
     maxHeight: MediaQuery.sizeOf(context).height * 0.9,
   ),
@@ -76,7 +75,7 @@ class _ProductoCobroSheetState extends ConsumerState<ProductoCobroSheet> {
       texto,
       style: Theme.of(
         context,
-      ).textTheme.bodyLarge?.copyWith(color: AppColors.textMuted),
+      ).textTheme.bodyLarge?.copyWith(color: ColoresTema.textoTenue(context)),
     ),
   );
 
@@ -92,7 +91,7 @@ class _ProductoCobroSheetState extends ConsumerState<ProductoCobroSheet> {
               child: Container(
                 height: 56,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                  color: ColoresTema.superficieSuave(context),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                 ),
               ),
@@ -210,7 +209,9 @@ class _FilaProducto extends StatelessWidget {
                 ),
                 Text(
                   detalle,
-                  style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                  style: t.labelLarge?.copyWith(
+                    color: ColoresTema.textoTenue(context),
+                  ),
                 ),
               ],
             ),

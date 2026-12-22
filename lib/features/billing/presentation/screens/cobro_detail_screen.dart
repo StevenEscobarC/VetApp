@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -379,7 +379,9 @@ class _Encabezado extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = cobro;
     final t = Theme.of(context).textTheme;
-    final muted = t.labelLarge?.copyWith(color: AppColors.textMuted);
+    final muted = t.labelLarge?.copyWith(
+      color: ColoresTema.textoTenue(context),
+    );
     final chip = EstadoCobroChip.para(c.estado);
 
     final autor = c.autorNombre;
@@ -451,8 +453,8 @@ class _Encabezado extends StatelessWidget {
                 formatearCop(c.totalCop),
                 style: t.displaySmall?.copyWith(
                   color: c.anulada
-                      ? AppColors.textMuted
-                      : AppColors.primaryText,
+                      ? ColoresTema.textoTenue(context)
+                      : ColoresTema.textoDinero(context),
                   decoration: c.anulada ? TextDecoration.lineThrough : null,
                 ),
               ),
@@ -491,13 +493,13 @@ class _BloqueAnulada extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.block, color: AppColors.textMuted),
+          Icon(Icons.block, color: ColoresTema.textoTenue(context)),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Column(
@@ -593,7 +595,9 @@ class _ClienteCard extends StatelessWidget {
           if (cedula != null && cedula.isNotEmpty)
             Text(
               'C.C. ${formatearCedula(cedula)}',
-              style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+              style: t.labelLarge?.copyWith(
+                color: ColoresTema.textoTenue(context),
+              ),
             ),
           if (c.mascotaNombre != null) ...[
             const SizedBox(height: AppSpacing.xs),
@@ -621,11 +625,7 @@ class _DetalleCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           for (final item in cobro.items) ...[
             _LineaDetalle(item: item),
-            const Divider(
-              height: AppSpacing.md,
-              thickness: 1,
-              color: AppColors.border,
-            ),
+            const Divider(height: AppSpacing.md, thickness: 1),
           ],
           Semantics(
             label: 'Total ${pesosSemantica(cobro.totalCop)}',
@@ -643,7 +643,9 @@ class _DetalleCard extends StatelessWidget {
                         decoration: cobro.anulada
                             ? TextDecoration.lineThrough
                             : null,
-                        color: cobro.anulada ? AppColors.textMuted : null,
+                        color: cobro.anulada
+                            ? ColoresTema.textoTenue(context)
+                            : null,
                       ),
                     ),
                   ),
@@ -681,7 +683,9 @@ class _LineaDetalle extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${item.cantidad} × ${formatearCop(item.precioUnitarioCop)}',
-                  style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                  style: t.labelLarge?.copyWith(
+                    color: ColoresTema.textoTenue(context),
+                  ),
                 ),
               ),
               Text(formatearCop(item.subtotalCop), style: t.labelLarge),
@@ -739,7 +743,7 @@ class _Esqueleto extends StatelessWidget {
     Widget bloque(double alto) => Container(
       height: alto,
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
     );

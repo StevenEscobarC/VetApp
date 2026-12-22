@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/status/vet_avatar.dart';
 import '../../domain/miembro.dart';
@@ -92,8 +92,8 @@ class _ReasignarCitasSheetState extends State<_ReasignarCitasSheet> {
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
                           color: m.id == _elegido
-                              ? AppColors.primaryText
-                              : AppColors.textMuted,
+                              ? ColoresTema.textoDinero(context)
+                              : ColoresTema.textoTenue(context),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         VetAvatar(

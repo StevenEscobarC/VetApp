@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -117,7 +117,9 @@ class _MarcarPagadaSheetState extends ConsumerState<_MarcarPagadaSheet> {
         ? 'Hoy, ${formatearFecha(hoy)}'
         : formatearFecha(fecha);
     final listo = _metodo != null && !_cambio;
-    final muted = t.labelLarge?.copyWith(color: AppColors.textMuted);
+    final muted = t.labelLarge?.copyWith(
+      color: ColoresTema.textoTenue(context),
+    );
 
     return Padding(
       padding: EdgeInsets.only(
@@ -134,7 +136,9 @@ class _MarcarPagadaSheetState extends ConsumerState<_MarcarPagadaSheet> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               '${c.numeroTexto} · ${formatearCop(c.totalCop)}',
-              style: t.bodyLarge?.copyWith(color: AppColors.textSecondary),
+              style: t.bodyLarge?.copyWith(
+                color: ColoresTema.textoSecundario(context),
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             Text('Método de pago', style: t.labelLarge),
@@ -174,7 +178,9 @@ class _MarcarPagadaSheetState extends ConsumerState<_MarcarPagadaSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _error!,
-                style: t.labelLarge?.copyWith(color: AppColors.destructive),
+                style: t.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ],
             const SizedBox(height: AppSpacing.md),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -66,7 +66,6 @@ class _AccesoRevocadoScreenState extends ConsumerState<AccesoRevocadoScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppColors.background,
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -78,10 +77,10 @@ class _AccesoRevocadoScreenState extends ConsumerState<AccesoRevocadoScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: AppSpacing.xxl),
-                    const Center(
+                    Center(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
+                          color: ColoresTema.superficieSuave(context),
                           shape: BoxShape.circle,
                         ),
                         child: SizedBox(
@@ -90,7 +89,7 @@ class _AccesoRevocadoScreenState extends ConsumerState<AccesoRevocadoScreen> {
                           child: Icon(
                             Icons.lock_outline,
                             size: 32,
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           ),
                         ),
                       ),
@@ -108,7 +107,7 @@ class _AccesoRevocadoScreenState extends ConsumerState<AccesoRevocadoScreen> {
                       'nombre.',
                       textAlign: TextAlign.center,
                       style: textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.lg),

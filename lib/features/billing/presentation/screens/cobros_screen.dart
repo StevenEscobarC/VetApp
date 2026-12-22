@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/data/clock_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -204,7 +205,7 @@ class _Cuerpo extends ConsumerWidget {
   final bool puedeEscribir;
   final Future<void> Function() onRefresh;
 
-  Widget _vacio() {
+  Widget _vacio(BuildContext context) {
     if (tipo == TipoCobro.cotizacion || filtro == _Filtro.todas) {
       final esCot = tipo == TipoCobro.cotizacion;
       final icono = esCot
@@ -235,9 +236,9 @@ class _Cuerpo extends ConsumerWidget {
             );
     }
     if (filtro == _Filtro.pendientes) {
-      return const _Vacio(
+      return _Vacio(
         icono: Icons.check_circle_outline,
-        colorIcono: AppColors.success,
+        colorIcono: ColoresTema.textoExito(context),
         titulo: 'Nada por cobrar',
         mensaje: 'Todas tus cuentas de cobro están pagadas.',
       );
@@ -264,7 +265,7 @@ class _Cuerpo extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: c.maxHeight),
-              child: _vacio(),
+              child: _vacio(context),
             ),
           ),
         ),
@@ -289,9 +290,9 @@ class _Cuerpo extends ConsumerWidget {
             return Text(
               'Mostrando las últimas $kCobrosLista.',
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: ColoresTema.textoTenue(context),
+              ),
             );
           }
           return CobroFila(
@@ -310,11 +311,13 @@ class _Vacio extends StatelessWidget {
     required this.icono,
     required this.titulo,
     required this.mensaje,
-    this.colorIcono = AppColors.textSecondary,
+    this.colorIcono,
   });
 
   final IconData icono;
-  final Color colorIcono;
+
+  /// `null` usa el texto secundario del tema.
+  final Color? colorIcono;
   final String titulo;
   final String mensaje;
 
@@ -329,11 +332,15 @@ class _Vacio extends StatelessWidget {
           Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceMuted,
+            decoration: BoxDecoration(
+              color: ColoresTema.superficieSuave(context),
               shape: BoxShape.circle,
             ),
-            child: Icon(icono, size: 32, color: colorIcono),
+            child: Icon(
+              icono,
+              size: 32,
+              color: colorIcono ?? ColoresTema.textoSecundario(context),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -345,7 +352,7 @@ class _Vacio extends StatelessWidget {
           Text(
             mensaje,
             style: textTheme.bodyLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
             textAlign: TextAlign.center,
           ),
@@ -401,7 +408,7 @@ class _Esqueleto extends StatelessWidget {
         child: Container(
           height: 56,
           decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
+            color: ColoresTema.superficieSuave(context),
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
           ),
         ),

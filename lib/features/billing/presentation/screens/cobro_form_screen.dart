@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -579,7 +581,7 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Row(
@@ -590,7 +592,9 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
               children: [
                 Text(
                   etiqueta,
-                  style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                  style: t.labelLarge?.copyWith(
+                    color: ColoresTema.textoTenue(context),
+                  ),
                 ),
                 Text(valor, style: t.bodyLarge),
               ],
@@ -616,9 +620,9 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: ColoresTema.borde(context)),
           ),
           child: Row(
             children: [
@@ -630,13 +634,13 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
                     Text(
                       'Elige el cliente',
                       style: t.bodyLarge?.copyWith(
-                        color: AppColors.placeholder,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted),
+              Icon(Icons.chevron_right, color: ColoresTema.textoTenue(context)),
             ],
           ),
         ),
@@ -719,13 +723,17 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
             padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: Text(
               'No pudimos cargar los servicios.',
-              style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+              style: t.labelLarge?.copyWith(
+                color: ColoresTema.textoTenue(context),
+              ),
             ),
           )
         else if (lista.isEmpty) ...[
           Text(
             'Aún no hay servicios guardados.',
-            style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: t.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
           if (admin)
             Align(
@@ -771,9 +779,9 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
       return [
         Text(
           'Agrega al menos un servicio o producto.',
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoTenue(context),
+          ),
         ),
       ];
     }
@@ -864,7 +872,9 @@ class _CobroFormScreenState extends ConsumerState<CobroFormScreen> {
                           'Desde la cotización ${origen.numeroTexto}. Revisa '
                           'los precios y cantidades antes de emitir.',
                           style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(color: AppColors.textMuted),
+                              ?.copyWith(
+                                color: ColoresTema.textoTenue(context),
+                              ),
                         ),
                         const SizedBox(height: AppSpacing.lg),
                       ],
@@ -959,7 +969,10 @@ class _BannerCobro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     final detalle = banner.detalle;
+    // Sin conexión: caja clara fija en los dos temas, con textos oscuros fijos.
+    final fijo = banner.sinConexion;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -974,33 +987,36 @@ class _BannerCobro extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: banner.sinConexion ? AppColors.warningBg : AppColors.surface,
+            color: fijo ? AppColors.warningBg : colorScheme.surface,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: banner.sinConexion
-                ? null
-                : Border.all(color: AppColors.destructive),
+            border: fijo ? null : Border.all(color: colorScheme.error),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(
-                banner.sinConexion ? Icons.wifi_off : Icons.error_outline,
-                color: banner.sinConexion
-                    ? AppColors.primaryText
-                    : AppColors.destructive,
+                fijo ? Icons.wifi_off : Icons.error_outline,
+                color: fijo ? AppColors.primaryText : colorScheme.error,
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(banner.mensaje, style: t.bodyLarge),
+                    Text(
+                      banner.mensaje,
+                      style: t.bodyLarge?.copyWith(
+                        color: fijo ? AppColors.foreground : null,
+                      ),
+                    ),
                     if (detalle != null) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         detalle,
                         style: t.labelLarge?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: fijo
+                              ? AppColors.textSecondary
+                              : ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],
@@ -1012,11 +1028,16 @@ class _BannerCobro extends StatelessWidget {
                         onPressed: onVolver,
                       ),
                     if (onDescartar != null)
-                      AppButton(
-                        label: 'Descartar',
-                        variant: AppButtonVariant.text,
-                        expand: false,
-                        onPressed: onDescartar,
+                      TextButtonTheme(
+                        data: fijo
+                            ? AppTheme.light.textButtonTheme
+                            : TextButtonTheme.of(context),
+                        child: AppButton(
+                          label: 'Descartar',
+                          variant: AppButtonVariant.text,
+                          expand: false,
+                          onPressed: onDescartar,
+                        ),
                       ),
                   ],
                 ),
@@ -1038,7 +1059,7 @@ class _EsqueletoOrigen extends StatelessWidget {
     Widget fila() => Container(
       height: AppSpacing.touchTarget,
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
     );

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/chips/app_filter_chip.dart';
@@ -28,7 +28,6 @@ Future<void> mostrarAjusteSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(AppSpacing.radiusLg),
@@ -263,7 +262,7 @@ class _AjusteSheetState extends ConsumerState<AjusteSheet> {
                     '${p.nombre} · hay ${formatearMiles(p.cantidad)} '
                     '${p.unidad.etiqueta(p.cantidad)}',
                     style: textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: ColoresTema.textoSecundario(context),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -322,17 +321,17 @@ class _AjusteSheetState extends ConsumerState<AjusteSheet> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.error_outline,
                           size: 20,
-                          color: AppColors.destructive,
+                          color: Theme.of(context).colorScheme.error,
                         ),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(
                           child: Text(
                             error,
                             style: textTheme.labelLarge?.copyWith(
-                              color: AppColors.destructive,
+                              color: Theme.of(context).colorScheme.error,
                             ),
                           ),
                         ),

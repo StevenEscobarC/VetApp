@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../domain/entities/cobro.dart';
@@ -72,8 +72,8 @@ class CobroFila extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                decoration: BoxDecoration(
+                  color: ColoresTema.superficieSuave(context),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -81,7 +81,7 @@ class CobroFila extends StatelessWidget {
                       ? Icons.request_quote_outlined
                       : Icons.receipt_long_outlined,
                   size: 20,
-                  color: AppColors.primaryText,
+                  color: ColoresTema.textoDinero(context),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
@@ -99,7 +99,7 @@ class CobroFila extends StatelessWidget {
                     Text(
                       meta,
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                   ],
@@ -115,8 +115,8 @@ class CobroFila extends StatelessWidget {
                       formatearCop(c.totalCop),
                       style: textTheme.headlineSmall?.copyWith(
                         color: c.anulada
-                            ? AppColors.textMuted
-                            : AppColors.foreground,
+                            ? ColoresTema.textoTenue(context)
+                            : Theme.of(context).colorScheme.onSurface,
                         decoration: c.anulada
                             ? TextDecoration.lineThrough
                             : null,

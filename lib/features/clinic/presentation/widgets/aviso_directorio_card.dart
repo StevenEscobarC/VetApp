@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../providers/aviso_directorio_provider.dart';
@@ -32,7 +33,7 @@ class AvisoDirectorioCard extends ConsumerWidget {
               children: [
                 Icon(
                   Icons.storefront_outlined,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: ColoresTema.acentoFuerte(context),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(

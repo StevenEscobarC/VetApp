@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -81,9 +81,9 @@ class ResumenCobrosCard extends ConsumerWidget {
           Text(
             'No pudimos cargar el resumen. Desliza hacia abajo para '
             'reintentar.',
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
         ],
       );
@@ -113,11 +113,7 @@ class ResumenCobrosCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           izquierda,
-          const Divider(
-            height: AppSpacing.md,
-            thickness: 1,
-            color: AppColors.border,
-          ),
+          const Divider(height: AppSpacing.md, thickness: 1),
           derecha,
         ],
       );
@@ -127,11 +123,7 @@ class ResumenCobrosCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: izquierda),
-          const VerticalDivider(
-            width: AppSpacing.md,
-            thickness: 1,
-            color: AppColors.border,
-          ),
+          const VerticalDivider(width: AppSpacing.md, thickness: 1),
           Expanded(child: derecha),
         ],
       ),
@@ -155,7 +147,9 @@ class _Columna extends StatelessWidget {
       children: [
         Text(
           titulo,
-          style: t.labelLarge?.copyWith(color: AppColors.textSecondary),
+          style: t.labelLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
+          ),
         ),
         const SizedBox(height: AppSpacing.xs),
         FittedBox(
@@ -163,12 +157,19 @@ class _Columna extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             monto,
-            style: t.displaySmall?.copyWith(color: AppColors.primaryText),
+            style: t.displaySmall?.copyWith(
+              color: ColoresTema.textoDinero(context),
+            ),
           ),
         ),
         if (sub != null) ...[
           const SizedBox(height: AppSpacing.xs),
-          Text(sub!, style: t.labelLarge?.copyWith(color: AppColors.textMuted)),
+          Text(
+            sub!,
+            style: t.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
+          ),
         ],
       ],
     );
@@ -182,7 +183,7 @@ class _Bloque extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 72,
     decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
+      color: ColoresTema.superficieSuave(context),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
     ),
   );

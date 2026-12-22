@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 
 /// Píldora de borde que agrega una línea al tocarla (UI-SPEC §3): `+` y
 /// "Consulta · $ 50.000". Sin acento: el acento del formulario es el CTA.
@@ -42,14 +42,18 @@ class ServicioChip extends StatelessWidget {
             vertical: AppSpacing.xs,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: ColoresTema.borde(context)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.add, size: 16, color: AppColors.foreground),
+              Icon(
+                Icons.add,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
               const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(

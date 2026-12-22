@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/errors/limite_plan.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 
 /// Abre la oferta de la prueba Clínica (D-11). Devuelve `true` cuando
@@ -19,7 +19,6 @@ Future<bool?> mostrarPruebaClinicaSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(AppSpacing.radiusLg),
@@ -101,14 +100,14 @@ class _PruebaClinicaSheetState extends State<PruebaClinicaSheet> {
                         child: Container(
                           width: 64,
                           height: 64,
-                          decoration: const BoxDecoration(
-                            color: AppColors.surfaceMuted,
+                          decoration: BoxDecoration(
+                            color: ColoresTema.superficieSuave(context),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.group_add_outlined,
                             size: 32,
-                            color: AppColors.textSecondary,
+                            color: ColoresTema.textoSecundario(context),
                           ),
                         ),
                       ),
@@ -134,11 +133,11 @@ class _PruebaClinicaSheetState extends State<PruebaClinicaSheet> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const ExcludeSemantics(
+                            ExcludeSemantics(
                               child: Icon(
                                 Icons.check_circle_outline,
                                 size: 20,
-                                color: AppColors.success,
+                                color: ColoresTema.textoExito(context),
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -155,7 +154,7 @@ class _PruebaClinicaSheetState extends State<PruebaClinicaSheet> {
                         'colegas pasan a solo lectura tras 15 días de '
                         'gracia. No pierdes ningún dato.',
                         style: textTheme.bodyLarge?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],
