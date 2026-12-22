@@ -1565,7 +1565,8 @@ begin
     delete from auth.users where id = vet_a_id;
     failures := failures || 'O1 borrar el vet A debía fallar (restrict) pero borró sus citas en cascada';
   exception
-    when foreign_key_violation then
+    -- Desde Postgres 18 una FK restrict lanza restrict_violation.
+    when foreign_key_violation or restrict_violation then
       get stacked diagnostics v_texto = constraint_name;
       -- Fase 4.1: ya no es solo citas_veterinario_id_fkey. Borrar auth.users también dispara
       -- (en orden no determinista) las FK restrict de consultas y las cascadas a perfiles
