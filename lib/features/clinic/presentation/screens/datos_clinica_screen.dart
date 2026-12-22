@@ -114,7 +114,7 @@ class _SoloLectura extends StatelessWidget {
           Text(
             etiqueta,
             style: textTheme.labelLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -146,7 +146,9 @@ class _SoloLectura extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         Text(
           _textoSoloAdmin,
-          style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+          style: textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoTenue(context),
+          ),
         ),
       ],
     );
@@ -321,7 +323,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
         const SizedBox(height: AppSpacing.xs),
         Text(
           'Aparece en el carné de vacunación que compartes con los dueños.',
-          style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+          style: textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoTenue(context),
+          ),
         ),
         if (!logoPermitido) ...[
           const SizedBox(height: AppSpacing.xs),
@@ -331,7 +335,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Guardado. Se mostrará cuando actives Pro o Clínica.',
-            style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
         ],
         const SizedBox(height: AppSpacing.sm),
@@ -453,10 +459,7 @@ class _TituloDirectorio extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(
-      'Directorio',
-      style: Theme.of(context).textTheme.headlineSmall,
-    ),
+    child: Text('Directorio', style: Theme.of(context).textTheme.headlineSmall),
   );
 }
 
@@ -539,14 +542,18 @@ class _PistaPlan extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(Icons.lock_outline, size: 16, color: AppColors.textMuted),
+      Icon(
+        Icons.lock_outline,
+        size: 16,
+        color: ColoresTema.textoTenue(context),
+      ),
       const SizedBox(width: AppSpacing.xs),
       Expanded(
         child: Text(
           texto,
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoTenue(context),
+          ),
         ),
       ),
     ],
