@@ -174,6 +174,54 @@ void main() {
       expect(c(esSolicitud: true, estado: 'solicitada').rechazada, isFalse);
       expect(c(esSolicitud: true, estado: 'confirmada').rechazada, isFalse);
     });
+
+    Map<String, dynamic> json({Object? rechazada, bool conClave = true}) => {
+      'id': 'c',
+      'fecha_hora': '2026-12-01T19:00:00+00:00',
+      'estado': 'cancelada',
+      'franja_preferida': 'tarde',
+      'motivo': 'Baño',
+      'motivo_rechazo': null,
+      'es_solicitud': true,
+      'mascotas': ['Michi'],
+      if (conClave) 'rechazada': rechazada,
+    };
+
+    test(
+      "aceptada y luego cancelada: 'rechazada' false del servidor manda (WR-02)",
+      () {
+        expect(
+          CitaCliente.desdeJson(json(rechazada: false)).rechazada,
+          isFalse,
+        );
+      },
+    );
+
+    test("rechazo real: 'rechazada' true del servidor", () {
+      expect(CitaCliente.desdeJson(json(rechazada: true)).rechazada, isTrue);
+    });
+
+    test("sin la clave 'rechazada' se mantiene la regla anterior", () {
+      expect(CitaCliente.desdeJson(json(conClave: false)).rechazada, isTrue);
+      expect(CitaCliente.desdeJson(json(rechazada: null)).rechazada, isTrue);
+      final confirmada = Map<String, dynamic>.from(json(conClave: false))
+        ..['estado'] = 'confirmada';
+      expect(CitaCliente.desdeJson(confirmada).rechazada, isFalse);
+    });
+
+    test('el constructor sin rechazada mantiene la regla anterior', () {
+      expect(c(esSolicitud: true, estado: 'cancelada').rechazada, isTrue);
+      final explicita = CitaCliente(
+        id: 'c',
+        fechaHora: DateTime.utc(2026, 12, 1, 14),
+        estado: 'cancelada',
+        motivo: 'Control',
+        esSolicitud: true,
+        rechazada: false,
+        nombresMascotas: const ['Luna'],
+      );
+      expect(explicita.rechazada, isFalse);
+    });
   });
 
   group('fallos y resultado', () {

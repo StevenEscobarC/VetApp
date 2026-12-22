@@ -88,6 +88,11 @@ void main() {
       'Superaste el límite de 5 intentos. Inténtalo de nuevo en una hora.',
     );
     expect(
+      kVinculacionSaturada,
+      'Hay demasiados intentos de vinculación en este momento. Inténtalo de '
+      'nuevo en una hora.',
+    );
+    expect(
       kErrorVincular,
       'No pudimos vincular tu cuenta. Inténtalo de nuevo.',
     );
@@ -187,6 +192,20 @@ void main() {
         ).vincular('123456'),
         throwsA(_vinculacion(kLimiteIntentos, TipoVinculacion.limite)),
       );
+    });
+
+    test('saturado -> kVinculacionSaturada / limite (WR-05)', () async {
+      final p = <({http.BaseRequest req, String body})>[];
+      await expectLater(
+        _repo(
+          p,
+          cuerpo:
+              '{"ok": false, "motivo": "saturado", '
+              '"intentos_restantes": 0}',
+        ).vincular('123456'),
+        throwsA(_vinculacion(kVinculacionSaturada, TipoVinculacion.limite)),
+      );
+      expect(p, hasLength(1), reason: 'sin reintentos (T-09-02)');
     });
 
     test('motivo desconocido -> copia de inválido', () async {
