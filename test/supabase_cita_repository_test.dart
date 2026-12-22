@@ -10,25 +10,31 @@ import 'package:vetapp/core/errors/limite_plan.dart';
 import 'package:vetapp/features/appointments/data/repositories/supabase_cita_repository.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
 import 'package:vetapp/features/appointments/domain/entities/solicitud_cita.dart';
+import 'package:vetapp/features/inventory/data/repositories/supabase_inventario_repository.dart'
+    show esErrorDeRed;
 
 PostgrestException _check(String mensaje) =>
     PostgrestException(message: mensaje, code: '23514');
 
-SupabaseCitaRepository _repoHttp(MockClient httpClient) =>
-    SupabaseCitaRepository(
-      SupabaseClient(
-        'http://localhost:54321',
-        'clave-de-prueba',
-        httpClient: httpClient,
-        authOptions: const AuthClientOptions(autoRefreshToken: false),
-      ),
-    );
+SupabaseCitaRepository _repoHttp(
+  MockClient httpClient, {
+  DateTime Function()? reloj,
+}) => SupabaseCitaRepository(
+  SupabaseClient(
+    'http://localhost:54321',
+    'clave-de-prueba',
+    httpClient: httpClient,
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  ),
+  reloj: reloj,
+);
 
 /// Repositorio que responde [body]/[status] y guarda cada petición.
 SupabaseCitaRepository _repoQueGuarda(
   List<http.BaseRequest> peticiones, {
   String body = '[]',
   int status = 200,
+  DateTime Function()? reloj,
 }) => _repoHttp(
   MockClient((r) async {
     peticiones.add(r);
@@ -39,6 +45,12 @@ SupabaseCitaRepository _repoQueGuarda(
       request: r,
     );
   }),
+  reloj: reloj,
+);
+
+/// Repositorio cuyo cliente HTTP falla como si no hubiera red.
+SupabaseCitaRepository _repoSinRed() => _repoHttp(
+  MockClient((_) async => throw const io.SocketException('sin red')),
 );
 
 /// Cuerpo JSON de una petición PATCH/POST guardada.
@@ -137,6 +149,18 @@ void main() {
       await expectLater(repo.solicitudes(), throwsA(isA<io.SocketException>()));
     });
 
+    test('solo pide las de hoy en adelante (inicio del día en Bogotá)', () async {
+      final peticiones = <http.BaseRequest>[];
+      // 03:00 UTC del 3 de diciembre: en Bogotá todavía es el 2.
+      await _repoQueGuarda(
+        peticiones,
+        reloj: () => DateTime.utc(2026, 12, 3, 3, 0),
+      ).solicitudes();
+      final q = peticiones.single.url.queryParameters;
+      expect(q['estado'], 'eq.solicitada');
+      expect(q['fecha_hora'], 'gte.2026-12-02T05:00:00.000Z');
+    });
+
     test('un error inesperado se vuelve CitaFailure genérico', () async {
       final repo = _repoQueGuarda([], body: '{"no":"es lista"}');
       await expectLater(
@@ -184,6 +208,28 @@ void main() {
 
     test('0 filas: ya fue atendida', () async {
       await expectLater(_aceptar(_repoQueGuarda([])), _yaAtendida());
+    });
+
+    test('sin red: el error se relanza tal cual (no CitaFailure)', () async {
+      await expectLater(
+        _aceptar(_repoSinRed()),
+        throwsA(
+          isA<io.SocketException>().having(esErrorDeRed, 'esErrorDeRed', true),
+        ),
+      );
+    });
+
+    test('un error inesperado sin red sigue siendo el genérico', () async {
+      await expectLater(
+        _aceptar(_repoQueGuarda([], body: '{"no":"es lista"}')),
+        throwsA(
+          isA<CitaFailure>().having(
+            (f) => f.message,
+            'message',
+            'No pudimos aceptar la solicitud. Inténtalo de nuevo.',
+          ),
+        ),
+      );
     });
 
     test('LP004 conserva el límite del plan', () async {
@@ -254,6 +300,39 @@ void main() {
       await expectLater(
         _repoQueGuarda([]).rechazarSolicitud('c1'),
         _yaAtendida(),
+      );
+    });
+
+    test('sin red: el error se relanza tal cual (no CitaFailure)', () async {
+      await expectLater(
+        _repoSinRed().rechazarSolicitud('c1'),
+        throwsA(
+          isA<io.SocketException>().having(esErrorDeRed, 'esErrorDeRed', true),
+        ),
+      );
+    });
+
+    test('un 400 JSON sigue siendo CitaFailure', () async {
+      await expectLater(
+        _repoQueGuarda(
+          [],
+          body: '{"code":"42501","message":"texto crudo"}',
+          status: 400,
+        ).rechazarSolicitud('c1'),
+        throwsA(isA<CitaFailure>()),
+      );
+    });
+
+    test('un error inesperado sin red sigue siendo el genérico', () async {
+      await expectLater(
+        _repoQueGuarda([], body: '{"no":"es lista"}').rechazarSolicitud('c1'),
+        throwsA(
+          isA<CitaFailure>().having(
+            (f) => f.message,
+            'message',
+            'No pudimos rechazar la solicitud. Inténtalo de nuevo.',
+          ),
+        ),
       );
     });
   });
