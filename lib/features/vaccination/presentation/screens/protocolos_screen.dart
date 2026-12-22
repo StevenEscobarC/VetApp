@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -98,16 +98,16 @@ class _ProtocolosScreenState extends ConsumerState<ProtocolosScreen> {
                 Container(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceMuted,
+                    color: ColoresTema.superficieSuave(context),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.info_outline,
                         size: 20,
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
@@ -116,7 +116,7 @@ class _ProtocolosScreenState extends ConsumerState<ProtocolosScreen> {
                           'registres. Las fechas próximas se recalculan con '
                           'el nuevo protocolo.',
                           style: textTheme.labelLarge?.copyWith(
-                            color: AppColors.textSecondary,
+                            color: ColoresTema.textoSecundario(context),
                           ),
                         ),
                       ),
@@ -162,7 +162,7 @@ class _ProtocolosScreenState extends ConsumerState<ProtocolosScreen> {
                       'Solo los administradores pueden cambiar los '
                       'protocolos.',
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
             ),
@@ -182,25 +182,25 @@ class _FilaPlanGratis extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppSpacing.md),
     decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
+      color: ColoresTema.superficieSuave(context),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
+        Icon(
           Icons.lock_outline,
           size: 20,
-          color: AppColors.textSecondary,
+          color: ColoresTema.textoSecundario(context),
         ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
             'En el plan Gratis usas los protocolos estándar. Con Pro creas y '
             'editas los tuyos.',
-            style: Theme.of(
-              context,
-            ).textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoSecundario(context),
+            ),
           ),
         ),
       ],
@@ -215,7 +215,7 @@ class _SkeletonTile extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 72,
     decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
+      color: ColoresTema.superficieSuave(context),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
     ),
   );

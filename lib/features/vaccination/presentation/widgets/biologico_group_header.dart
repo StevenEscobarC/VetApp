@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/status/dosis_estado_chip.dart';
 import '../../domain/entities/protocolo.dart';
 
@@ -31,7 +31,7 @@ class BiologicoGroupHeader extends StatelessWidget {
       header: true,
       child: Row(
         children: [
-          Icon(iconoDe(tipo), color: AppColors.textSecondary),
+          Icon(iconoDe(tipo), color: ColoresTema.textoSecundario(context)),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(

@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/clock_provider.dart';
 import '../../../../core/errors/limite_plan.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -354,7 +354,7 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                     Text(
                       mascota.nombre,
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ],
@@ -393,7 +393,7 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                                   sel?.nombre ?? 'Elige un biológico',
                                   style: textTheme.bodyLarge?.copyWith(
                                     color: sel == null
-                                        ? AppColors.textMuted
+                                        ? ColoresTema.textoTenue(context)
                                         : null,
                                   ),
                                 ),
@@ -436,7 +436,7 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                   Text(
                     'Fecha pasada: se registrará como dosis histórica.',
                     style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.textMuted,
+                      color: ColoresTema.textoTenue(context),
                     ),
                   ),
                 ],
@@ -467,7 +467,7 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                         style: propios
                             ? null
                             : textTheme.labelLarge?.copyWith(
-                                color: AppColors.textMuted,
+                                color: ColoresTema.textoTenue(context),
                               ),
                       ),
                       value: propios && _guardarEnCatalogo,
@@ -540,14 +540,14 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                         Text(
                           'Agregar más detalles',
                           style: textTheme.labelLarge?.copyWith(
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           ),
                         ),
                         Icon(
                           _detalles
                               ? Icons.keyboard_arrow_up
                               : Icons.keyboard_arrow_down,
-                          color: AppColors.textMuted,
+                          color: ColoresTema.textoTenue(context),
                         ),
                       ],
                     ),
@@ -584,7 +584,7 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                               Text(
                                 'Último lote: ${x.lote}',
                                 style: textTheme.labelMedium?.copyWith(
-                                  color: AppColors.textSecondary,
+                                  color: ColoresTema.textoSecundario(context),
                                 ),
                               ),
                           ],
@@ -615,7 +615,7 @@ class _RegistrarDosisScreenState extends ConsumerState<RegistrarDosisScreen> {
                       Text(
                         'Aplicó: Dr(a). ${perfil.nombre}',
                         style: textTheme.labelLarge?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../domain/entities/carne.dart';
@@ -35,7 +36,7 @@ class ProximaPreview extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
-          color: AppColors.surfaceMuted,
+          color: ColoresTema.superficieSuave(context),
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
         child: preview.when(
@@ -50,7 +51,7 @@ class ProximaPreview extends StatelessWidget {
           error: (_, _) => Text(
             'No pudimos calcular la próxima fecha.',
             style: textTheme.bodyLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
           data: (p) {
@@ -58,7 +59,7 @@ class ProximaPreview extends StatelessWidget {
               return Text(
                 'Se calcula sola con el protocolo.',
                 style: textTheme.labelMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               );
             }
@@ -76,7 +77,10 @@ class ProximaPreview extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.event_outlined, color: AppColors.textSecondary),
+                    Icon(
+                      Icons.event_outlined,
+                      color: ColoresTema.textoSecundario(context),
+                    ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
@@ -93,7 +97,7 @@ class ProximaPreview extends StatelessWidget {
                   Text(
                     contexto,
                     style: textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: ColoresTema.textoSecundario(context),
                     ),
                   ),
                 ],
@@ -101,7 +105,7 @@ class ProximaPreview extends StatelessWidget {
                 Text(
                   'Se calcula sola con el protocolo.',
                   style: textTheme.labelMedium?.copyWith(
-                    color: AppColors.textMuted,
+                    color: ColoresTema.textoTenue(context),
                   ),
                 ),
                 if (p.sugerirReiniciar || iniciaSerie) ...[
@@ -109,7 +113,10 @@ class ProximaPreview extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.sm),
                     decoration: BoxDecoration(
-                      color: AppColors.warningBg,
+                      // El texto y el botón siguen el tema: el fondo también.
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Theme.of(context).colorScheme.surface
+                          : AppColors.warningBg,
                       borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                     ),
                     child: Column(

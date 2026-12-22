@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/chips/app_filter_chip.dart';
@@ -163,7 +163,7 @@ class _AnularDosisSheetState extends ConsumerState<_AnularDosisSheet> {
               'La dosis quedará tachada y no contará para la próxima fecha. '
               'No se puede deshacer.',
               style: textTheme.bodyLarge?.copyWith(
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
             ),
             const SizedBox(height: AppSpacing.md),

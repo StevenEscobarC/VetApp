@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 
@@ -96,8 +96,8 @@ class _DescartarAlertaSheetState extends State<DescartarAlertaSheet> {
                             ? Icons.radio_button_checked
                             : Icons.radio_button_unchecked,
                         color: _sel == o
-                            ? AppColors.primary
-                            : AppColors.textSecondary,
+                            ? ColoresTema.acentoFuerte(context)
+                            : ColoresTema.textoSecundario(context),
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../../../core/widgets/status/dosis_estado_chip.dart';
@@ -33,7 +33,7 @@ class VacunasPendientesCard extends ConsumerWidget {
       loading: () => Container(
         height: 28,
         decoration: BoxDecoration(
-          color: AppColors.surfaceMuted,
+          color: ColoresTema.superficieSuave(context),
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         ),
       ),
@@ -57,9 +57,9 @@ class VacunasPendientesCard extends ConsumerWidget {
         if (r.vencidas == 0 && r.proximas == 0) {
           return Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_outline,
-                color: AppColors.success,
+                color: ColoresTema.textoExito(context),
                 size: 20,
               ),
               const SizedBox(width: AppSpacing.sm),

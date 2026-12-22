@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/chips/app_filter_chip.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
@@ -402,7 +402,7 @@ class _ProtocoloEditSheetState extends ConsumerState<ProtocoloEditSheet> {
               Text(
                 _errorDuraciones!,
                 style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.destructive,
+                  color: Theme.of(context).colorScheme.error,
                 ),
               ),
             ],
@@ -411,7 +411,7 @@ class _ProtocoloEditSheetState extends ConsumerState<ProtocoloEditSheet> {
               Text(
                 'Edad mínima: $semanas semanas',
                 style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],

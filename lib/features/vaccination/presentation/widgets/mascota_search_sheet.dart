@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../../core/widgets/status/dosis_estado_chip.dart';
@@ -197,7 +197,7 @@ class _MascotaSearchSheetState extends ConsumerState<MascotaSearchSheet> {
                           Text(
                             secundaria,
                             style: textTheme.labelMedium?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: ColoresTema.textoSecundario(context),
                             ),
                           ),
                         ],

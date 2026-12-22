@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../domain/entities/protocolo.dart';
 import '../providers/vacuna_providers.dart';
@@ -170,14 +170,14 @@ class _Fila extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: Row(
           children: [
-            Icon(icono, color: AppColors.textSecondary),
+            Icon(icono, color: ColoresTema.textoSecundario(context)),
             const SizedBox(width: AppSpacing.md),
             Expanded(child: Text(titulo, style: textTheme.bodyLarge)),
             if (pista != null)
               Text(
                 pista!,
                 style: textTheme.labelMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
           ],
