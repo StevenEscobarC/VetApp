@@ -29,8 +29,10 @@ String? _franja(String? f) => switch (f) {
 
 /// Fila de una cita o solicitud en "Mis mascotas" (UI-SPEC §8.2). No se
 /// puede tocar: el dueño no tiene detalle de cita en v1. Una solicitud
-/// muestra la franja pedida, nunca una hora (la hora es un marcador del
-/// servidor); una rechazada muestra el motivo si la clínica lo dio.
+/// pendiente muestra la franja pedida, nunca una hora (la hora es un
+/// marcador del servidor); una vez aceptada se muestra la hora real que
+/// puso la clínica. Una rechazada conserva la franja y muestra el motivo si
+/// la clínica lo dio.
 class CitaClienteFila extends StatelessWidget {
   const CitaClienteFila({super.key, required this.cita, required this.hoy});
 
@@ -49,7 +51,7 @@ class CitaClienteFila extends StatelessWidget {
 
   String get _cuando {
     final dia = encabezadoDia(diaBogota(cita.fechaHora), hoy);
-    if (cita.esSolicitud) {
+    if (cita.estado == 'solicitada' || cita.rechazada) {
       final franja = _franja(cita.franjaPreferida);
       return franja == null ? dia : '$dia · $franja';
     }
