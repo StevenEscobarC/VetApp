@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/limite_plan.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../domain/mi_plan.dart';
 
@@ -24,7 +24,6 @@ Future<void> mostrarLimitePlanSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(AppSpacing.radiusLg),
@@ -159,14 +158,14 @@ class LimitePlanSheet extends StatelessWidget {
                       child: Container(
                         width: 64,
                         height: 64,
-                        decoration: const BoxDecoration(
-                          color: AppColors.surfaceMuted,
+                        decoration: BoxDecoration(
+                          color: ColoresTema.superficieSuave(context),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           _icono,
                           size: 32,
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ),
@@ -185,7 +184,7 @@ class LimitePlanSheet extends StatelessWidget {
                       Text(
                         contador,
                         style: textTheme.labelMedium?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],

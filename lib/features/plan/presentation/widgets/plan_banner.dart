@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../aviso_plan.dart';
 import '../providers/aviso_plan_visible_provider.dart';
@@ -77,11 +78,15 @@ class PlanBanner extends ConsumerWidget {
               ),
             ),
             ExcludeSemantics(
-              child: AppButton(
-                label: 'Ver mi plan',
-                variant: AppButtonVariant.text,
-                expand: false,
-                onPressed: () => context.push('/mas/plan'),
+              // Caja clara fija: el enlace también usa siempre el tono oscuro.
+              child: TextButtonTheme(
+                data: AppTheme.light.textButtonTheme,
+                child: AppButton(
+                  label: 'Ver mi plan',
+                  variant: AppButtonVariant.text,
+                  expand: false,
+                  onPressed: () => context.push('/mas/plan'),
+                ),
               ),
             ),
             if (aviso.descartable)
@@ -91,7 +96,7 @@ class PlanBanner extends ConsumerWidget {
                   minWidth: AppSpacing.touchTarget,
                   minHeight: AppSpacing.touchTarget,
                 ),
-                icon: const Icon(Icons.close),
+                icon: const Icon(Icons.close, color: AppColors.textMuted),
                 onPressed: () => ref
                     .read(avisosDescartadosProvider.notifier)
                     .descartar(aviso.tipo),

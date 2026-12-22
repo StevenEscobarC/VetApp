@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/whatsapp_soporte.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -173,10 +174,10 @@ class _TarjetaPlan extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.workspace_premium_outlined,
                 size: 24,
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -217,14 +218,16 @@ class _TarjetaPlan extends StatelessWidget {
           Text(
             lineas.detalle,
             style: textTheme.labelLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
           if (lineas.nota != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
               lineas.nota!,
-              style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+              style: textTheme.labelLarge?.copyWith(
+                color: ColoresTema.textoTenue(context),
+              ),
             ),
           ],
         ],
@@ -391,7 +394,9 @@ class _QueIncluyeState extends State<_QueIncluye> {
           Text(
             'El carné, la historia clínica, la agenda y las alertas de '
             'vacunas están incluidos en todos los planes.',
-            style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
         ],
       ],
@@ -432,7 +437,7 @@ class _FilaPlan extends StatelessWidget {
           Text(
             detalle,
             style: textTheme.labelLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
         ],
@@ -489,7 +494,9 @@ class _SoporteState extends ConsumerState<_Soporte> {
         Text(
           'Solo el administrador de tu clínica puede pedir cambios de plan. '
           'Habla con él para activar o cambiar el plan.',
-          style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
+          style: textTheme.bodyLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
+          ),
         ),
       ];
     } else if (numero == null) {
@@ -510,7 +517,9 @@ class _SoporteState extends ConsumerState<_Soporte> {
         const SizedBox(height: AppSpacing.md),
         Text(
           'Plan de interés',
-          style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
+          style: textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
@@ -528,7 +537,9 @@ class _SoporteState extends ConsumerState<_Soporte> {
         const SizedBox(height: AppSpacing.md),
         Text(
           'WhatsApp de soporte: ${formatearSoporte(numero)}',
-          style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
+          style: textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         AppButton(
@@ -544,8 +555,8 @@ class _SoporteState extends ConsumerState<_Soporte> {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
-        border: Border.all(color: AppColors.border),
+        color: ColoresTema.superficieSuave(context),
+        border: Border.all(color: ColoresTema.borde(context)),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
       child: Column(
@@ -589,7 +600,7 @@ class _EsqueletoPlan extends StatelessWidget {
     Widget bloque(double alto) => Container(
       height: alto,
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
       ),
     );

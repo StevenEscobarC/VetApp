@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 
 /// Contador de uso del plan (pacientes, veterinarios): icono, texto y, si hay
@@ -14,7 +14,6 @@ class UsoContadorTile extends StatelessWidget {
     required this.texto,
     this.progreso,
     this.ayuda,
-    this.ayudaColor = AppColors.textSecondary,
   });
 
   final IconData icono;
@@ -23,7 +22,6 @@ class UsoContadorTile extends StatelessWidget {
   /// 0..1; `null` oculta la barra.
   final double? progreso;
   final String? ayuda;
-  final Color ayudaColor;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +39,7 @@ class UsoContadorTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icono, color: AppColors.textSecondary),
+            Icon(icono, color: ColoresTema.textoSecundario(context)),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(
@@ -56,8 +54,10 @@ class UsoContadorTile extends StatelessWidget {
                         key: const ValueKey('uso-barra'),
                         value: p,
                         minHeight: 8,
-                        backgroundColor: AppColors.border,
-                        color: p >= 0.8 ? AppColors.warning : AppColors.success,
+                        backgroundColor: ColoresTema.borde(context),
+                        color: p >= 0.8
+                            ? ColoresTema.iconoAviso(context)
+                            : ColoresTema.textoExito(context),
                       ),
                     ),
                   ],
@@ -65,7 +65,9 @@ class UsoContadorTile extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       ayuda!,
-                      style: textTheme.labelLarge?.copyWith(color: ayudaColor),
+                      style: textTheme.labelLarge?.copyWith(
+                        color: ColoresTema.textoSecundario(context),
+                      ),
                     ),
                   ],
                 ],
