@@ -128,6 +128,12 @@ class _MiPerfilScreenState extends ConsumerState<MiPerfilScreen> {
           isLoading: _guardando,
           onPressed: _guardar,
         ),
+        const SizedBox(height: AppSpacing.sm),
+        AppButton(
+          label: 'Autores bloqueados',
+          variant: AppButtonVariant.text,
+          onPressed: () => context.push('/mas/perfil/bloqueados'),
+        ),
       ],
     ),
   );
