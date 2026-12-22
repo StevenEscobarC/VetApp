@@ -7,7 +7,7 @@ App móvil en Flutter para veterinarios independientes y clínicas pequeñas en 
 El proyecto ya existe en la nube (`apjonrmhkpyzbofupokb`). Para dejarlo listo desde cero (o verificar que sigue correcto):
 
 1. En **SQL Editor**, pega y ejecuta [`supabase/schema.sql`](supabase/schema.sql).
-2. En una consulta nueva, pega y ejecuta [`supabase/tests/rls_smoke_test.sql`](supabase/tests/rls_smoke_test.sql). Es intencional que termine en un mensaje de error: espera un texto que empiece con `RLS SMOKE: PASS` (hoy `RLS SMOKE: PASS (353 checks)`; el script fuerza una excepción al final para revertir automáticamente todos los datos de prueba que creó — no deja residuos).
+2. En una consulta nueva, pega y ejecuta [`supabase/tests/rls_smoke_test.sql`](supabase/tests/rls_smoke_test.sql). Es intencional que termine en un mensaje de error: espera un texto que empiece con `RLS SMOKE: PASS` (hoy `RLS SMOKE: PASS (369 checks)`; el script fuerza una excepción al final para revertir automáticamente todos los datos de prueba que creó — no deja residuos).
 3. Corre `bash supabase/tests/verify_live_schema.sh` — debe terminar con `LIVE_SCHEMA_OK` (prueba con la clave `anon` que las 4 tablas multi-tenant responden y que un insert anónimo es rechazado).
 4. En **Authentication > Providers > Email**, revisa el estado de **"Confirm email"**. Por defecto está en ON: un registro nuevo exige abrir el correo de confirmación antes de poder iniciar sesión. Para desarrollo puedes apagarlo temporalmente (los registros hechos desde la app inician sesión de inmediato), pero **debe volver a estar en ON antes de tener usuarios reales**.
 5. En **Authentication > URL Configuration**, agrega la URL de redirección de la aplicación para recuperación de contraseña.
@@ -115,6 +115,16 @@ El dueño de la mascota abre un enlace y ve el carné de vacunación y desparasi
 - CORS solo permite el origen de Pages, nunca `*` ni el origen del solicitante.
 
 **FALLBACK (no habilitado; brecha futura):** si el despliegue de la Edge Function quedara bloqueado, se otorgaría a `anon` una RPC pública sin foto (variante de `carne_publico` sin `foto_path`, con el token validado por regex) y la página apuntaría a `/rest/v1/rpc/<rpc>` con la clave anon. Debe planificarse con `/gsd:plan-phase 5 --gaps`; hoy no está activo.
+
+## Eliminar cuenta
+
+La app llama la RPC `eliminar_mi_cuenta` y, si responde `pendiente`, la Edge Function `borrar-acceso`. La función no recibe datos: quita el correo, la contraseña y las sesiones de las cuentas que la base ya cerró.
+
+1. Aplicar `supabase/schema.sql` y correr el smoke **antes** de desplegar la función: la función usa `cuentas_por_borrar`.
+2. Desplegar `supabase/functions/borrar-acceso/index.ts` **con** verificación de JWT: `supabase functions deploy borrar-acceso` (sin `--no-verify-jwt`; `config.toml` ya trae `verify_jwt = true`). `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta el runtime.
+3. Una llamada `POST` sin cabecera `Authorization` debe responder `401`.
+
+Una clínica sin veterinarios queda congelada 30 días. Para reabrirla o purgarla: [`SOPORTE.md`](.planning/quick/261222-z9j-eliminar-cuenta/SOPORTE.md).
 
 ## Ejecutar Flutter
 
