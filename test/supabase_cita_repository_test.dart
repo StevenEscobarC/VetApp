@@ -149,17 +149,20 @@ void main() {
       await expectLater(repo.solicitudes(), throwsA(isA<io.SocketException>()));
     });
 
-    test('solo pide las de hoy en adelante (inicio del día en Bogotá)', () async {
-      final peticiones = <http.BaseRequest>[];
-      // 03:00 UTC del 3 de diciembre: en Bogotá todavía es el 2.
-      await _repoQueGuarda(
-        peticiones,
-        reloj: () => DateTime.utc(2026, 12, 3, 3, 0),
-      ).solicitudes();
-      final q = peticiones.single.url.queryParameters;
-      expect(q['estado'], 'eq.solicitada');
-      expect(q['fecha_hora'], 'gte.2026-12-02T05:00:00.000Z');
-    });
+    test(
+      'solo pide las de hoy en adelante (inicio del día en Bogotá)',
+      () async {
+        final peticiones = <http.BaseRequest>[];
+        // 03:00 UTC del 3 de diciembre: en Bogotá todavía es el 2.
+        await _repoQueGuarda(
+          peticiones,
+          reloj: () => DateTime.utc(2026, 12, 3, 3, 0),
+        ).solicitudes();
+        final q = peticiones.single.url.queryParameters;
+        expect(q['estado'], 'eq.solicitada');
+        expect(q['fecha_hora'], 'gte.2026-12-02T05:00:00.000Z');
+      },
+    );
 
     test('un error inesperado se vuelve CitaFailure genérico', () async {
       final repo = _repoQueGuarda([], body: '{"no":"es lista"}');

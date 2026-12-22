@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/data/limite_plan_postgrest.dart';
 import '../../../../core/errors/limite_plan.dart';
 import '../../../../core/utils/formato.dart' show blancoANull;
+import '../../../../core/utils/zona_bogota.dart';
 import '../../../inventory/data/repositories/supabase_inventario_repository.dart'
     show esErrorDeRed;
 import '../../domain/cita_failure.dart';
@@ -14,9 +15,12 @@ import '../../domain/entities/solicitud_cita.dart';
 /// borrado: cancelar una cita es un cambio de estado, no un `delete`.
 /// Confía solo en RLS para aislar por clínica — no filtra en el cliente.
 class SupabaseCitaRepository {
-  SupabaseCitaRepository(this._client);
+  /// [reloj] fija "ahora" en las pruebas; por defecto es [DateTime.now].
+  SupabaseCitaRepository(this._client, {DateTime Function()? reloj})
+    : _reloj = reloj ?? DateTime.now;
 
   final SupabaseClient _client;
+  final DateTime Function() _reloj;
 
   /// Los hints de relación fijan las FKs compuestas (misma clínica) para
   /// que PostgREST no sea ambiguo entre varias relaciones posibles.
@@ -88,14 +92,21 @@ class SupabaseCitaRepository {
   }
 
   /// Solicitudes de cita pendientes de la clínica (toda la clínica, no solo
-  /// las del veterinario), de la más antigua a la más reciente. Los errores
-  /// de red se relanzan tal cual, como en [proximas].
+  /// las del veterinario), de la más antigua a la más reciente. Solo las de
+  /// hoy en adelante: el `fecha_hora` de una solicitud es la hora de
+  /// marcador (09:00/14:00 de Bogotá) del día preferido, así que filtrar
+  /// desde el inicio de hoy en Bogotá oculta las vencidas (el tope del
+  /// servidor también las ignora tras 09-23). Los errores de red se relanzan
+  /// tal cual, como en [proximas].
   Future<List<SolicitudCita>> solicitudes() async {
+    final hoy = diaBogota(_reloj());
+    final desde = deBogota(hoy.year, hoy.month, hoy.day);
     try {
       final rows = await _client
           .from('citas')
           .select(_selectSolicitud)
           .eq('estado', 'solicitada')
+          .gte('fecha_hora', desde.toIso8601String())
           // postgrest-dart ordena descendente por defecto.
           .order('created_at', ascending: true);
       return (rows as List)
@@ -137,6 +148,8 @@ class SupabaseCitaRepository {
   /// Como [_actualizarFila], con el guard `estado = solicitada`: si otro
   /// colega ya la atendió (o RLS la oculta) el update toca 0 filas y se
   /// lanza [CitaFailure.yaAtendida] para que la hoja se cierre y refresque.
+  /// Los errores de red se relanzan tal cual para que la hoja muestre su
+  /// texto de "sin conexión" en vez del genérico.
   Future<void> _actualizarSolicitud(
     String id,
     Map<String, dynamic> valores, {
@@ -159,7 +172,8 @@ class SupabaseCitaRepository {
       rethrow;
     } on PostgrestException catch (e) {
       throw CitaFailure(_messageFor(e, estado: true), limite: limitePlanDe(e));
-    } catch (_) {
+    } catch (e) {
+      if (esErrorDeRed(e)) rethrow;
       throw CitaFailure(generico);
     }
   }

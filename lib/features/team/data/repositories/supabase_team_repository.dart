@@ -95,7 +95,9 @@ class SupabaseTeamRepository {
     }
   }
 
-  /// Citas abiertas (pendiente/confirmada) de [veterinarioId] desde [desde].
+  /// Citas abiertas (solicitada/pendiente/confirmada) de [veterinarioId]
+  /// desde [desde]. Refleja lo que mueve `retirar_miembro` (en Fase 9 también
+  /// las solicitudes), para que se ofrezca reasignarlas antes de retirar.
   /// RLS deja leer las citas de toda la clínica.
   Future<int> contarCitasAbiertas(String veterinarioId, DateTime desde) async {
     try {
@@ -103,7 +105,7 @@ class SupabaseTeamRepository {
           .from('citas')
           .select('id')
           .eq('veterinario_id', veterinarioId)
-          .inFilter('estado', ['pendiente', 'confirmada'])
+          .inFilter('estado', ['solicitada', 'pendiente', 'confirmada'])
           .gte('fecha_hora', desde.toUtc().toIso8601String());
       return (rows as List).length;
     } on PostgrestException catch (e) {
