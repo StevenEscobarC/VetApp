@@ -5981,6 +5981,9 @@ grant execute on function public.logo_visible_para_mi(text) to authenticated;
 --  * Límite global: con 20 fallos en la última hora entre todos los perfiles la respuesta es 'saturado', sin
 --    registrar el intento (WR-05). Acota los intentos de adivinar códigos con muchas cuentas desechables; el
 --    riesgo residual y las mitigaciones de fondo siguen en VET-118.
+--  * El conteo global corre bajo un candado global (advisory) tomado después del bloqueo por perfil, así que
+--    intentos en paralelo desde cuentas distintas no pueden pasar todos de 20 (09-24). Un perfil bloqueado
+--    nunca lo toma; el orden es siempre perfil y luego global, sin interbloqueo.
 create table if not exists public.vinculacion_intentos (
   id bigint generated always as identity primary key,
   perfil_id uuid not null references public.perfiles(id) on delete cascade,
@@ -6026,6 +6029,9 @@ begin
   if v_fallos >= 5 then
     return jsonb_build_object('ok', false, 'motivo', 'bloqueado', 'intentos_restantes', 0);
   end if;
+
+  -- Serializa el conteo global: sin este candado, cuentas distintas en paralelo leen el mismo conteo y pasan de 20.
+  perform pg_advisory_xact_lock(hashtextextended('vincular:global', 0));
 
   -- Límite global de fallos de todos los perfiles (WR-05); tampoco se registra.
   if (select count(*) from public.vinculacion_intentos
@@ -6081,6 +6087,8 @@ create index if not exists citas_solicitadas_idx on public.citas (clinica_id, cr
 -- clínica canceló después, mientras sigan en el futuro y se hayan tocado en los últimos 7 días. 'rechazada'
 -- distingue el rechazo de esa cancelación. Orden: primero las que siguen en pie y después las canceladas o
 -- rechazadas, cada grupo por fecha (WR-04: un rechazo viejo nunca saca la próxima cita del límite de 5).
+-- Solicitudes sin respuesta cuyo día preferido ya pasó: siguen 7 días con 'vencida' = true y van con el grupo de
+-- canceladas y rechazadas (09-24). El lado del veterinario las sigue ocultando.
 drop function if exists public.mis_mascotas();
 create or replace function public.mis_mascotas()
 returns jsonb
@@ -6134,6 +6142,7 @@ begin
               'motivo', t.motivo,
               'motivo_rechazo', t.motivo_rechazo,
               'rechazada', (t.estado = 'cancelada' and t.rechazada_at is not null),
+              'vencida', (t.estado = 'solicitada' and t.fecha_hora < v_ini_hoy),
               'es_solicitud', t.solicitada_por is not null,
               'mascotas', coalesce((
                 select jsonb_agg(m.nombre order by m.nombre)
@@ -6142,7 +6151,7 @@ begin
                 where cm.cita_id = t.id
               ), '[]'::jsonb)
             )
-            order by (t.estado = 'cancelada'), t.fecha_hora, t.id
+            order by (t.estado = 'cancelada' or (t.estado = 'solicitada' and t.fecha_hora < v_ini_hoy)), t.fecha_hora, t.id
           )
           from (
             select ci.id, ci.fecha_hora, ci.estado, ci.franja_preferida, ci.motivo, ci.motivo_rechazo, ci.solicitada_por,
@@ -6152,13 +6161,13 @@ begin
             where cl.perfiles_id = v_uid
               and ci.clinica_id = c.id
               and (
-                (ci.estado = 'solicitada' and ci.fecha_hora >= v_ini_hoy)
+                (ci.estado = 'solicitada' and ci.fecha_hora >= v_ini_hoy - interval '7 days')
                 or (ci.estado in ('pendiente', 'confirmada') and ci.fecha_hora >= now())
                 or (ci.estado = 'cancelada' and ci.rechazada_at >= now() - interval '7 days')
                 or (ci.estado = 'cancelada' and ci.solicitada_por is not null and ci.rechazada_at is null
                     and ci.fecha_hora >= now() and ci.updated_at >= now() - interval '7 days')
               )
-            order by (ci.estado = 'cancelada'), ci.fecha_hora, ci.id
+            order by (ci.estado = 'cancelada' or (ci.estado = 'solicitada' and ci.fecha_hora < v_ini_hoy)), ci.fecha_hora, ci.id
             limit 5
           ) t
         ), '[]'::jsonb)
