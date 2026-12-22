@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -57,7 +57,7 @@ class HistoriaClinicaTimeline extends ConsumerWidget {
               Text(
                 'Usa “Nueva consulta” para agregar la primera.',
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],
@@ -141,7 +141,7 @@ class _ConsultaCardState extends State<_ConsultaCard> {
               Text(
                 formatearFecha(consulta.fecha),
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
               const Spacer(),
@@ -149,7 +149,7 @@ class _ConsultaCardState extends State<_ConsultaCard> {
                 _expandida
                     ? Icons.keyboard_arrow_up
                     : Icons.keyboard_arrow_down,
-                color: AppColors.textMuted,
+                color: ColoresTema.textoTenue(context),
               ),
             ],
           ),
@@ -177,14 +177,16 @@ class _ConsultaCardState extends State<_ConsultaCard> {
                       text: 'Atendió: Dr(a). ${consulta.veterinarioNombre}',
                       children: [
                         if (widget.retirado)
-                          const TextSpan(
+                          TextSpan(
                             text: ' (retirado)',
-                            style: TextStyle(color: AppColors.textMuted),
+                            style: TextStyle(
+                              color: ColoresTema.textoTenue(context),
+                            ),
                           ),
                       ],
                     ),
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: ColoresTema.textoSecundario(context),
                     ),
                   ),
                 ),
@@ -210,7 +212,9 @@ class _ConsultaCardState extends State<_ConsultaCard> {
       Text(
         consulta.anamnesis ?? 'Sin registrar',
         style: textTheme.bodyLarge?.copyWith(
-          color: consulta.anamnesis == null ? AppColors.textMuted : null,
+          color: consulta.anamnesis == null
+              ? ColoresTema.textoTenue(context)
+              : null,
         ),
       ),
       const SizedBox(height: AppSpacing.sm),
@@ -236,7 +240,9 @@ class _ConsultaCardState extends State<_ConsultaCard> {
       Text(
         consulta.evolucion ?? 'Sin registrar',
         style: textTheme.bodyLarge?.copyWith(
-          color: consulta.evolucion == null ? AppColors.textMuted : null,
+          color: consulta.evolucion == null
+              ? ColoresTema.textoTenue(context)
+              : null,
         ),
       ),
       if (widget.duenoId case final duenoId?) ...[

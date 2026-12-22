@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/inicio_revision.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/captura_foto.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/telefono_co.dart';
@@ -234,7 +234,7 @@ class _NuevoClienteMascotaScreenState
                     Text(
                       kAvisoTelefono,
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.warning,
+                        color: ColoresTema.textoAviso(context),
                       ),
                     ),
                   ],

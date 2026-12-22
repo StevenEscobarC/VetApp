@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/chips/app_filter_chip.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../domain/entities/mascota.dart';
@@ -79,14 +79,14 @@ class MascotaCamposSection extends StatelessWidget {
                 Text(
                   'Agregar más detalles',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.textMuted,
+                    color: ColoresTema.textoTenue(context),
                   ),
                 ),
                 Icon(
                   detallesExpandidos
                       ? Icons.keyboard_arrow_up
                       : Icons.keyboard_arrow_down,
-                  color: AppColors.textMuted,
+                  color: ColoresTema.textoTenue(context),
                 ),
               ],
             ),
