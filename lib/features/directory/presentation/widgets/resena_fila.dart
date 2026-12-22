@@ -51,20 +51,22 @@ class ResenaFila extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
+                // Con texto grande la fecha baja a otra línea.
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Text(
                         resena.autor,
                         style: t.labelLarge?.copyWith(
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(fecha, style: t.labelLarge?.copyWith(color: tenue)),
-                  ],
+                      Text(fecha, style: t.labelLarge?.copyWith(color: tenue)),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 EstrellasCalificacion(valor: resena.estrellas.toDouble()),
@@ -93,7 +95,9 @@ class ResenaFila extends StatelessWidget {
 /// Tarjeta "Tu reseña" (UI-SPEC §3.4 bloque 1): la reseña propia, con
 /// Editar (hoja en modo edición) y Eliminar (diálogo §5.4). Solo se pinta
 /// para la reseña que el servidor marcó como mía, así ninguna reseña ajena
-/// tiene acciones.
+/// tiene acciones. Si está oculta no se edita ni se elimina: una nota dice por
+/// qué y, con [puedeReemplazar] (era de antes de la primera visita y ya lo
+/// atendieron), "Calificar" escribe una nueva.
 class MiResenaCard extends ConsumerWidget {
   const MiResenaCard({
     super.key,
@@ -101,12 +105,14 @@ class MiResenaCard extends ConsumerWidget {
     required this.clinicaId,
     required this.clinicaNombre,
     this.completa = false,
+    this.puedeReemplazar = false,
   });
 
   final Resena resena;
   final String clinicaId;
   final String clinicaNombre;
   final bool completa;
+  final bool puedeReemplazar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -123,39 +129,85 @@ class MiResenaCard extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           ResenaFila(resena: resena, completa: completa),
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
-              AppButton(
-                label: 'Editar',
-                icon: Icons.edit_outlined,
-                variant: AppButtonVariant.text,
-                expand: false,
-                onPressed: () => showResenaSheet(
-                  context,
-                  clinicaId: clinicaId,
-                  clinicaNombre: clinicaNombre,
-                  existente: resena,
-                ),
+          if (resena.oculta) ...[
+            Text(
+              puedeReemplazar
+                  ? 'Ocultamos esta reseña porque la escribiste antes de tu '
+                        'primera visita. Ya puedes escribir una nueva para '
+                        'reemplazarla.'
+                  // El servidor no dice cuál de los dos motivos fue.
+                  : 'Solo tú ves esta reseña. La ocultamos porque incumple '
+                        'las normas o porque la escribiste antes de tu '
+                        'primera visita.',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: ColoresTema.textoSecundario(context),
               ),
-              AppButton(
-                label: 'Eliminar',
-                icon: Icons.delete_outline,
-                variant: AppButtonVariant.text,
-                expand: false,
-                onPressed: () => eliminarResenaConConfirmacion(
-                  context,
-                  ref,
-                  clinicaId: clinicaId,
-                  clinicaNombre: clinicaNombre,
-                ),
+            ),
+            if (puedeReemplazar) ...[
+              const SizedBox(height: AppSpacing.sm),
+              BotonCalificar(
+                clinicaId: clinicaId,
+                clinicaNombre: clinicaNombre,
               ),
             ],
-          ),
+          ] else
+            Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                AppButton(
+                  label: 'Editar',
+                  icon: Icons.edit_outlined,
+                  variant: AppButtonVariant.text,
+                  expand: false,
+                  onPressed: () => showResenaSheet(
+                    context,
+                    clinicaId: clinicaId,
+                    clinicaNombre: clinicaNombre,
+                    existente: resena,
+                  ),
+                ),
+                AppButton(
+                  label: 'Eliminar',
+                  icon: Icons.delete_outline,
+                  variant: AppButtonVariant.text,
+                  expand: false,
+                  onPressed: () => eliminarResenaConConfirmacion(
+                    context,
+                    ref,
+                    clinicaId: clinicaId,
+                    clinicaNombre: clinicaNombre,
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
   }
+}
+
+/// "Calificar": abre la hoja para escribir una reseña nueva.
+class BotonCalificar extends StatelessWidget {
+  const BotonCalificar({
+    super.key,
+    required this.clinicaId,
+    required this.clinicaNombre,
+  });
+
+  final String clinicaId;
+  final String clinicaNombre;
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    label: 'Calificar',
+    icon: Icons.rate_review_outlined,
+    variant: AppButtonVariant.outline,
+    onPressed: () => showResenaSheet(
+      context,
+      clinicaId: clinicaId,
+      clinicaNombre: clinicaNombre,
+    ),
+  );
 }
 
 /// Diálogo "¿Eliminar tu reseña?" (UI-SPEC §5.4) abierto directo desde el

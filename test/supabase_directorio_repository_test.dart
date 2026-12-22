@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:vetapp/features/directory/data/repositories/supabase_directorio_repository.dart';
 import 'package:vetapp/features/directory/domain/directorio_failure.dart';
+import 'package:vetapp/features/directory/domain/moderacion_resenas.dart';
 
 /// Repositorio sobre un cliente HTTP que responde con [responder] y guarda
 /// cada petición en [peticiones] (sin red real).
@@ -139,6 +140,38 @@ void main() {
       expect(d.recientes.single.id, 'r1');
     });
 
+    test('sin los campos nuevos se comporta como antes', () async {
+      final repo = _repo(
+        [],
+        (r) => _json({
+          ..._fila('x'),
+          'vinculado': true,
+          'mi_resena': _resena('m'),
+        }, r),
+      );
+      final d = await repo.detalle('x');
+      expect(d!.enDirectorio, isTrue);
+      expect(d.puedeResenar, isTrue);
+      expect(d.miResena!.oculta, isFalse);
+    });
+
+    test('lee en_directorio, puede_resenar y mi_resena.oculta', () async {
+      final repo = _repo(
+        [],
+        (r) => _json({
+          ..._fila('x'),
+          'vinculado': true,
+          'en_directorio': false,
+          'puede_resenar': false,
+          'mi_resena': {..._resena('m'), 'oculta': true},
+        }, r),
+      );
+      final d = await repo.detalle('x');
+      expect(d!.enDirectorio, isFalse);
+      expect(d.puedeResenar, isFalse);
+      expect(d.miResena!.oculta, isTrue);
+    });
+
     test('un 400 da kErrorDetalle', () async {
       final repo = _repo([], (r) => _pgError('P0001', r));
       await expectLater(repo.detalle('x'), throwsA(_falla(kErrorDetalle)));
@@ -220,6 +253,151 @@ void main() {
       await expectLater(
         repo.guardarResena(clinicaId: 'c', estrellas: 9),
         throwsA(_falla(kErrorGuardarResena)),
+      );
+    });
+
+    test('RE001 y RE002 dan su mensaje fijo', () async {
+      for (final (codigo, mensaje) in [
+        ('RE001', kFaltaPrimeraVisita),
+        ('RE002', kResenaModerada),
+      ]) {
+        final repo = _repo([], (r) => _pgError(codigo, r));
+        await expectLater(
+          repo.guardarResena(clinicaId: 'c', estrellas: 4),
+          throwsA(_falla(mensaje)),
+          reason: codigo,
+        );
+      }
+    });
+  });
+
+  group('reportarResena()', () {
+    test('envía reseña, motivo y detalle recortado', () async {
+      final p = <http.Request>[];
+      final repo = _repo(
+        p,
+        (r) => _json({'ok': true, 'ya_reportada': false}, r),
+      );
+      final ya = await repo.reportarResena(
+        resenaId: 'r1',
+        motivo: MotivoReporte.datosPersonales,
+        detalle: '  Sale un teléfono ',
+      );
+      expect(ya, isFalse);
+      expect(p.single.url.path, '/rest/v1/rpc/reportar_resena');
+      expect(_cuerpo(p.single), {
+        'p_resena': 'r1',
+        'p_motivo': 'datos_personales',
+        'p_detalle': 'Sale un teléfono',
+      });
+    });
+
+    test('detalle en blanco va null; ya_reportada llega al llamador', () async {
+      final p = <http.Request>[];
+      final repo = _repo(
+        p,
+        (r) => _json({'ok': true, 'ya_reportada': true}, r),
+      );
+      final ya = await repo.reportarResena(
+        resenaId: 'r1',
+        motivo: MotivoReporte.spam,
+        detalle: '  ',
+      );
+      expect(ya, isTrue);
+      expect(_cuerpo(p.single)['p_detalle'], isNull);
+    });
+
+    test('las claves de los motivos son las del servidor', () {
+      expect(MotivoReporte.values.map((m) => m.clave), [
+        'ofensiva',
+        'falsa',
+        'spam',
+        'datos_personales',
+        'otro',
+      ]);
+    });
+
+    test('cada código da su mensaje fijo, nunca el texto crudo', () async {
+      for (final (codigo, mensaje) in [
+        ('RE003', kResenaNoDisponible),
+        ('RE004', kTopeReportes),
+        ('23514', kErrorReporteInvalido),
+        ('42501', kSesionRequerida),
+        ('P0001', kErrorReportarResena),
+      ]) {
+        final repo = _repo([], (r) => _pgError(codigo, r));
+        await expectLater(
+          repo.reportarResena(resenaId: 'r1', motivo: MotivoReporte.otro),
+          throwsA(_falla(mensaje)),
+          reason: codigo,
+        );
+      }
+    });
+  });
+
+  group('autores bloqueados', () {
+    test('bloquearAutor envía la reseña', () async {
+      final p = <http.Request>[];
+      final repo = _repo(
+        p,
+        (r) => _json({'ok': true, 'ya_bloqueado': true}, r),
+      );
+      await repo.bloquearAutor('r1');
+      expect(p.single.url.path, '/rest/v1/rpc/bloquear_autor_resena');
+      expect(_cuerpo(p.single), {'p_resena': 'r1'});
+    });
+
+    test('bloquearAutor traduce los códigos', () async {
+      for (final (codigo, mensaje) in [
+        ('RE003', kResenaNoDisponible),
+        ('42501', kSesionRequerida),
+        ('P0001', kErrorBloquearAutor),
+      ]) {
+        final repo = _repo([], (r) => _pgError(codigo, r));
+        await expectLater(
+          repo.bloquearAutor('r1'),
+          throwsA(_falla(mensaje)),
+          reason: codigo,
+        );
+      }
+    });
+
+    test('autoresBloqueados lee id del bloqueo, autor y fecha', () async {
+      final p = <http.Request>[];
+      final repo = _repo(
+        p,
+        (r) => _json([
+          {
+            'id': 'b1',
+            'autor': 'Ana P.',
+            'bloqueado_at': '2026-11-01T10:00:00+00:00',
+          },
+        ], r),
+      );
+      final lista = await repo.autoresBloqueados();
+      expect(p.single.url.path, '/rest/v1/rpc/autores_bloqueados');
+      expect(lista.single.id, 'b1');
+      expect(lista.single.autor, 'Ana P.');
+      expect(lista.single.bloqueadoEn, DateTime.utc(2026, 11, 1, 10));
+    });
+
+    test('desbloquearAutor envía el bloqueo; false no es fallo', () async {
+      final p = <http.Request>[];
+      final repo = _repo(p, (r) => _json(false, r));
+      await repo.desbloquearAutor('b1');
+      expect(p.single.url.path, '/rest/v1/rpc/desbloquear_autor');
+      expect(_cuerpo(p.single), {'p_bloqueo': 'b1'});
+    });
+
+    test('un 400 da el genérico de cada operación', () async {
+      final repo = _repo([], (r) => _pgError('P0001', r));
+      await expectLater(
+        repo.autoresBloqueados(),
+        throwsA(_falla(kErrorAutoresBloqueados)),
+      );
+      await expectLater(
+        repo.desbloquearAutor('b1'),
+        throwsA(_falla(kErrorDesbloquearAutor)),
       );
     });
   });

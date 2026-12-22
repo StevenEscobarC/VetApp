@@ -9,6 +9,7 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/directorio_failure.dart';
 import '../../domain/resena.dart';
 import '../providers/directorio_providers.dart';
+import 'aviso_error_hoja.dart';
 import 'selector_estrellas.dart';
 
 const _maxComentario = 500;
@@ -157,7 +158,6 @@ class _ResenaSheetState extends ConsumerState<_ResenaSheet> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final secundario = ColoresTema.textoSecundario(context);
     final nombre = ref.watch(authProfileProvider).value?.nombre ?? '';
     final autor = widget.existente?.autor ?? nombreCortoAutor(nombre);
 
@@ -220,28 +220,7 @@ class _ResenaSheetState extends ConsumerState<_ResenaSheet> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                Semantics(
-                  liveRegion: true,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(
-                        child: Icon(
-                          Icons.error_outline,
-                          size: 20,
-                          color: secundario,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          _error!,
-                          style: t.bodyLarge?.copyWith(color: secundario),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                AvisoErrorHoja(_error!),
               ],
               const SizedBox(height: AppSpacing.lg),
               AppButton(

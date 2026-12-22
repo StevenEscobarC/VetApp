@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../directory/presentation/screens/autores_bloqueados_screen.dart';
 import '../../directory/presentation/screens/clinica_detalle_screen.dart';
 import '../../directory/presentation/screens/directorio_screen.dart';
 import '../../directory/presentation/screens/resenas_screen.dart';
@@ -87,5 +88,9 @@ final List<GoRoute> clienteRutasPantallaCompleta = [
     path: '/cliente/mascotas/:id/carne',
     builder: (_, state) =>
         CarneScreen(mascotaId: state.pathParameters['id']!, soloLectura: true),
+  ),
+  GoRoute(
+    path: '/cliente/bloqueados',
+    builder: (_, _) => const AutoresBloqueadosScreen(),
   ),
 ];

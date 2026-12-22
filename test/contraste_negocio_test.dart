@@ -47,13 +47,18 @@ import 'package:vetapp/features/clinic/domain/clinica_failure.dart';
 import 'package:vetapp/features/clinic/domain/clinica.dart';
 import 'package:vetapp/features/clinic/presentation/providers/clinica_providers.dart';
 import 'package:vetapp/features/clinic/presentation/screens/datos_clinica_screen.dart';
+import 'package:vetapp/features/directory/data/repositories/supabase_directorio_repository.dart';
 import 'package:vetapp/features/directory/domain/clinica_directorio.dart';
+import 'package:vetapp/features/directory/domain/directorio_failure.dart';
+import 'package:vetapp/features/directory/domain/moderacion_resenas.dart';
 import 'package:vetapp/features/directory/domain/resena.dart';
+import 'package:vetapp/features/directory/presentation/screens/autores_bloqueados_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/clinica_detalle_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/directorio_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/resenas_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/solicitud_cita_screen.dart';
 import 'package:vetapp/features/directory/presentation/widgets/contactar_clinica_sheet.dart';
+import 'package:vetapp/features/directory/presentation/widgets/reportar_resena_sheet.dart';
 import 'package:vetapp/features/directory/presentation/widgets/resena_sheet.dart';
 import 'package:vetapp/features/home/domain/resumen_inicio.dart';
 import 'package:vetapp/features/home/presentation/screens/inicio_screen.dart';
@@ -416,7 +421,7 @@ const _sol = ClinicaDirectorio(
   numResenas: 12,
 );
 
-Resena _resena(String id, {bool mia = false}) => Resena(
+Resena _resena(String id, {bool mia = false, bool oculta = false}) => Resena(
   id: id,
   autor: 'Ana P.',
   estrellas: 4,
@@ -424,6 +429,7 @@ Resena _resena(String id, {bool mia = false}) => Resena(
   creadaEn: DateTime.utc(2026, 11, 1),
   actualizadaEn: DateTime.utc(2026, 11, 2),
   esMia: mia,
+  oculta: oculta,
 );
 
 FakeDirectorioRepository _repoDirectorio() {
@@ -1206,6 +1212,98 @@ void main() {
         overrides: _cliente(),
       );
       auditarContraste(tester, minimo: 8);
+    });
+
+    for (final (nombre, mia, puede) in [
+      ('mi reseña oculta', true, false),
+      ('oculta que se puede reemplazar', true, true),
+      ('sin poder calificar', false, false),
+    ]) {
+      _enAmbos('detalle: $nombre', (tester, tema) async {
+        await _pantalla(
+          tester,
+          tema,
+          const ClinicaDetalleScreen(clinicaId: 'c1'),
+          overrides: _overrides(
+            perfil: clienteProfile,
+            directorio: _repoDirectorio()
+              ..detalles['c1'] = DetalleClinica(
+                clinica: _sol,
+                vinculado: true,
+                miResena: mia ? _resena('r0', mia: true, oculta: true) : null,
+                totalResenas: 2,
+                puedeResenar: puede,
+              ),
+          ),
+        );
+        auditarContraste(tester, minimo: 15);
+      });
+    }
+
+    _enAmbos('reseñas de tu clínica, oculta y vacía', (tester, tema) async {
+      const pantalla = ResenasScreen(clinicaId: 'c1', propia: true);
+      final repo = _repoDirectorio()..detalles.clear();
+      await _pantalla(
+        tester,
+        tema,
+        pantalla,
+        overrides: _overrides(directorio: repo),
+      );
+      auditarContraste(tester, minimo: 10);
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      auditarContraste(tester, minimo: 10);
+      await _tocar(tester, 'Bloquear autor');
+      expect(find.byType(AlertDialog), findsOneWidget);
+      auditarContraste(tester, minimo: 12);
+      await _tocar(tester, 'Bloquear');
+      expect(
+        find.textContaining('No hay reseñas para mostrar'),
+        findsOneWidget,
+      );
+      auditarContraste(tester, minimo: 4);
+    });
+
+    _enAmbos('autores bloqueados', (tester, tema) async {
+      final repo = FakeDirectorioRepository(
+        bloqueados: [
+          AutorBloqueado(id: 'b1', autor: 'Ana P.', bloqueadoEn: _ahora),
+        ],
+      );
+      await _pantalla(
+        tester,
+        tema,
+        const AutoresBloqueadosScreen(),
+        overrides: _overrides(directorio: repo),
+      );
+      auditarContraste(tester, minimo: 4);
+      await _tocar(tester, 'Desbloquear');
+      auditarContraste(tester, minimo: 3);
+    });
+
+    _enAmbos('hoja reportar con error', (tester, tema) async {
+      await _hoja(
+        tester,
+        tema,
+        (c) => showReportarResenaSheet(c, _resena('r1')),
+        overrides: _overrides(
+          directorio: FakeDirectorioRepository()
+            ..errorEscritura = const DirectorioFailure(kTopeReportes),
+        ),
+      );
+      await _tocar(tester, 'Otro motivo');
+      await _tocar(tester, 'Enviar reporte');
+      expect(find.text(kTopeReportes), findsOneWidget);
+      auditarContraste(tester, minimo: 10);
+      // El radio se pinta en canvas: el barrido no lo ve.
+      final radio = tester.element(find.text('Otro motivo'));
+      final fondo = Theme.of(radio).colorScheme.surface;
+      for (final color in [
+        ColoresTema.acentoFuerte(radio),
+        ColoresTema.textoSecundario(radio),
+      ]) {
+        expect(razonContraste(color, fondo), greaterThanOrEqualTo(3));
+      }
     });
   });
 

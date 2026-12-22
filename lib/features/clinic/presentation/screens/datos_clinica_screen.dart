@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/colores_tema.dart';
@@ -142,6 +143,8 @@ class _SoloLectura extends StatelessWidget {
         // Deshabilitado (onChanged null) pero con su valor: solo el
         // administrador lo cambia y el servidor rechaza a los demás (42501).
         _FilaDirectorio(valor: clinica.visibleEnDirectorio, onChanged: null),
+        const SizedBox(height: AppSpacing.md),
+        const _BotonResenas(),
         const SizedBox(height: AppSpacing.md),
         Text(
           _textoSoloAdmin,
@@ -434,6 +437,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
           // Parte del formulario: se guarda con "Guardar cambios".
           onChanged: _guardando ? null : (v) => setState(() => _visible = v),
         ),
+        const SizedBox(height: AppSpacing.md),
+        const _BotonResenas(),
         const SizedBox(height: AppSpacing.lg),
         if (_error != null) ...[
           Text(
@@ -461,6 +466,18 @@ class _TituloDirectorio extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     header: true,
     child: Text('Directorio', style: Theme.of(context).textTheme.headlineSmall),
+  );
+}
+
+/// Para todo el equipo, también en solo lectura.
+class _BotonResenas extends StatelessWidget {
+  const _BotonResenas();
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    label: 'Reseñas de tu clínica',
+    variant: AppButtonVariant.outline,
+    onPressed: () => context.push('/mas/clinica/resenas'),
   );
 }
 

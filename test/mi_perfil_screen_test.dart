@@ -8,6 +8,7 @@ import 'package:vetapp/features/appointments/presentation/providers/citas_provid
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
 import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vetapp/features/directory/presentation/screens/autores_bloqueados_screen.dart';
 import 'package:vetapp/features/home/presentation/screens/mas_screen.dart';
 import 'package:vetapp/features/team/domain/team_failure.dart';
 import 'package:vetapp/features/team/presentation/equipo_routes.dart';
@@ -18,6 +19,7 @@ import 'package:vetapp/features/team/presentation/screens/mi_perfil_screen.dart'
 import 'helpers/fake_inventario.dart';
 import 'helpers/fake_auth.dart';
 import 'helpers/fake_citas.dart';
+import 'helpers/fake_directorio.dart';
 import 'helpers/fake_perfil.dart';
 import 'helpers/fake_recordatorios.dart';
 import 'helpers/fake_plan.dart';
@@ -49,6 +51,7 @@ List<Override> _overrides(FakePerfilRepository repo, AuthProfile perfil) {
     citaRepositoryProvider.overrideWithValue(FakeCitaRepository()),
     recordatoriosServiceProvider.overrideWithValue(FakeRecordatoriosService()),
     ...planOverrides(),
+    ...directorioOverrides(),
     inventarioRepositoryProvider.overrideWithValue(FakeInventarioRepository()),
   ];
 }
@@ -63,6 +66,33 @@ Widget _perfil(
 );
 
 void main() {
+  testWidgets('"Autores bloqueados" abre su pantalla y conserva lo escrito', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      routerHarness(
+        initialLocation: '/mas/perfil',
+        routes: [
+          GoRoute(
+            path: '/mas',
+            builder: (_, _) => const MasScreen(),
+            routes: masTeamRoutes,
+          ),
+        ],
+        overrides: _overrides(FakePerfilRepository(), _conMatricula),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'Ana María');
+    await tester.ensureVisible(find.text('Autores bloqueados'));
+    await tester.tap(find.text('Autores bloqueados'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AutoresBloqueadosScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Ana María'), findsOneWidget);
+  });
+
   testWidgets('pre-llena los campos y muestra el texto de matrícula', (
     tester,
   ) async {

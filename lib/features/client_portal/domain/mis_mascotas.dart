@@ -10,7 +10,8 @@ class ClinicaVinculada {
     required this.telefono,
     this.logoPath,
     required this.enDirectorio,
-  });
+    bool? aceptaSolicitudes,
+  }) : aceptaSolicitudes = aceptaSolicitudes ?? enDirectorio;
 
   final String id;
   final String nombre;
@@ -22,6 +23,11 @@ class ClinicaVinculada {
   /// vinculado la sigue viendo aquí.
   final bool enDirectorio;
 
+  /// `true` si alguien en la clínica recibe solicitudes: habilita su detalle y
+  /// "Agendar cita" aunque esté oculta. Si el servidor no lo manda, vale
+  /// [enDirectorio].
+  final bool aceptaSolicitudes;
+
   factory ClinicaVinculada.desdeJson(Map<String, dynamic> j) =>
       ClinicaVinculada(
         id: j['id'] as String,
@@ -30,6 +36,7 @@ class ClinicaVinculada {
         telefono: (j['telefono'] as String?) ?? '',
         logoPath: _textoONull(j['logo_path']),
         enDirectorio: (j['en_directorio'] as bool?) ?? false,
+        aceptaSolicitudes: j['acepta_solicitudes'] as bool?,
       );
 }
 

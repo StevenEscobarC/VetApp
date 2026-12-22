@@ -43,7 +43,11 @@ class ClinicaDirectorio {
 }
 
 /// Detalle de una clínica (`directorio_clinica`): la ficha más el vínculo
-/// de la cuenta, [miResena] (aparte) y hasta 3 [recientes] ajenas.
+/// de la cuenta, [miResena] (aparte) y hasta 3 [recientes] ajenas. Con
+/// [enDirectorio] `false` la clínica está oculta y solo la recibe un dueño
+/// vinculado, sin reseñas ajenas ni promedio. [puedeResenar] lo decide el
+/// servidor (ya lo atendieron y su reseña no está moderada); un servidor
+/// anterior no manda ninguno de los dos y todo queda como antes.
 class DetalleClinica {
   const DetalleClinica({
     required this.clinica,
@@ -51,6 +55,8 @@ class DetalleClinica {
     this.miResena,
     this.recientes = const [],
     this.totalResenas = 0,
+    this.enDirectorio = true,
+    this.puedeResenar = true,
   });
 
   factory DetalleClinica.desdeJson(Map<String, dynamic> json) {
@@ -59,6 +65,8 @@ class DetalleClinica {
       clinica: ClinicaDirectorio.desdeFila(json),
       vinculado: json['vinculado'] as bool? ?? false,
       totalResenas: (json['total_resenas'] as num?)?.toInt() ?? 0,
+      enDirectorio: json['en_directorio'] as bool? ?? true,
+      puedeResenar: json['puede_resenar'] as bool? ?? true,
       miResena: mia == null
           ? null
           : Resena.desdeFila(Map<String, dynamic>.from(mia as Map)),
@@ -74,6 +82,8 @@ class DetalleClinica {
   final Resena? miResena;
   final List<Resena> recientes;
   final int totalResenas;
+  final bool enDirectorio;
+  final bool puedeResenar;
 }
 
 String? _vacioANull(String? s) {

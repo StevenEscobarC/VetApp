@@ -10,8 +10,9 @@ import 'mascota_cliente_card.dart';
 
 /// Un bloque de "Mis mascotas" (UI-SPEC §8.2): la clínica vinculada, las
 /// mascotas que el veterinario registró a nombre del dueño y sus próximas
-/// citas o solicitudes. "Ver veterinaria" y "Agendar cita" solo aparecen si
-/// la clínica está en el directorio (fuera de él no hay detalle público).
+/// citas o solicitudes. "Ver veterinaria" y "Agendar cita" aparecen si la
+/// clínica recibe solicitudes, aunque esté fuera del directorio y aunque ya
+/// haya citas próximas.
 class GrupoClinica extends StatelessWidget {
   const GrupoClinica({super.key, required this.grupo, required this.hoy});
 
@@ -47,7 +48,7 @@ class GrupoClinica extends StatelessWidget {
                 ),
               ),
             ),
-            if (clinica.enDirectorio)
+            if (clinica.aceptaSolicitudes)
               AppButton(
                 label: 'Ver veterinaria',
                 variant: AppButtonVariant.text,
@@ -92,28 +93,28 @@ class GrupoClinica extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (citas.isEmpty) ...[
+        if (citas.isEmpty)
           Text(
             'No tienes citas próximas en esta veterinaria.',
             style: textTheme.bodyLarge?.copyWith(color: secundario),
-          ),
-          if (clinica.enDirectorio)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppButton(
-                label: 'Agendar cita',
-                variant: AppButtonVariant.text,
-                icon: Icons.event_outlined,
-                expand: false,
-                onPressed: () =>
-                    context.push('/cliente/clinica/${clinica.id}/solicitar'),
-              ),
-            ),
-        ] else
+          )
+        else
           for (var i = 0; i < citas.length; i++) ...[
             if (i > 0) const SizedBox(height: AppSpacing.sm),
             CitaClienteFila(cita: citas[i], hoy: hoy),
           ],
+        if (clinica.aceptaSolicitudes)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              label: 'Agendar cita',
+              variant: AppButtonVariant.text,
+              icon: Icons.event_outlined,
+              expand: false,
+              onPressed: () =>
+                  context.push('/cliente/clinica/${clinica.id}/solicitar'),
+            ),
+          ),
       ],
     );
   }

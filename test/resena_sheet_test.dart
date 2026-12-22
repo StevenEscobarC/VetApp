@@ -123,6 +123,23 @@ void main() {
     expect(find.text('Reseña publicada'), findsOneWidget);
   });
 
+  for (final mensaje in [kFaltaPrimeraVisita, kResenaModerada]) {
+    testWidgets('carrera: "$mensaje" se muestra y la hoja sigue abierta', (
+      tester,
+    ) async {
+      final repo = FakeDirectorioRepository()
+        ..errorEscritura = DirectorioFailure(mensaje);
+      await _abrir(tester, repo);
+      await tester.tap(_estrella(4));
+      await tester.pump();
+      await tester.tap(find.text('Publicar reseña'));
+      await tester.pumpAndSettle();
+      expect(find.text(mensaje), findsOneWidget);
+      expect(find.text('Calificar Clínica Sol'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('el comentario se recorta a 500 y muestra 500/500', (
     tester,
   ) async {

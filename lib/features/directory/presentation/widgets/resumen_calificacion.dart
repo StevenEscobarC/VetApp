@@ -8,17 +8,20 @@ import 'estrellas_calificacion.dart';
 
 /// Resumen de la calificación de una clínica (UI-SPEC §3.2): el promedio que
 /// devuelve el servidor (nunca se recalcula aquí, REV-05), las estrellas y
-/// el conteo. Con [calificacion] `null` invita a dejar la primera reseña.
+/// el conteo. Con [calificacion] `null` invita a dejar la primera reseña, si
+/// quien mira puede hacerlo ([puedeCalificar]).
 /// Es un solo nodo de semántica.
 class ResumenCalificacion extends StatelessWidget {
   const ResumenCalificacion({
     super.key,
     required this.calificacion,
     required this.numResenas,
+    this.puedeCalificar = true,
   });
 
   final double? calificacion;
   final int numResenas;
+  final bool puedeCalificar;
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +50,13 @@ class ResumenCalificacion extends StatelessWidget {
                       'Sin reseñas todavía',
                       style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                     ),
-                    Text(
-                      'Sé el primero en calificar esta veterinaria.',
-                      style: t.bodyLarge?.copyWith(
-                        color: ColoresTema.textoSecundario(context),
+                    if (puedeCalificar)
+                      Text(
+                        'Sé el primero en calificar esta veterinaria.',
+                        style: t.bodyLarge?.copyWith(
+                          color: ColoresTema.textoSecundario(context),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -69,10 +73,12 @@ class ResumenCalificacion extends StatelessWidget {
         container: true,
         label: 'Calificación $numero de 5, $conteo',
         excludeSemantics: true,
-        child: Row(
+        // Con texto grande las estrellas bajan de línea.
+        child: Wrap(
+          spacing: AppSpacing.md,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(numero, style: t.displaySmall),
-            const SizedBox(width: AppSpacing.md),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

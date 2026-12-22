@@ -204,6 +204,26 @@ void main() {
     );
   });
 
+  testWidgets('las ajenas tienen menú y bloquear quita al autor', (
+    tester,
+  ) async {
+    final repo = _repo(
+      mia: _mia,
+      resenas: [_mia, _resena('a', 'Ana P.'), _resena('l', 'Luis M.')],
+    );
+    await _pump(tester, repo);
+    expect(find.byIcon(Icons.more_vert), findsNWidgets(2));
+    await tester.tap(find.byIcon(Icons.more_vert).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bloquear autor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bloquear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana P.'), findsNothing);
+    expect(find.text('Luis M.'), findsOneWidget);
+    expect(find.text('Tu reseña'), findsOneWidget);
+  });
+
   testWidgets('comentarios completos en la lista', (tester) async {
     await _pump(tester, _repo(resenas: _otras(3)));
     final filas = tester.widgetList<ResenaFila>(find.byType(ResenaFila));
