@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 
 import 'helpers/fake_auth.dart';
+import 'helpers/fake_auth_repository.dart';
 
 void main() {
   testWidgets('sin sesión arranca en login', (WidgetTester tester) async {
@@ -153,15 +155,18 @@ void main() {
   testWidgets('olvidé mi contraseña navega a reset', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(appUnderTest());
+    await tester.pumpWidget(
+      appUnderTest(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        ],
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Olvidé mi contraseña'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Te enviaremos un enlace seguro a tu correo.'),
-      findsOneWidget,
-    );
+    expect(find.text('Te enviaremos un código a tu correo.'), findsOneWidget);
   });
 
   testWidgets('iniciar sesión con campos vacíos muestra validación', (
