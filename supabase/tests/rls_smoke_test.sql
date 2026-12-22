@@ -41,7 +41,7 @@
 -- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
 -- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
 -- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
--- Backend de lanzamiento (bloque T75..T75): VET-131: clientes y mascotas sin DELETE. Total esperado: 336.
+-- Backend de lanzamiento (bloque T75..T77): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro). Total esperado: 338.
 
 do $$
 declare
@@ -8547,6 +8547,87 @@ begin
     if e_n <> 1 then failures := failures || 'T75 soporte no pudo borrar un cliente'::text; end if;
   exception when others then
     failures := failures || ('T75 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T76 aceptar_terminos: guarda versión y hora del servidor de la propia cuenta (dueño y veterinario); repetir
+  -- devuelve la misma fecha sin otra fila; versión inválida 23514; anon sin execute; nadie escribe la tabla ni lee la
+  -- constancia ajena.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if has_function_privilege('anon', 'public.aceptar_terminos(text)', 'execute')
+       or has_table_privilege('anon', 'public.consentimientos', 'select')
+       or has_table_privilege('authenticated', 'public.consentimientos', 'insert')
+       or has_table_privilege('authenticated', 'public.consentimientos', 'update')
+       or has_table_privilege('authenticated', 'public.consentimientos', 'delete') then
+      failures := failures || 'T76 grants inesperados en consentimientos'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.aceptar_terminos('smoke-1');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_ts := public.aceptar_terminos('smoke-1');
+    if d_ts is distinct from now() then failures := failures || 'T76 la hora no es la del servidor'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.consentimientos set aceptado_at = now() - interval '1 day' where perfil_id = e_own;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.aceptar_terminos('smoke-1') is distinct from now() - interval '1 day' then
+      failures := failures || 'T76 repetir cambió la fecha de la primera aceptación'::text;
+    end if;
+    perform public.aceptar_terminos('smoke-2');
+    if (select count(*) from public.consentimientos) <> 2 or exists (select 1 from public.consentimientos where perfil_id <> e_own or origen <> 'app') then
+      failures := failures || 'T76 esperaba ver solo sus 2 constancias'::text;
+    end if;
+    foreach e_txt in array array['', ' ', 'con espacio', repeat('x', 41), null] loop
+      begin
+        perform public.aceptar_terminos(e_txt);
+        failures := failures || ('T76 aceptó una versión inválida: ' || coalesce(e_txt, 'null'));
+      exception when check_violation then null; end;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T76 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T77 Registro: terminos_version válida en la metadata deja constancia 'registro' con hora del servidor (una fecha en
+  -- la metadata se ignora); una versión ausente o con mala forma crea la cuenta igual, sin constancia.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    e_uid := gen_random_uuid();
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (e_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-e-terminos@vetapp.invalid',
+              jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Smoke E', 'terminos_version', '2026-12-22', 'aceptado_at', '2001-01-01', 'origen', 'app'), now(), now());
+    if (select count(*) from public.consentimientos where perfil_id = e_uid and version = '2026-12-22' and origen = 'registro' and aceptado_at = now()) <> 1 then
+      failures := failures || 'T77 el registro no dejó la constancia esperada'::text;
+    end if;
+    e_n := 0;
+    foreach e_json in array array['{}', '{"terminos_version": null}', '{"terminos_version": ""}', '{"terminos_version": {"a": 1}}',
+                                  '{"terminos_version": ["x"]}', '{"terminos_version": "con espacio"}', '{"terminos_version": "a\nb"}',
+                                  jsonb_build_object('terminos_version', repeat('x', 5000))::text]::jsonb[] loop
+      e_n := e_n + 1;
+      e_uid := gen_random_uuid();
+      begin
+        insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+          values (e_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-e-terminos-' || e_n || '@vetapp.invalid',
+                  jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Smoke E') || e_json, now(), now());
+        if not exists (select 1 from public.perfiles where id = e_uid) or exists (select 1 from public.consentimientos where perfil_id = e_uid) then
+          failures := failures || format('T77 caso %s: sin perfil, o con constancia', e_n);
+        end if;
+      exception when others then
+        failures := failures || format('T77 caso %s rompió el registro: %s', e_n, sqlerrm);
+      end;
+    end loop;
+  exception when others then
+    failures := failures || ('T77 error inesperado: ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
