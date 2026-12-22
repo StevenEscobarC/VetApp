@@ -8,8 +8,10 @@ import 'vacuna_providers.dart';
 /// anular): carné de la mascota, insignias de Pacientes, tarjeta de Inicio y
 /// lista de pendientes (G4). Los providers son `autoDispose`, pero la rama de
 /// Inicio del shell sigue montada, así que sin invalidarlos nunca se recargan.
-void invalidarVacunas(Ref ref, {required String mascotaId, String? citaId}) {
-  ref.invalidate(carneProvider(mascotaId));
+/// Sin [mascotaId] recarga todos los carnés: un cambio de protocolo mueve las
+/// fechas de cualquier paciente.
+void invalidarVacunas(Ref ref, {String? mascotaId, String? citaId}) {
+  ref.invalidate(mascotaId == null ? carneProvider : carneProvider(mascotaId));
   ref.invalidate(resumenVacunasMascotasProvider);
   invalidarAlertasVacunas(ref);
   if (citaId != null) ref.invalidate(dosisDeCitaProvider(citaId));
