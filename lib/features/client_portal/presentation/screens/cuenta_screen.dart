@@ -176,15 +176,26 @@ class _FilaClinica extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (clinica.enDirectorio) const Icon(Icons.chevron_right),
+            if (clinica.enDirectorio)
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.chevron_right,
+                  color: ColoresTema.textoTenue(context),
+                ),
+              ),
           ],
         ),
       ),
     );
     if (!clinica.enDirectorio) return fila;
-    return InkWell(
-      onTap: () => context.push('/cliente/clinica/${clinica.id}'),
-      child: fila,
+    // Un solo botón para lectores de pantalla (SW-06, brand W-05).
+    return Semantics(
+      button: true,
+      container: true,
+      child: InkWell(
+        onTap: () => context.push('/cliente/clinica/${clinica.id}'),
+        child: fila,
+      ),
     );
   }
 }

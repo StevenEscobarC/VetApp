@@ -128,11 +128,7 @@ void main() {
 
       expect(
         tester.getSemantics(find.text('Clínica Árbol')),
-        containsSemantics(
-          label: 'Clínica Árbol',
-          isButton: true,
-          hasTapAction: true,
-        ),
+        isSemantics(label: 'Clínica Árbol', isButton: true, hasTapAction: true),
       );
       manejador.dispose();
     });
@@ -181,8 +177,8 @@ void main() {
       );
 
       final nodo = tester.getSemantics(find.text('Veterinaria Zeta'));
-      expect(nodo, isNot(containsSemantics(isButton: true)));
-      expect(nodo, isNot(containsSemantics(hasTapAction: true)));
+      expect(nodo, isNot(isSemantics(isButton: true)));
+      expect(nodo, isNot(isSemantics(hasTapAction: true)));
       expect(find.byIcon(Icons.chevron_right), findsNothing);
       manejador.dispose();
     });
