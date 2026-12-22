@@ -245,8 +245,7 @@ void main() {
         greaterThan(tester.getBottomLeft(find.byType(PlanBanner)).dy),
       );
       expect(
-        _top(tester, find.byType(MetricasMes)) -
-            tester.getBottomLeft(aviso).dy,
+        _top(tester, find.byType(MetricasMes)) - tester.getBottomLeft(aviso).dy,
         AppSpacing.lg,
       );
       expect(tester.getTopLeft(aviso).dx, AppSpacing.md);

@@ -62,9 +62,7 @@ void main() {
     final auth = FakeAuthRepository();
     final c = _contenedor(auth);
     await c.read(authProfileProvider.future);
-    c
-        .read(avisosDescartadosProvider.notifier)
-        .descartar(TipoAviso.pacientes80);
+    c.read(avisosDescartadosProvider.notifier).descartar(TipoAviso.pacientes80);
 
     c.invalidate(authProfileProvider);
     await c.read(authProfileProvider.future);
