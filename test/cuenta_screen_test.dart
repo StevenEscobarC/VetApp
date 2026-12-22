@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:vetapp/core/theme/app_theme.dart';
+import 'package:vetapp/core/theme/colores_tema.dart';
 import 'package:vetapp/core/widgets/status/app_inicial.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/client_portal/domain/mis_mascotas.dart';
@@ -116,6 +117,70 @@ void main() {
       await tester.tap(find.text('Clínica Árbol'));
       await tester.pumpAndSettle();
       expect(find.text('detalle a1'), findsOneWidget);
+    });
+
+    // W-05: la fila es un solo botón y el chevron es decorativo.
+    testWidgets('la fila visible en el directorio se anuncia como un botón', (
+      tester,
+    ) async {
+      final manejador = tester.ensureSemantics();
+      await _pump(tester, grupos: [_grupo('a1', 'Clínica Árbol')]);
+
+      expect(
+        tester.getSemantics(find.text('Clínica Árbol')),
+        isSemantics(label: 'Clínica Árbol', isButton: true, hasTapAction: true),
+      );
+      manejador.dispose();
+    });
+
+    for (final oscuro in [false, true]) {
+      testWidgets('el chevron es tenue y decorativo (oscuro: $oscuro)', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            retry: (retryCount, error) => null,
+            overrides: _overrides(
+              _AuthEspia(),
+              FakePortalClienteRepository(
+                grupos: [_grupo('a1', 'Clínica Árbol')],
+              ),
+            ),
+            child: MaterialApp.router(
+              theme: oscuro ? AppTheme.dark : AppTheme.light,
+              routerConfig: GoRouter(
+                initialLocation: '/cliente/cuenta',
+                routes: _rutas(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final chevron = find.byIcon(Icons.chevron_right);
+        final icono = tester.widget<Icon>(chevron);
+        expect(icono.color, ColoresTema.textoTenue(tester.element(chevron)));
+        expect(
+          find.ancestor(of: chevron, matching: find.byType(ExcludeSemantics)),
+          findsWidgets,
+        );
+      });
+    }
+
+    testWidgets('la fila fuera del directorio no es botón ni tiene chevron', (
+      tester,
+    ) async {
+      final manejador = tester.ensureSemantics();
+      await _pump(
+        tester,
+        grupos: [_grupo('z1', 'Veterinaria Zeta', enDirectorio: false)],
+      );
+
+      final nodo = tester.getSemantics(find.text('Veterinaria Zeta'));
+      expect(nodo, isNot(isSemantics(isButton: true)));
+      expect(nodo, isNot(isSemantics(hasTapAction: true)));
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      manejador.dispose();
     });
 
     testWidgets('sin vinculadas muestra el texto vacío en la tarjeta', (

@@ -11,6 +11,8 @@ import 'package:vetapp/features/clients/presentation/providers/clientes_provider
 import 'package:vetapp/features/directory/domain/clinica_directorio.dart';
 import 'package:vetapp/features/directory/presentation/screens/clinica_detalle_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/directorio_screen.dart';
+import 'package:vetapp/features/directory/presentation/screens/resenas_screen.dart';
+import 'package:vetapp/features/directory/presentation/screens/solicitud_cita_screen.dart';
 import 'package:vetapp/features/home/presentation/app_shell.dart';
 import 'package:vetapp/features/inventory/presentation/providers/inventario_providers.dart';
 import 'package:vetapp/features/vaccination/domain/entities/carne.dart';
@@ -69,6 +71,12 @@ String _ubicacion(WidgetTester tester) => _container(
 void _ir(WidgetTester tester, String path) =>
     _container(tester).read(routerProvider).go(path);
 
+void _empujar(WidgetTester tester, String path) =>
+    _container(tester).read(routerProvider).push(path);
+
+void _atras(WidgetTester tester) =>
+    _container(tester).read(routerProvider).pop();
+
 Future<void> _arrancar(WidgetTester tester, {required bool cliente}) async {
   await tester.pumpWidget(
     appUnderTest(
@@ -120,6 +128,52 @@ void main() {
       expect(find.byType(ClienteShell), findsNothing);
     });
 
+    // W-01: las subpantallas tapan la barra (UI-SPEC §1).
+    for (final (ruta, pantalla) in [
+      ('/cliente/clinica/c1', ClinicaDetalleScreen),
+      ('/cliente/clinica/c1/resenas', ResenasScreen),
+      ('/cliente/clinica/c1/solicitar', SolicitudCitaScreen),
+      ('/cliente/mascotas/m1/carne', CarneScreen),
+    ]) {
+      testWidgets('$ruta es pantalla completa, fuera del shell', (
+        tester,
+      ) async {
+        await _arrancar(tester, cliente: true);
+
+        _ir(tester, ruta);
+        await tester.pumpAndSettle();
+        expect(_ubicacion(tester), ruta);
+        expect(find.byType(pantalla), findsOneWidget);
+        expect(find.byType(ClienteShell), findsNothing);
+        expect(find.byType(NavigationBar), findsNothing);
+      });
+    }
+
+    for (final (origen, raiz, destino) in [
+      ('/cliente', DirectorioScreen, '/cliente/clinica/c1'),
+      ('/cliente/mascotas', MisMascotasScreen, '/cliente/clinica/c1/solicitar'),
+      ('/cliente/cuenta', CuentaScreen, '/cliente/clinica/c1'),
+    ]) {
+      testWidgets('atrás desde $destino vuelve a $origen con la barra', (
+        tester,
+      ) async {
+        await _arrancar(tester, cliente: true);
+        _ir(tester, origen);
+        await tester.pumpAndSettle();
+
+        _empujar(tester, destino);
+        await tester.pumpAndSettle();
+        expect(find.byType(ClienteShell), findsNothing);
+
+        _atras(tester);
+        await tester.pumpAndSettle();
+        expect(_ubicacion(tester), origen);
+        expect(find.byType(raiz), findsOneWidget);
+        expect(find.byType(ClienteShell), findsOneWidget);
+        expect(find.byType(NavigationBar), findsOneWidget);
+      });
+    }
+
     testWidgets('el detalle muestra la clínica del fake', (tester) async {
       await _arrancar(tester, cliente: true);
 
@@ -150,7 +204,7 @@ void main() {
       expect(find.text('Registrar dosis'), findsNothing);
     });
 
-    testWidgets('las pestañas cambian de rama y re-tocar vuelve a la raíz', (
+    testWidgets('las pestañas cambian de rama y el detalle tapa la barra', (
       tester,
     ) async {
       await _arrancar(tester, cliente: true);
@@ -178,18 +232,24 @@ void main() {
       await tester.tap(find.text('Clínica Sol'));
       await tester.pumpAndSettle();
       expect(find.byType(ClinicaDetalleScreen), findsOneWidget);
+      expect(barra, findsNothing);
 
-      await tester.tap(
-        find.descendant(of: barra, matching: find.text('Veterinarias')),
-      );
+      _atras(tester);
       await tester.pumpAndSettle();
       expect(_ubicacion(tester), '/cliente');
       expect(find.byType(ClinicaDetalleScreen), findsNothing);
+      expect(barra, findsOneWidget);
     });
   });
 
   group('veterinario', () {
-    for (final ruta in ['/cliente', '/cliente/mascotas', '/cliente/vincular']) {
+    for (final ruta in [
+      '/cliente',
+      '/cliente/mascotas',
+      '/cliente/vincular',
+      '/cliente/clinica/c1',
+      '/cliente/mascotas/m1/carne',
+    ]) {
       testWidgets('$ruta lo manda a /inicio', (tester) async {
         await _arrancar(tester, cliente: false);
 
