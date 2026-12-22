@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetapp/core/router/app_router.dart';
@@ -38,11 +39,14 @@ String _ubicacion(WidgetTester tester) => _container(
   tester,
 ).read(routerProvider).routeInformationProvider.value.uri.path;
 
+Duration? _sinReintento(int retryCount, Object error) => null;
+
 /// [VetApp] con el [AuthProfileNotifier] real sobre un [FakeAuthRepository].
-Widget _appConRepo(FakeAuthRepository repo) {
+/// [retry] null deja el reintento automático de Riverpod, como en la app.
+Widget _appConRepo(FakeAuthRepository repo, {Retry? retry = _sinReintento}) {
   SharedPreferences.setMockInitialValues({});
   return ProviderScope(
-    retry: (retryCount, error) => null,
+    retry: retry,
     overrides: [
       authRepositoryProvider.overrideWithValue(repo),
       citaRepositoryProvider.overrideWithValue(FakeCitaRepository()),
@@ -121,6 +125,29 @@ void main() {
 
       expect(_ubicacion(tester), '/cliente');
       expect(repo.signOutLlamadas, 0);
+    },
+  );
+
+  testWidgets(
+    'con el reintento automático en curso, Reintentar está visible y funciona',
+    (tester) async {
+      final repo = FakeAuthRepository(
+        errorPerfil: const SocketException('sin red'),
+      );
+      await tester.pumpWidget(_appConRepo(repo, retry: null));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(_ubicacion(tester), '/sin-perfil');
+      expect(find.text('Reintentar'), findsOneWidget);
+
+      repo
+        ..errorPerfil = null
+        ..perfil = clienteProfile;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(_ubicacion(tester), '/cliente');
     },
   );
 
