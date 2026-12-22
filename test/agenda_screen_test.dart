@@ -345,7 +345,7 @@ void main() {
     Future<void> deslizar(WidgetTester tester) async {
       await tester.fling(
         find.text('Hoy, mié 30/09'),
-        const Offset(0, 400),
+        const Offset(0, 1200),
         1000,
       );
       await tester.pump();
