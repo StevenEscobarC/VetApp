@@ -75,7 +75,8 @@ class AppButton extends StatelessWidget {
         children: [
           Icon(icon, size: 20),
           const SizedBox(width: AppSpacing.sm),
-          Text(label),
+          // Con texto grande la etiqueta baja de línea en vez de desbordar.
+          Flexible(child: Text(label)),
         ],
       );
     }
