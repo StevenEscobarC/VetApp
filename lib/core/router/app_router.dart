@@ -102,6 +102,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ResetPasswordScreen(),
       ),
       vincularRoute,
+      ...clienteRutasPantallaCompleta,
       clienteShellRoute,
       GoRoute(
         path: '/acceso-revocado',
