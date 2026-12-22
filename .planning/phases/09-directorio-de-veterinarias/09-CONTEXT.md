@@ -42,7 +42,7 @@ Fuera de alcance:
 
   Solo aparecen clínicas con al menos un veterinario activo y `visible_en_directorio = true`. El detalle sale de `directorio_clinica(id)`, con las reseñas recientes paginadas.
 - **D-04:** **El logo se muestra solo si el plan lo permite** (PLAN-04, Fase 5.1). En Gratis va un avatar con la inicial.
-- **D-05:** **Visibilidad.** Nueva columna `clinicas.visible_en_directorio boolean default true` y un interruptor para el admin en "Datos de la clínica" ("Mostrar mi clínica en el directorio"). También una columna opcional `clinicas.horario text` (texto libre, máximo 200 caracteres) editable ahí mismo. Si está vacío, el detalle no muestra horario.
+- **D-05:** **Visibilidad.** Nueva columna `clinicas.visible_en_directorio boolean default false` (era `true` hasta el 22/12/2026; cambiado en quick 261222-vod: la clínica nace oculta y su admin la enciende) y un interruptor para el admin en "Datos de la clínica" ("Mostrar mi clínica en el directorio"). También una columna opcional `clinicas.horario text` (texto libre, máximo 200 caracteres) editable ahí mismo. Si está vacío, el detalle no muestra horario.
 - **D-06:** **Búsqueda instantánea en el cliente** sobre la lista cargada:
   - sin tildes y sin distinguir mayúsculas;
   - por nombre o ciudad;
