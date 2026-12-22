@@ -216,6 +216,58 @@ void main() {
     });
   });
 
+  group('resenasRecientesProvider', () {
+    test('pide 4 y devuelve hasta 3 ajenas, sin la mía', () async {
+      final fake = _fake(resenas: 0);
+      final mia = Resena(
+        id: 'm',
+        autor: 'María G.',
+        estrellas: 5,
+        creadaEn: DateTime.utc(2026, 11, 2),
+        actualizadaEn: DateTime.utc(2026, 11, 2),
+        esMia: true,
+      );
+      fake.resenasPorClinica['c'] = [mia, _r(0), _r(1), _r(2), _r(3)];
+      final c = _contenedor(fake);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      final recientes = await c.read(resenasRecientesProvider('c').future);
+      expect(recientes.map((r) => r.id), ['r0', 'r1', 'r2']);
+      final pedida = fake.paginas.lastWhere((p) => p.limite == 4);
+      expect(pedida.antes, isNull);
+      expect(pedida.antesId, isNull);
+    });
+
+    test('un fallo queda como error del provider', () async {
+      final fake = _fake()
+        ..errorResenas = const DirectorioFailure(kErrorResenas);
+      final c = ProviderContainer(
+        retry: (retryCount, error) => null,
+        overrides: directorioOverrides(repo: fake),
+      );
+      addTearDown(c.dispose);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      await expectLater(
+        c.read(resenasRecientesProvider('c').future),
+        throwsA(isA<DirectorioFailure>()),
+      );
+    });
+
+    test('guardar y borrar lo releen', () async {
+      final fake = _fake();
+      final c = _contenedor(fake);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      int recientes() => fake.paginas.where((p) => p.limite == 4).length;
+      await c.read(resenasRecientesProvider('c').future);
+      expect(recientes(), 1);
+      await c.read(resenaActionsProvider).guardar(clinicaId: 'c', estrellas: 4);
+      await c.read(resenasRecientesProvider('c').future);
+      expect(recientes(), 2);
+      await c.read(resenaActionsProvider).borrar('c');
+      await c.read(resenasRecientesProvider('c').future);
+      expect(recientes(), 3);
+    });
+  });
+
   group('ResenaActions', () {
     test('guardar escribe e invalida detalle, reseñas y directorio', () async {
       final fake = _fake();

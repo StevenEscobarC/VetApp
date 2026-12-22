@@ -29,6 +29,10 @@ class FakeDirectorioRepository implements SupabaseDirectorioRepository {
   Object? error;
   Completer<void>? bloqueo;
 
+  /// Fallo solo de [resenas] (el detalle sigue cargando): prueba que el
+  /// bloque de reseñas del detalle falla solo. `null` por defecto.
+  Object? errorResenas;
+
   final llamadas = <String>[];
 
   /// Cada página pedida: clínica, cursor y límite.
@@ -75,6 +79,8 @@ class FakeDirectorioRepository implements SupabaseDirectorioRepository {
       limite: limite,
     ));
     await _esperar();
+    final e = errorResenas;
+    if (e != null) throw e;
     final todas = resenasPorClinica[clinicaId] ?? const <Resena>[];
     var desde = 0;
     if (antesId != null) {
