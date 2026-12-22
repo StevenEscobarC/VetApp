@@ -78,4 +78,20 @@ class FakeAuthRepository implements SupabaseAuthRepository {
 
   @override
   Future<void> resetPassword(String email) => throw UnimplementedError();
+
+  @override
+  bool codigoVerificado = false;
+
+  @override
+  bool recuperando = false;
+
+  @override
+  Future<void> cambiarContrasenaConCodigo({
+    required String email,
+    required String codigo,
+    required String password,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> cancelarRecuperacion() async {}
 }
