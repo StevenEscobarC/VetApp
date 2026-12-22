@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetapp/core/router/app_router.dart';
@@ -43,7 +42,10 @@ Duration? _sinReintento(int retryCount, Object error) => null;
 
 /// [VetApp] con el [AuthProfileNotifier] real sobre un [FakeAuthRepository].
 /// [retry] null deja el reintento automático de Riverpod, como en la app.
-Widget _appConRepo(FakeAuthRepository repo, {Retry? retry = _sinReintento}) {
+Widget _appConRepo(
+  FakeAuthRepository repo, {
+  Duration? Function(int, Object)? retry = _sinReintento,
+}) {
   SharedPreferences.setMockInitialValues({});
   return ProviderScope(
     retry: retry,
