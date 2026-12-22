@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/presentation/providers/auth_providers.dart';
 import '../domain/mi_plan.dart';
 import 'plan_textos.dart';
 
@@ -180,10 +181,14 @@ AvisoPlan _ultimosDias(MiPlan plan, int dias, bool esAdmin) {
 }
 
 /// Avisos que el usuario cerró en esta sesión. Solo en memoria: al reabrir la
-/// app el aviso vuelve mientras la condición siga vigente.
+/// app, o al entrar con otra cuenta, el aviso vuelve mientras la condición siga
+/// vigente.
 class AvisosDescartados extends Notifier<Set<TipoAviso>> {
   @override
-  Set<TipoAviso> build() => const {};
+  Set<TipoAviso> build() {
+    ref.watch(authProfileProvider.select((a) => a.value?.id));
+    return const {};
+  }
 
   void descartar(TipoAviso tipo) => state = {...state, tipo};
 }
