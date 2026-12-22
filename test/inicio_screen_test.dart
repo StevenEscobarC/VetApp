@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/theme/app_colors.dart';
@@ -44,6 +45,7 @@ import 'helpers/fake_inventario.dart';
 import 'helpers/fake_auth.dart';
 import 'helpers/fake_auth_repository.dart';
 import 'helpers/fake_citas.dart';
+import 'helpers/fake_clinica.dart';
 import 'helpers/fake_fotos.dart';
 import 'helpers/fake_inicio.dart';
 import 'helpers/fake_mascotas.dart';
@@ -61,6 +63,7 @@ Widget _appUnderTest({
   MiPlan? plan,
   ThemeData? tema,
   FakeAuthRepository? authRepo,
+  FakeClinicaRepository? clinica,
 }) {
   final routes = <RouteBase>[
     GoRoute(path: '/', builder: (_, _) => const InicioScreen()),
@@ -103,7 +106,7 @@ Widget _appUnderTest({
     mascotaFotoDatasourceProvider.overrideWithValue(
       FakeMascotaFotoDatasource(),
     ),
-    ...inicioOverrides(inicio: inicio, citas: citas),
+    ...inicioOverrides(inicio: inicio, citas: citas, clinica: clinica),
     clockProvider.overrideWithValue(() => _ahora),
     esClinicaMultiVetProvider.overrideWithValue(false),
     miembrosActivosProvider.overrideWithValue(const <Miembro>[]),
@@ -178,6 +181,28 @@ double _top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 void main() {
   _sinConexionTests();
   _avisoRefrescoTests();
+
+  testWidgets('el aviso del directorio va al final y solo con la clínica '
+      'oculta', (tester) async {
+    const titulo = 'Tu clínica no aparece en el directorio';
+    SharedPreferences.setMockInitialValues({});
+    _alto(tester);
+    await tester.pumpWidget(
+      _appUnderTest(
+        profile: vetProfile,
+        vacunas: FakeVacunaRepository(resumenData: _conVacunas),
+        clinica: FakeClinicaRepository(
+          clinica: clinicaDePrueba.copyWith(visibleEnDirectorio: false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(titulo), findsOneWidget);
+    expect(
+      _top(tester, find.text(titulo)),
+      greaterThan(_top(tester, find.text('Vacunas pendientes'))),
+    );
+  });
 
   testWidgets('muestra nombre y clínica cuando hay perfil', (
     WidgetTester tester,
