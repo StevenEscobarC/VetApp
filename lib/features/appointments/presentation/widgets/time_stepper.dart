@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -68,7 +68,7 @@ class TimeStepper extends StatelessWidget {
           Text(
             ayuda!,
             style: textTheme.labelLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
         ],
@@ -76,7 +76,7 @@ class TimeStepper extends StatelessWidget {
           Text(
             fin!,
             style: textTheme.labelLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
       ],
