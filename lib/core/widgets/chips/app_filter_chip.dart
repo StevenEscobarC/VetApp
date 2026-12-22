@@ -42,7 +42,6 @@ class AppFilterChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         child: Container(
           constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
-          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
@@ -54,10 +53,16 @@ class AppFilterChip extends StatelessWidget {
               color: selected ? AppColors.primary : colorScheme.outline,
             ),
           ),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: selected ? AppColors.onPrimary : colorScheme.onSurface,
+          // Factores en 1: `Container.alignment` estiraría el chip a todo el
+          // ancho disponible y en un `Wrap` quedaría uno por fila.
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: selected ? AppColors.onPrimary : colorScheme.onSurface,
+              ),
             ),
           ),
         ),
