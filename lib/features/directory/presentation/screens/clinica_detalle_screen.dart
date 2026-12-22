@@ -36,6 +36,7 @@ class ClinicaDetalleScreen extends ConsumerWidget {
   Future<void> _refrescar(WidgetRef ref) async {
     try {
       ref.invalidate(clinicaDetalleProvider(clinicaId));
+      ref.invalidate(resenasRecientesProvider(clinicaId));
       await ref.read(clinicaDetalleProvider(clinicaId).future);
     } catch (_) {
       // El error se muestra en el bloque del detalle.
@@ -109,7 +110,6 @@ class ClinicaDetalleScreen extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final tenue = ColoresTema.textoTenue(context);
     final mia = d.miResena;
-    final recientes = d.recientes.where((r) => !r.esMia).take(3).toList();
 
     return [
       Row(
@@ -187,11 +187,17 @@ class ClinicaDetalleScreen extends ConsumerWidget {
           if (d.totalResenas > 3)
             AppButton(
               label: 'Ver más',
-              icon: Icons.chevron_right,
               variant: AppButtonVariant.text,
               expand: false,
               onPressed: () =>
                   context.push('/cliente/clinica/$clinicaId/resenas'),
+              contenido: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Ver más'),
+                  ExcludeSemantics(child: Icon(Icons.chevron_right, size: 20)),
+                ],
+              ),
             ),
         ],
       ),
@@ -209,11 +215,103 @@ class ClinicaDetalleScreen extends ConsumerWidget {
             clinicaNombre: c.nombre,
           ),
         ),
-      for (final r in recientes) ...[
-        const SizedBox(height: AppSpacing.sm),
-        AppCard(child: ResenaFila(resena: r)),
-      ],
+      _ResenasRecientes(clinicaId: clinicaId),
     ];
+  }
+}
+
+/// Hasta 3 reseñas ajenas bajo "Tu reseña" / "Calificar" (UI-SPEC §3.4).
+/// Lee [resenasRecientesProvider], no el detalle: si falla, solo este bloque
+/// muestra el error y el resto de la pantalla sigue en uso.
+class _ResenasRecientes extends ConsumerWidget {
+  const _ResenasRecientes({required this.clinicaId});
+
+  final String clinicaId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estado = ref.watch(resenasRecientesProvider(clinicaId));
+    return estado.when(
+      loading: () => const _EsqueletoResenas(),
+      error: (e, _) => Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
+        child: AppBloqueError(
+          // Sin señal muestra el texto offline; si no, el texto fijo.
+          mensaje: e is DirectorioFailure && e.sinConexion
+              ? e.message
+              : 'No pudimos cargar las reseñas.',
+          offline: e is DirectorioFailure && e.sinConexion,
+          cargando: estado.isLoading,
+          onReintentar: () =>
+              ref.invalidate(resenasRecientesProvider(clinicaId)),
+        ),
+      ),
+      data: (recientes) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final r in recientes) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(child: ResenaFila(resena: r)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Carga de las reseñas recientes (UI-SPEC §3.4): 2 tarjetas estáticas con
+/// las mismas piezas que [_Esqueleto], fuera de la semántica.
+class _EsqueletoResenas extends StatelessWidget {
+  const _EsqueletoResenas();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ColoresTema.superficieSuave(context);
+    Widget barra(double ancho) => Container(
+      height: 16,
+      constraints: BoxConstraints(maxWidth: ancho),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+      ),
+    );
+    final tarjeta = AppCard(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                barra(120),
+                const SizedBox(height: AppSpacing.xs),
+                barra(80),
+                const SizedBox(height: AppSpacing.xs),
+                barra(220),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    return ExcludeSemantics(
+      child: Column(
+        key: const ValueKey('resenas-esqueleto'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.sm),
+          tarjeta,
+          const SizedBox(height: AppSpacing.sm),
+          tarjeta,
+        ],
+      ),
+    );
   }
 }
 
