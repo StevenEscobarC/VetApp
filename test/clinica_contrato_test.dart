@@ -157,9 +157,9 @@ void main() {
       horario: horario,
     );
 
-    test('desdeJson sin las llaves -> visible true y horario null', () {
+    test('desdeJson sin las llaves -> visible false y horario null', () {
       final c = Clinica.desdeJson({'id': 'c1', 'nombre': 'Vet Sol'});
-      expect(c.visibleEnDirectorio, isTrue);
+      expect(c.visibleEnDirectorio, isFalse);
       expect(c.horario, isNull);
     });
 

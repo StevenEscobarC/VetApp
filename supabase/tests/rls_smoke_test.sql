@@ -39,7 +39,8 @@
 -- Fase 8 (bloque T33..T40, 8 checks): Inicio — inicio_resumen con mes de Bogotá (borde 00:00), consultas por mascotas.clinica_id, ingresos con la regla de cobros_resumen (paridad), pacientes nuevos, clínica vacía en ceros, aislamiento, privilegios y colega en solo lectura. 8 checks.
 -- Fase 9 (bloque T41..T66, 26 checks): directorio público por RPC en lista blanca, visibilidad, logo por plan y política de Storage, reseñas (unicidad, propiedad, promedio), vinculación de un solo uso con límite de intentos, Mis mascotas y carné del dueño, solicitudes de cita, aceptar/rechazar solo por veterinario de la clínica, retirar_miembro, actualizar_clinica.
 -- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
--- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 334.
+-- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
+-- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
 
 do $$
 declare
@@ -259,6 +260,8 @@ declare
   d_c_gratis uuid;
   d_c_oculta uuid;
   d_c_ret uuid;
+  d_c_nueva uuid;
+  d_vet_nueva uuid := gen_random_uuid();
   d_logo_beta text;
   d_logo_beta_viejo text;
   d_logo_gratis text;
@@ -7057,6 +7060,8 @@ begin
            prueba_pro_hasta = d_hoy - 1, prueba_clinica_hasta = null, beta_hasta = null
      where clinica_id = d_c_gratis;
     update public.clinicas set logo_path = d_logo_oculta where id = d_c_oculta;
+    -- Las clínicas nacen ocultas (T74): estas tres se encienden; la Retirada queda fuera solo por no tener veterinario.
+    update public.clinicas set visible_en_directorio = true where id in (d_c_beta, d_c_gratis, d_c_ret);
     update public.clinicas set visible_en_directorio = false where id = d_c_oculta;
     update public.perfiles set activo = false where id = d_vet_ret;
 
@@ -8401,6 +8406,44 @@ begin
     end if;
   exception when others then
     failures := failures || ('T73 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T74 Una clínica recién registrada nace oculta (D-05): columna en false, fuera del directorio y del detalle;
+  -- aparece solo cuando su administrador la enciende.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    values (d_vet_nueva, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+            'smoke-d-nueva@vetapp.invalid',
+            jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke D Vet Nueva', 'clinica_nombre', 'Smoke D Nueva'),
+            now(), now());
+    select clinica_id into d_c_nueva from public.perfiles where id = d_vet_nueva;
+    if (select visible_en_directorio from public.clinicas where id = d_c_nueva) is distinct from false then
+      failures := failures || 'T74 una clínica recién registrada no nace oculta'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from public.directorio_clinicas() x where x.id = d_c_nueva;
+    if d_n <> 0 or public.directorio_clinica(d_c_nueva) is not null then
+      failures := failures || 'T74 una clínica recién registrada sale en el directorio o en el detalle'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_nueva, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.actualizar_clinica('Smoke D Nueva', '', '', '', null, null, p_visible_en_directorio => true);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select count(*) into d_n from public.directorio_clinicas() x where x.id = d_c_nueva;
+    if d_n <> 1 then
+      failures := failures || 'T74 la clínica encendida por su administrador no sale en el directorio'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T74 error inesperado: ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
