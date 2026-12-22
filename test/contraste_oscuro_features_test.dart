@@ -15,6 +15,7 @@ import 'package:vetapp/core/widgets/status/dosis_estado_chip.dart';
 import 'package:vetapp/features/appointments/presentation/agenda_routes.dart';
 import 'package:vetapp/features/appointments/presentation/providers/citas_providers.dart';
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
+import 'package:vetapp/features/appointments/presentation/widgets/time_stepper.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/billing/presentation/providers/cobros_providers.dart';
 import 'package:vetapp/features/billing/presentation/widgets/marcar_pagada_sheet.dart';
@@ -596,4 +597,33 @@ void main() {
       expect(colorDeTexto(tester, _dueno), AppColors.textMuted);
     });
   });
+
+  // 09-25: la hoja "Aceptar solicitud" muestra estas dos líneas.
+  for (final oscuro in [false, true]) {
+    testWidgets('TimeStepper: ayuda y fin legibles (oscuro: $oscuro)', (
+      tester,
+    ) async {
+      final tema = oscuro ? AppTheme.dark : AppTheme.light;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: tema,
+          home: Scaffold(
+            body: TimeStepper(
+              minutos: 540,
+              onCambio: (_) {},
+              ayuda: 'Ayuda',
+              fin: 'Termina a las 9:30 a. m.',
+            ),
+          ),
+        ),
+      );
+      for (final texto in ['Ayuda', 'Termina a las 9:30 a. m.']) {
+        esperarContrasteAA(
+          tester,
+          find.text(texto),
+          base: tema.scaffoldBackgroundColor,
+        );
+      }
+    });
+  }
 }
