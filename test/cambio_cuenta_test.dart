@@ -73,4 +73,48 @@ void main() {
     await _cambiarCuenta(c, auth);
     expect(c.read(avisosDescartadosProvider), isEmpty);
   });
+
+  test('la lista de clientes no conserva datos ni búsqueda de la cuenta '
+      'anterior', () async {
+    final auth = FakeAuthRepository();
+    final c = _contenedor(auth);
+    final pantalla = c.listen(clientesProvider, (_, _) {});
+    await c.read(clientesProvider.future);
+    c.read(clientesProvider.notifier).search('rita');
+    await Future<void>.delayed(ClientesNotifier.debounce * 2);
+    expect(c.read(clientesProvider).value, [clienteRita]);
+    pantalla.close();
+
+    await _cambiarCuenta(c, auth);
+    final vistos = <List<Object?>>[];
+    c.listen(clientesProvider, (_, n) {
+      if (n.value != null) vistos.add(n.value!);
+    }, fireImmediately: true);
+    await c.read(clientesProvider.future);
+
+    expect(vistos.expand((l) => l), isEmpty);
+    expect(c.read(clientesProvider.notifier).query, isEmpty);
+  });
+
+  test('la lista de pacientes no conserva datos ni búsqueda de la cuenta '
+      'anterior', () async {
+    final auth = FakeAuthRepository();
+    final c = _contenedor(auth);
+    final pantalla = c.listen(mascotasProvider, (_, _) {});
+    await c.read(mascotasProvider.future);
+    c.read(mascotasProvider.notifier).search('rocky');
+    await Future<void>.delayed(MascotasNotifier.debounce * 2);
+    expect(c.read(mascotasProvider).value, [mascotaRocky]);
+    pantalla.close();
+
+    await _cambiarCuenta(c, auth);
+    final vistos = <List<Object?>>[];
+    c.listen(mascotasProvider, (_, n) {
+      if (n.value != null) vistos.add(n.value!);
+    }, fireImmediately: true);
+    await c.read(mascotasProvider.future);
+
+    expect(vistos.expand((l) => l), isEmpty);
+    expect(c.read(mascotasProvider.notifier).query, isEmpty);
+  });
 }
