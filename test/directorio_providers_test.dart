@@ -122,12 +122,46 @@ void main() {
       await c.read(resenasClinicaProvider('c').notifier).cargarMas();
       final segunda = fake.paginas[1];
       expect(segunda.antesId, 'r19');
-      expect(segunda.antes, _r(19).creadaEn);
+      expect(segunda.antes, _r(19).actualizadaEn);
       expect(segunda.limite, 20);
       final p = c.read(resenasClinicaProvider('c')).value!;
       expect(p.items, hasLength(25));
       expect(p.items.last.id, 'r24');
       expect(p.hayMas, isFalse);
+    });
+
+    test('cargarMas usa actualizadaEn (columna del ORDER BY del servidor) '
+        'cuando la reseña del borde fue editada (CR-01)', () async {
+      final t0 = DateTime.utc(2026, 10, 1);
+      final editadaEn = t0.add(const Duration(days: 3));
+      final fake = _fake();
+      final todas = fake.resenasPorClinica['c']!;
+      final borde = Resena(
+        id: 'r19',
+        autor: 'Ana P.',
+        estrellas: 4,
+        creadaEn: t0,
+        actualizadaEn: editadaEn,
+      );
+      todas[kResenasPorPagina - 1] = borde;
+      final c = _contenedor(fake);
+      await c.read(resenasClinicaProvider('c').future);
+      await c.read(resenasClinicaProvider('c').notifier).cargarMas();
+      final segunda = fake.paginas[1];
+      expect(segunda.antes, editadaEn);
+      expect(segunda.antes, isNot(t0));
+      expect(segunda.antesId, 'r19');
+    });
+
+    test('una reseña del borde sin editar envía esa misma fecha', () async {
+      final fake = _fake();
+      final c = _contenedor(fake);
+      await c.read(resenasClinicaProvider('c').future);
+      await c.read(resenasClinicaProvider('c').notifier).cargarMas();
+      final borde = _r(kResenasPorPagina - 1);
+      expect(borde.creadaEn, borde.actualizadaEn);
+      expect(fake.paginas[1].antes, borde.actualizadaEn);
+      expect(fake.paginas[1].antesId, borde.id);
     });
 
     test('una página corta deja hayMas en false y cargarMas no pide', () async {
@@ -179,6 +213,58 @@ void main() {
       final p = c.read(resenasClinicaProvider('c')).value!;
       expect(p.errorMas, isNull);
       expect(p.items, hasLength(25));
+    });
+  });
+
+  group('resenasRecientesProvider', () {
+    test('pide 4 y devuelve hasta 3 ajenas, sin la mía', () async {
+      final fake = _fake(resenas: 0);
+      final mia = Resena(
+        id: 'm',
+        autor: 'María G.',
+        estrellas: 5,
+        creadaEn: DateTime.utc(2026, 11, 2),
+        actualizadaEn: DateTime.utc(2026, 11, 2),
+        esMia: true,
+      );
+      fake.resenasPorClinica['c'] = [mia, _r(0), _r(1), _r(2), _r(3)];
+      final c = _contenedor(fake);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      final recientes = await c.read(resenasRecientesProvider('c').future);
+      expect(recientes.map((r) => r.id), ['r0', 'r1', 'r2']);
+      final pedida = fake.paginas.lastWhere((p) => p.limite == 4);
+      expect(pedida.antes, isNull);
+      expect(pedida.antesId, isNull);
+    });
+
+    test('un fallo queda como error del provider', () async {
+      final fake = _fake()
+        ..errorResenas = const DirectorioFailure(kErrorResenas);
+      final c = ProviderContainer(
+        retry: (retryCount, error) => null,
+        overrides: directorioOverrides(repo: fake),
+      );
+      addTearDown(c.dispose);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      await expectLater(
+        c.read(resenasRecientesProvider('c').future),
+        throwsA(isA<DirectorioFailure>()),
+      );
+    });
+
+    test('guardar y borrar lo releen', () async {
+      final fake = _fake();
+      final c = _contenedor(fake);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      int recientes() => fake.paginas.where((p) => p.limite == 4).length;
+      await c.read(resenasRecientesProvider('c').future);
+      expect(recientes(), 1);
+      await c.read(resenaActionsProvider).guardar(clinicaId: 'c', estrellas: 4);
+      await c.read(resenasRecientesProvider('c').future);
+      expect(recientes(), 2);
+      await c.read(resenaActionsProvider).borrar('c');
+      await c.read(resenasRecientesProvider('c').future);
+      expect(recientes(), 3);
     });
   });
 

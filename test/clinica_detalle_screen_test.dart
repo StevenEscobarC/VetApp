@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
 import 'package:vetapp/core/utils/lanzador_externo.dart';
+import 'package:vetapp/core/widgets/buttons/app_button.dart';
 import 'package:vetapp/core/widgets/status/app_bloque_error.dart';
 import 'package:vetapp/core/widgets/status/app_inicial.dart';
 import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.dart';
@@ -154,8 +155,17 @@ Future<FakeLanzadorExterno> _pump(
   return lanzador;
 }
 
-FakeDirectorioRepository _repo(DetalleClinica? d) =>
-    FakeDirectorioRepository(detalles: {'c1': ?d});
+/// Las reseñas recientes salen de `resenas_clinica` (como en el servidor,
+/// la mía también llega y el detalle la filtra).
+FakeDirectorioRepository _repo(DetalleClinica? d) => FakeDirectorioRepository(
+  detalles: {'c1': ?d},
+  resenasPorClinica: {
+    if (d != null) 'c1': [?d.miResena, ...d.recientes],
+  },
+);
+
+Finder get _verMas =>
+    find.byWidgetPredicate((w) => w is AppButton && w.label == 'Ver más');
 
 void main() {
   group('encabezado y resumen', () {
@@ -301,6 +311,102 @@ void main() {
       await tester.tap(find.text('Ver más'));
       await tester.pumpAndSettle();
       expect(find.text('Pantalla reseñas c1'), findsOneWidget);
+    });
+
+    testWidgets('Ver más: texto y luego chevron de 20 fuera de la semántica '
+        '(W-04)', (tester) async {
+      await _pump(tester, _repo(_detalle()));
+      final texto = find.descendant(
+        of: _verMas,
+        matching: find.text('Ver más'),
+      );
+      final chevron = find.descendant(
+        of: _verMas,
+        matching: find.byIcon(Icons.chevron_right),
+      );
+      expect(texto, findsOneWidget);
+      expect(chevron, findsOneWidget);
+      expect(
+        tester.getTopLeft(texto).dx,
+        lessThan(tester.getTopLeft(chevron).dx),
+      );
+      expect(tester.widget<Icon>(chevron).size, 20);
+      expect(
+        find.ancestor(
+          of: chevron,
+          matching: find.byWidgetPredicate(
+            (w) => w is ExcludeSemantics && w.excluding,
+          ),
+        ),
+        findsWidgets,
+      );
+      await tester.tap(texto);
+      await tester.pumpAndSettle();
+      expect(find.text('Pantalla reseñas c1'), findsOneWidget);
+    });
+
+    testWidgets('si fallan las reseñas, solo su bloque muestra el error '
+        '(W-03)', (tester) async {
+      final repo = _repo(_detalle())
+        ..errorResenas = const DirectorioFailure(kErrorResenas);
+      await _pump(tester, repo);
+      expect(find.text('No pudimos cargar las reseñas.'), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.byType(AppBloqueError), findsOneWidget);
+      expect(find.text('Reseñas'), findsOneWidget);
+      expect(find.text('Contacto'), findsOneWidget);
+      expect(find.text('4,6'), findsOneWidget);
+      expect(find.text('12 reseñas'), findsOneWidget);
+      expect(find.text('Calificar'), findsOneWidget);
+      expect(find.text('Agendar cita'), findsOneWidget);
+      expect(find.text('No pudimos cargar esta veterinaria.'), findsNothing);
+      expect(find.byType(ResenaFila), findsNothing);
+      final yEncabezado = tester.getTopLeft(find.text('Reseñas')).dy;
+      final yError = tester
+          .getTopLeft(find.text('No pudimos cargar las reseñas.'))
+          .dy;
+      expect(yEncabezado, lessThan(yError));
+    });
+
+    testWidgets('sin señal: el bloque de reseñas muestra el texto offline', (
+      tester,
+    ) async {
+      final repo = _repo(_detalle())
+        ..errorResenas = const DirectorioFailure(
+          kMensajeSinConexionLectura,
+          sinConexion: true,
+        );
+      await _pump(tester, repo);
+      expect(find.text(kMensajeSinConexionLectura), findsOneWidget);
+      expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+      expect(find.text('Clínica Sol'), findsOneWidget);
+      expect(find.text('Contacto'), findsOneWidget);
+      expect(find.text('Agendar cita'), findsOneWidget);
+    });
+
+    testWidgets('Reintentar relee las reseñas y la mía no se repite', (
+      tester,
+    ) async {
+      final repo = _repo(
+        _detalle(miResena: _resena('m1', 'María G.', mia: true)),
+      )..errorResenas = const DirectorioFailure(kErrorResenas);
+      await _pump(tester, repo);
+      expect(find.text('No pudimos cargar las reseñas.'), findsOneWidget);
+      final antes = repo.llamadas.where((l) => l == 'resenas:c1').length;
+
+      repo.errorResenas = null;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      final despues = repo.llamadas.where((l) => l == 'resenas:c1').length;
+      expect(despues, greaterThan(antes));
+      expect(find.text('No pudimos cargar las reseñas.'), findsNothing);
+      expect(find.text('Tu reseña'), findsOneWidget);
+      // La mía solo en "Tu reseña"; las 3 ajenas debajo.
+      expect(find.text('María G.'), findsOneWidget);
+      expect(find.byType(ResenaFila), findsNWidgets(4));
+      expect(find.text('Ana P.'), findsOneWidget);
+      expect(find.text('Luis M.'), findsOneWidget);
+      expect(find.text('Eva R.'), findsOneWidget);
     });
 
     testWidgets('sin Ver más con 3 o menos', (tester) async {

@@ -137,6 +137,47 @@ void main() {
     expect(tf.maxLines, 5);
   });
 
+  testWidgets('un comentario de más de 500 runes se detiene en la hoja '
+      '(IN-02)', (tester) async {
+    final repo = FakeDirectorioRepository();
+    await _abrir(tester, repo);
+    await tester.tap(_estrella(5));
+    await tester.pump();
+    // 499 'a' + bandera de Colombia: 500 grafemas (el contador lo acepta)
+    // pero 501 runes, la unidad de char_length en el servidor.
+    final texto = '${'a' * 499}\u{1F1E8}\u{1F1F4}';
+    await tester.enterText(find.byType(TextFormField), texto);
+    await tester.pump();
+    final campo = tester.widget<EditableText>(find.byType(EditableText));
+    expect(campo.controller.text, texto);
+    expect(campo.controller.text.runes.length, 501);
+    await tester.tap(find.text('Publicar reseña'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Tu comentario es muy largo. Acórtalo un poco.'),
+      findsOneWidget,
+    );
+    expect(repo.guardadas, isEmpty);
+    expect(repo.llamadas.where((l) => l.startsWith('guardar')), isEmpty);
+    expect(find.text('Calificar Clínica Sol'), findsOneWidget);
+  });
+
+  testWidgets('un comentario de 500 runes exactos se guarda', (tester) async {
+    final repo = FakeDirectorioRepository();
+    await _abrir(tester, repo);
+    await tester.tap(_estrella(5));
+    await tester.pump();
+    await tester.enterText(find.byType(TextFormField), 'a' * 500);
+    await tester.tap(find.text('Publicar reseña'));
+    await tester.pumpAndSettle();
+    expect(repo.guardadas.single.comentario, 'a' * 500);
+    expect(
+      find.text('Tu comentario es muy largo. Acórtalo un poco.'),
+      findsNothing,
+    );
+    expect(find.text('Reseña publicada'), findsOneWidget);
+  });
+
   testWidgets('modo editar precarga y guarda con "Reseña actualizada"', (
     tester,
   ) async {

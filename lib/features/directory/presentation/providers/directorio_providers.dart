@@ -37,6 +37,20 @@ final clinicaDetalleProvider = FutureProvider.autoDispose
       return ref.watch(directorioRepositoryProvider).detalle(id);
     });
 
+/// Hasta 3 reseñas recientes de otros dueños para el detalle de [clinicaId].
+/// Va aparte del detalle porque el bloque de reseñas falla solo (UI-SPEC
+/// §3.4): si esta lectura cae, el encabezado, el contacto y "Agendar cita"
+/// siguen en pantalla. Pide 4 para que queden 3 tras quitar la mía, que ya
+/// se muestra en "Tu reseña".
+final resenasRecientesProvider = FutureProvider.autoDispose
+    .family<List<Resena>, String>((ref, clinicaId) async {
+      AlReanudar.enRef(ref, ref.invalidateSelf);
+      final pagina = await ref
+          .watch(directorioRepositoryProvider)
+          .resenas(clinicaId, limite: 4);
+      return pagina.where((r) => !r.esMia).take(3).toList();
+    });
+
 /// Reseñas ya cargadas de una clínica y el estado de "cargar más". Un fallo
 /// al pedir otra página vive en [errorMas] y no borra lo ya mostrado.
 class ResenasPaginadas {
@@ -58,8 +72,10 @@ final resenasClinicaProvider = AsyncNotifierProvider.autoDispose
       ResenasClinicaNotifier.new,
     );
 
-/// Lista paginada de reseñas de [clinicaId] con cursor (fecha, id) del
-/// último elemento.
+/// Lista paginada de reseñas de [clinicaId]. El cursor es (updated_at, id)
+/// del último elemento, es decir [Resena.actualizadaEn] y [Resena.id]: las
+/// mismas columnas del ORDER BY de `resenas_clinica`. Usar la fecha de
+/// creación saltaría reseñas cuando la del borde fue editada.
 class ResenasClinicaNotifier extends AsyncNotifier<ResenasPaginadas> {
   ResenasClinicaNotifier(this.clinicaId);
 
@@ -95,7 +111,7 @@ class ResenasClinicaNotifier extends AsyncNotifier<ResenasPaginadas> {
           .read(directorioRepositoryProvider)
           .resenas(
             clinicaId,
-            antes: ultima?.creadaEn,
+            antes: ultima?.actualizadaEn,
             antesId: ultima?.id,
             limite: kResenasPorPagina,
           );
@@ -123,9 +139,10 @@ class ResenasClinicaNotifier extends AsyncNotifier<ResenasPaginadas> {
 
 /// Escrituras de reseñas. Guarda el [Ref] (no `WidgetRef`) y por eso
 /// [resenaActionsProvider] NO es `autoDispose` (mismo patrón que
-/// `CitaActions`). Tras escribir, el detalle, las reseñas y el directorio se
-/// releen para que el promedio mostrado sea siempre el del servidor
-/// (REV-05), también si la escritura falló.
+/// `CitaActions`). Tras escribir, el detalle, las reseñas (lista completa y
+/// recientes del detalle) y el directorio se releen para que el promedio
+/// mostrado sea siempre el del servidor (REV-05), también si la escritura
+/// falló.
 class ResenaActions {
   ResenaActions(this._ref);
 
@@ -160,6 +177,7 @@ class ResenaActions {
   void _invalidar(String clinicaId) {
     _ref.invalidate(clinicaDetalleProvider(clinicaId));
     _ref.invalidate(resenasClinicaProvider(clinicaId));
+    _ref.invalidate(resenasRecientesProvider(clinicaId));
     _ref.invalidate(directorioProvider);
   }
 }
