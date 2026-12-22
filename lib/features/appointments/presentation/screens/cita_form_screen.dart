@@ -632,7 +632,7 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
               ayuda: hora.ayuda,
               fin: minutos == null
                   ? null
-                  : 'Termina a las ${TimeStepper.formato(minutos + _duracion)}',
+                  : TimeStepper.textoFin(minutos + _duracion),
               onCambio: (v) => setState(() => _minutosManual = v),
             ),
             const SizedBox(height: AppSpacing.lg),
