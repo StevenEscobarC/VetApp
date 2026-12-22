@@ -50,6 +50,8 @@ class ClientesNotifier extends AsyncNotifier<List<Cliente>> {
   @override
   Future<List<Cliente>> build() async {
     ref.onDispose(() => _debounce?.cancel());
+    // Antes del await: el provider puede desecharse mientras llega el perfil.
+    final repo = ref.watch(clienteRepositoryProvider);
     // `await ref.watch(authProfileProvider.future)` (not the synchronous
     // `.value` snapshot) — authProfileProvider is itself an AsyncNotifier,
     // so reading `.value` synchronously here would race its own pending
@@ -58,10 +60,7 @@ class ClientesNotifier extends AsyncNotifier<List<Cliente>> {
     // clinicaId as null on the vet's very first app-session read.
     final clinicaId = (await ref.watch(authProfileProvider.future))?.clinicaId;
     if (clinicaId == null) return [];
-    return ref.watch(clienteRepositoryProvider).buscar(
-      _query,
-      clinicaId: clinicaId,
-    );
+    return repo.buscar(_query, clinicaId: clinicaId);
   }
 
   /// Llamado en cada `onChanged` del campo de búsqueda de la pantalla.
@@ -117,7 +116,11 @@ class ClientesNotifier extends AsyncNotifier<List<Cliente>> {
   }
 }
 
+/// `autoDispose`: vive mientras la pestaña esté montada y muere con el shell al
+/// cerrar sesión. Observar el perfil no basta: Riverpod conserva el valor
+/// anterior y la búsqueda escrita al recalcular, y la siguiente cuenta los
+/// heredaría.
 final clientesProvider =
-    AsyncNotifierProvider<ClientesNotifier, List<Cliente>>(
+    AsyncNotifierProvider.autoDispose<ClientesNotifier, List<Cliente>>(
       ClientesNotifier.new,
     );

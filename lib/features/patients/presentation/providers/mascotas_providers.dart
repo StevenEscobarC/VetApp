@@ -54,14 +54,13 @@ class MascotasNotifier extends AsyncNotifier<List<Mascota>> {
   @override
   Future<List<Mascota>> build() async {
     ref.onDispose(() => _debounce?.cancel());
+    // Antes del await: el provider puede desecharse mientras llega el perfil.
+    final repo = ref.watch(mascotaRepositoryProvider);
     // `await ref.watch(authProfileProvider.future)` (no la instantánea
     // síncrona `.value`) — ver la misma nota en ClientesNotifier.build().
     final clinicaId = (await ref.watch(authProfileProvider.future))?.clinicaId;
     if (clinicaId == null) return [];
-    return ref.watch(mascotaRepositoryProvider).buscar(
-      _query,
-      clinicaId: clinicaId,
-    );
+    return repo.buscar(_query, clinicaId: clinicaId);
   }
 
   /// Llamado en cada `onChanged` del campo de búsqueda de la pantalla.
@@ -110,7 +109,9 @@ class MascotasNotifier extends AsyncNotifier<List<Mascota>> {
   }
 }
 
+/// `autoDispose` por la misma razón que `clientesProvider`: la siguiente cuenta
+/// no hereda la lista ni la búsqueda de la anterior.
 final mascotasProvider =
-    AsyncNotifierProvider<MascotasNotifier, List<Mascota>>(
+    AsyncNotifierProvider.autoDispose<MascotasNotifier, List<Mascota>>(
       MascotasNotifier.new,
     );
