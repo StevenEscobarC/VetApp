@@ -3,8 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vetapp/core/theme/app_colors.dart';
-import 'package:vetapp/core/widgets/status/dosis_estado_chip.dart';
-import 'package:vetapp/core/widgets/status/vet_avatar.dart';
 
 import 'contraste.dart';
 
@@ -17,8 +15,7 @@ import 'contraste.dart';
 /// Skipped on purpose:
 /// - disabled buttons and anything dimmed with [Opacity] to look inactive
 ///   (WCAG exempts inactive controls);
-/// - white on terracota `primary` (pending user decision);
-/// - [VetAvatar] and the icon of [DosisEstadoChip], which live in `core/`.
+/// - white on terracota `primary` (pending user decision).
 void esperarPantallaAA(WidgetTester tester, {List<String> textos = const []}) {
   for (final texto in textos) {
     expect(
@@ -58,9 +55,6 @@ void esperarPantallaAA(WidgetTester tester, {List<String> textos = const []}) {
     if (_exento(element)) continue;
     final icono = element.findAncestorWidgetOfExactType<Icon>();
     if (icono != null) {
-      if (element.findAncestorWidgetOfExactType<DosisEstadoChip>() != null) {
-        continue;
-      }
       final span = (element.widget as RichText).text;
       revisar(element, 'Icono ${icono.icon}', span.style?.color, icono: true);
       continue;
@@ -93,7 +87,6 @@ String _hex(Color c) =>
     '#${c.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase()}';
 
 bool _exento(Element element) {
-  if (element.findAncestorWidgetOfExactType<VetAvatar>() != null) return true;
   var exento = false;
   element.visitAncestorElements((e) {
     final w = e.widget;

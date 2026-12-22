@@ -16,7 +16,6 @@ import 'package:vetapp/core/utils/lanzador_externo.dart';
 import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/core/widgets/media/app_photo_picker.dart';
 import 'package:vetapp/core/widgets/status/dosis_estado_chip.dart';
-import 'package:vetapp/core/widgets/status/vet_avatar.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
 import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.dart';
@@ -488,11 +487,6 @@ List<Override> _cliente() => _overrides(
   perfil: clienteProfile,
   directorio: _repoDirectorio(),
   portal: _repoPortal(),
-);
-
-/// Initials of a removed vet: [VetAvatar] lives in core/, outside this change.
-final _avatarRetirado = find.byWidgetPredicate(
-  (w) => w is VetAvatar && w.retirado,
 );
 
 // ---------------------------------------------------------------- fuente
@@ -1001,11 +995,11 @@ void main() {
       );
       await _tocar(tester, 'Retirados (1)');
       expect(find.text('Retirado'), findsOneWidget);
-      auditarContraste(tester, minimo: 20, omitir: _avatarRetirado);
+      auditarContraste(tester, minimo: 20);
       await tester.tap(find.textContaining('Luis Gómez'));
       await tester.pumpAndSettle();
       expect(find.text('Hacer administrador'), findsOneWidget);
-      auditarContraste(tester, minimo: 20, omitir: _avatarRetirado);
+      auditarContraste(tester, minimo: 20);
     });
 
     _enAmbos('equipo de una sola persona', (tester, tema) async {
