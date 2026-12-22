@@ -41,6 +41,7 @@
 -- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
 -- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
 -- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
+-- Backend de lanzamiento (bloque T75..T75): VET-131: clientes y mascotas sin DELETE. Total esperado: 336.
 
 do $$
 declare
@@ -305,6 +306,32 @@ declare
   d_nueva uuid;
   d_vieja uuid;
   d_h bigint;
+  -- Backend de lanzamiento (bloque T75..)
+  e_vet uuid := gen_random_uuid();
+  e_vet_otro uuid := gen_random_uuid();
+  e_col uuid := gen_random_uuid();
+  e_own uuid := gen_random_uuid();
+  e_own2 uuid := gen_random_uuid();
+  e_c uuid;
+  e_c_otro uuid;
+  e_cl uuid;
+  e_cl2 uuid;
+  e_cl_otro uuid;
+  e_cl_gratis_a uuid;
+  e_m uuid;
+  e_m2 uuid;
+  e_dosis uuid;
+  e_consulta uuid;
+  e_res uuid;
+  e_res2 uuid;
+  e_res3 uuid;
+  e_uid uuid;
+  e_cod text;
+  e_txt text;
+  e_json jsonb;
+  e_n int;
+  e_n2 int;
+  e_row record;
 begin
   -------------------------------------------------------------------------
   -- Setup (como postgres, sin RLS): 3 cuentas via insert directo en
@@ -434,11 +461,15 @@ begin
   get diagnostics n = row_count;
   if n <> 0 then failures := failures || format('A9 update sobre cliente B afectó %s filas, esperaba 0', n); end if;
 
-  -- A10: delete clientes de B -> 0 filas.
+  -- A10: delete clientes de B -> insufficient_privilege (VET-131: nadie borra clientes desde la app).
   checks := checks + 1;
-  delete from public.clientes where id = cliente_b_id;
-  get diagnostics n = row_count;
-  if n <> 0 then failures := failures || format('A10 delete sobre cliente B afectó %s filas, esperaba 0', n); end if;
+  begin
+    delete from public.clientes where id = cliente_b_id;
+    failures := failures || 'A10 delete sobre cliente B debía fallar por falta de privilegio';
+  exception
+    when insufficient_privilege then null;
+    when others then failures := failures || ('A10 error inesperado: ' || sqlerrm);
+  end;
 
   -- A11: mascotas de clinica A visible = 1.
   checks := checks + 1;
@@ -4134,7 +4165,8 @@ begin
     failures := failures || ('R32 error inesperado: ' || sqlerrm);
   end;
 
-  -- R33: en gracia de la prueba Clínica el colega escribe; el DELETE del admin borra exactamente 1 fila (Pitfall 3).
+  -- R33: en gracia de la prueba Clínica el colega escribe; el trigger de solo lectura no se traga un DELETE (Pitfall 3).
+  -- El DELETE corre como postgres con los claims del admin: la app ya no tiene ese privilegio (VET-131).
   checks := checks + 1;
   begin
     perform set_config('role', 'postgres', true);
@@ -4147,7 +4179,6 @@ begin
     perform set_config('role', 'postgres', true);
     perform set_config('request.jwt.claims', '', true);
     perform set_config('request.jwt.claims', json_build_object('sub', r_vet_s, 'role', 'authenticated')::text, true);
-    perform set_config('role', 'authenticated', true);
     delete from public.clientes where id = r_cliente2;
     get diagnostics r_n = row_count;
     if r_n <> 1 then
@@ -8445,6 +8476,77 @@ begin
     perform set_config('request.jwt.claims', '', true);
   exception when others then
     failures := failures || ('T74 error inesperado: ' || sqlerrm);
+  end;
+
+  -------------------------------------------------------------------------
+  -- ===== Backend de lanzamiento (T75..) =====
+  -- Fixtures propios (e_*, nombres 'Smoke E ...'): clínica E con un admin y un colega, clínica Otra y 2 dueños.
+  -------------------------------------------------------------------------
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.mail, x.meta, now(), now()
+    from (values
+      (e_vet, 'smoke-e-vet@vetapp.invalid', jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke E Admin', 'clinica_nombre', 'Smoke E Clinica')),
+      (e_vet_otro, 'smoke-e-otro@vetapp.invalid', jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke E Otro', 'clinica_nombre', 'Smoke E Otra')),
+      (e_own, 'smoke-e-own@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Elena Smoke')),
+      (e_own2, 'smoke-e-own2@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Ernesto Smoke'))
+    ) x(id, mail, meta);
+    select clinica_id into e_c from public.perfiles where id = e_vet;
+    select clinica_id into e_c_otro from public.perfiles where id = e_vet_otro;
+    perform public.asignar_plan(e_c, 'beta');
+    update public.clinicas set visible_en_directorio = true where id in (e_c, e_c_otro);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select g.codigo into e_cod from public.generar_invitacion_clinica() g;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (e_col, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-e-col@vetapp.invalid',
+              jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke E Colega', 'codigo_invitacion', e_cod), now(), now());
+    insert into public.clientes (clinica_id, nombre, telefono) values (e_c, 'Smoke E Cliente', 'Smoke E tel 73') returning id into e_cl;
+    insert into public.clientes (clinica_id, nombre, telefono) values (e_c, 'Smoke E Cliente Dos', 'Smoke E tel 74') returning id into e_cl2;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (e_cl, e_c, 'Smoke E Luna', 'perro') returning id into e_m;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (e_cl2, e_c, 'Smoke E Sol', 'gato') returning id into e_m2;
+    insert into public.clientes (clinica_id, nombre) values (e_c_otro, 'Smoke E Cliente Otra') returning id into e_cl_otro;
+  exception when others then
+    failures := failures || ('SETUPE error inesperado: ' || sqlerrm);
+  end;
+
+  -- T75 Historia clínica (VET-131): el admin no borra un cliente ni una mascota de su clínica (42501), anon y
+  -- authenticated no tienen DELETE y ninguna tabla con historia tiene política de delete; soporte (postgres) sí puede.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', e_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      delete from public.clientes where id = e_cl;
+      failures := failures || 'T75 el admin borró un cliente con toda su historia'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      delete from public.mascotas where id = e_m;
+      failures := failures || 'T75 el admin borró una mascota con toda su historia'::text;
+    exception when insufficient_privilege then null; end;
+    update public.mascotas set raza = 'Smoke E' where id = e_m;
+    get diagnostics e_n = row_count;
+    if e_n <> 1 then failures := failures || 'T75 el admin perdió la edición de mascotas'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if has_table_privilege('authenticated', 'public.clientes', 'delete') or has_table_privilege('authenticated', 'public.mascotas', 'delete')
+       or has_table_privilege('anon', 'public.clientes', 'delete') or has_table_privilege('anon', 'public.mascotas', 'delete') then
+      failures := failures || 'T75 una cuenta de la app conserva el privilegio DELETE'::text;
+    end if;
+    select string_agg(tablename, ', ') into e_txt from pg_policies
+     where schemaname = 'public' and cmd in ('DELETE', 'ALL')
+       and tablename in ('clientes', 'mascotas', 'consultas', 'mascota_pesos', 'dosis_aplicadas', 'citas');
+    if e_txt is not null then failures := failures || ('T75 hay políticas de delete en: ' || e_txt); end if;
+    insert into public.clientes (clinica_id, nombre) values (e_c, 'Smoke E Borrable') returning id into e_uid;
+    delete from public.clientes where id = e_uid;
+    get diagnostics e_n = row_count;
+    if e_n <> 1 then failures := failures || 'T75 soporte no pudo borrar un cliente'::text; end if;
+  exception when others then
+    failures := failures || ('T75 error inesperado: ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------

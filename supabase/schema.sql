@@ -176,8 +176,7 @@ using (public.es_veterinario() and clinica_id = public.mi_clinica_id())
 with check (public.es_veterinario() and clinica_id = public.mi_clinica_id());
 
 drop policy if exists clientes_delete on public.clientes;
-create policy clientes_delete on public.clientes for delete to authenticated
-using (public.es_veterinario() and clinica_id = public.mi_clinica_id());
+-- Sin política de delete (VET-131): ver "Backend de lanzamiento" al final.
 
 -- Mascotas: solo el veterinario de la clínica (los dueños no se autentican).
 drop policy if exists mascotas_select on public.mascotas;
@@ -194,8 +193,7 @@ using (public.es_veterinario() and clinica_id = public.mi_clinica_id())
 with check (public.es_veterinario() and clinica_id = public.mi_clinica_id());
 
 drop policy if exists mascotas_delete on public.mascotas;
-create policy mascotas_delete on public.mascotas for delete to authenticated
-using (public.es_veterinario() and clinica_id = public.mi_clinica_id());
+-- Sin política de delete (VET-131): ver "Backend de lanzamiento" al final.
 
 -- ===== Fase 2: Clientes y Pacientes (delta idempotente; se puede re-ejecutar el archivo completo) =====
 
@@ -6616,5 +6614,19 @@ revoke all on function public.retirar_miembro(uuid, uuid) from public, anon;
 grant execute on function public.retirar_miembro(uuid, uuid) to authenticated;
 revoke all on function public.actualizar_clinica(text, text, text, text, text, text, boolean, text) from public, anon;
 grant execute on function public.actualizar_clinica(text, text, text, text, text, text, boolean, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== Backend de lanzamiento (quick 261222-y6f, delta idempotente) =====
+-- Va al final: sus políticas, privilegios y funciones ganan en cada re-pegado del archivo completo.
+-- Códigos propios: RE001 no atendido, RE002 reseña moderada, RE003 reseña no disponible, RE004 tope de reportes.
+
+-- ----- Historia clínica: un cliente o una mascota no se borran desde la app (VET-131) -----
+-- Las FK arrastran en cascada consultas, citas, dosis y pesos, así que un DELETE directo borraba la historia que las
+-- demás tablas protegen por ser solo-append. Ninguna pantalla ni RPC lo usa; soporte lo hace desde el SQL Editor.
+drop policy if exists clientes_delete on public.clientes;
+drop policy if exists mascotas_delete on public.mascotas;
+revoke delete, truncate on public.clientes from anon, authenticated;
+revoke delete, truncate on public.mascotas from anon, authenticated;
 
 notify pgrst, 'reload schema';
