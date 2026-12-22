@@ -5,6 +5,8 @@ import 'package:vetapp/core/theme/app_colors.dart';
 import 'package:vetapp/core/theme/app_spacing.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
 
+import 'helpers/contraste.dart';
+
 // Uses `testWidgets` (not plain `test`) so the fake-async test zone absorbs
 // google_fonts' fire-and-forget network font fetch, matching the pattern
 // already proven in test/widget_test.dart.
@@ -245,7 +247,30 @@ void main() {
         final o = theme.outlinedButtonTheme.style!;
         expect(o.backgroundColor?.resolve(dis), cs.surfaceContainerHighest);
         expect(o.foregroundColor?.resolve(dis), cs.onSurfaceVariant);
-        expect(o.foregroundColor?.resolve(none), cs.primary);
+      }
+    });
+
+    testWidgets('outlined and text buttons reach AA on every surface', (
+      tester,
+    ) async {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        final cs = theme.colorScheme;
+        for (final style in [
+          theme.outlinedButtonTheme.style!,
+          theme.textButtonTheme.style!,
+        ]) {
+          for (final fondo in [
+            theme.scaffoldBackgroundColor,
+            cs.surface,
+            cs.surfaceContainerHighest,
+          ]) {
+            expect(
+              razonContraste(style.foregroundColor!.resolve(none)!, fondo),
+              greaterThanOrEqualTo(4.5),
+              reason: '${theme.brightness} sobre $fondo',
+            );
+          }
+        }
       }
     });
   });

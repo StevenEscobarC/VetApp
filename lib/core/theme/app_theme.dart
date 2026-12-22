@@ -95,7 +95,10 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colorScheme.primary,
+          // Mismo criterio AA que textButtonTheme.
+          foregroundColor: isLight
+              ? AppColors.primaryText
+              : AppColors.primaryHover,
           disabledBackgroundColor: colorScheme.surfaceContainerHighest,
           disabledForegroundColor: colorScheme.onSurfaceVariant,
           minimumSize: const Size.fromHeight(AppSpacing.touchTarget),
