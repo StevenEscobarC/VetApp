@@ -258,85 +258,6 @@ as $$
   order by r.promedio desc nulls last, c.nombre, c.id
 $$;
 
-create or replace function public.directorio_clinica(p_id uuid)
-returns jsonb
-language plpgsql
-stable
-security definer set search_path = public
-as $$
-#variable_conflict use_column
-declare
-  v_uid uuid := auth.uid();
-  v_res jsonb;
-begin
-  if v_uid is null or p_id is null or not public._clinica_en_directorio(p_id) then
-    return null;
-  end if;
-
-  select jsonb_build_object(
-    'id', c.id,
-    'nombre', c.nombre,
-    'ciudad', c.ciudad,
-    'direccion', c.direccion,
-    'telefono', c.telefono,
-    'horario', nullif(btrim(c.horario), ''),
-    'logo_path', case when coalesce((select e.logo_permitido from public._plan_efectivo(c.id) e), false) then c.logo_path end,
-    'calificacion', (select round(avg(x.estrellas)::numeric, 1) from public.resenas x where x.clinica_id = c.id and x.oculta_at is null),
-    'num_resenas', (select count(*)::int from public.resenas x where x.clinica_id = c.id and x.oculta_at is null),
-    'total_resenas', (select count(*)::int from public.resenas x where x.clinica_id = c.id and x.oculta_at is null),
-    'vinculado', exists (select 1 from public.clientes cl where cl.clinica_id = c.id and cl.perfiles_id = v_uid),
-    'puede_resenar', public.es_cliente() and coalesce(
-      (select r.oculta_at is null or (r.oculta_motivo = 'sin_atencion' and public.fui_atendido(c.id))
-         from public.resenas r where r.clinica_id = c.id and r.autor_id = v_uid),
-      public.fui_atendido(c.id)),
-    'mi_resena', (
-      select jsonb_build_object(
-        'id', r.id,
-        'autor', coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente'),
-        'estrellas', r.estrellas,
-        'comentario', r.comentario,
-        'created_at', r.created_at,
-        'updated_at', r.updated_at,
-        'es_mia', true,
-        'oculta', r.oculta_at is not null
-      )
-      from public.resenas r
-      left join public.perfiles p on p.id = r.autor_id
-      where r.clinica_id = c.id and r.autor_id = v_uid
-    ),
-    'resenas_recientes', coalesce((
-      select jsonb_agg(
-        jsonb_build_object(
-          'id', t.id,
-          'autor', t.autor,
-          'estrellas', t.estrellas,
-          'comentario', t.comentario,
-          'created_at', t.created_at,
-          'updated_at', t.updated_at,
-          'es_mia', false
-        )
-        order by t.updated_at desc, t.id desc
-      )
-      from (
-        select r.id, coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente') as autor,
-               r.estrellas, r.comentario, r.created_at, r.updated_at
-        from public.resenas r
-        left join public.perfiles p on p.id = r.autor_id
-        where r.clinica_id = c.id and r.autor_id <> v_uid and r.oculta_at is null
-          and not exists (select 1 from public.resena_bloqueos b where b.usuario_id = auth.uid() and b.autor_id = r.autor_id)
-        order by r.updated_at desc, r.id desc
-        limit 3
-      ) t
-    ), '[]'::jsonb)
-  )
-  into v_res
-  from public.clinicas c
-  where c.id = p_id;
-
-  return v_res;
-end;
-$$;
-
 create or replace function public.resenas_clinica(
   p_clinica uuid,
   p_antes timestamptz default null,
@@ -556,5 +477,274 @@ end;
 $$;
 revoke all on function public.moderar_resena(uuid, boolean, text) from public, anon, authenticated;
 grant execute on function public.moderar_resena(uuid, boolean, text) to service_role;
+
+-- ----- Solicitudes de cita del dueño vinculado aunque la clínica no esté en el directorio -----
+-- El directorio decide quién descubre la clínica, no quién ya es su cliente. Solo cuenta que haya un veterinario
+-- activo que reciba la solicitud. El dueño no vinculado sigue bloqueado: la mascota debe ser suya.
+create or replace function public._clinica_atiende(p_clinica uuid)
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (
+  select 1 from public.perfiles p
+  where p.clinica_id = p_clinica and p.rol = 'VETERINARIO' and p.activo
+) $$;
+revoke all on function public._clinica_atiende(uuid) from public, anon, authenticated;
+
+-- El mismo cuerpo de la Fase 9; solo cambia la condición de la clínica.
+create or replace function public.solicitar_cita(p_mascota_id uuid, p_fecha date, p_franja text, p_motivo text default null)
+returns uuid
+language plpgsql
+volatile
+security definer set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_hoy date := public._hoy_bogota();
+  v_ini_hoy timestamptz := (v_hoy::timestamp) at time zone 'America/Bogota';
+  v_mascota public.mascotas;
+  v_motivo text := nullif(btrim(coalesce(p_motivo, '')), '');
+  v_abiertas int;
+  v_vet uuid;
+  v_id uuid;
+begin
+  if v_uid is null or not public.es_cliente() then
+    raise exception 'Solo una cuenta de dueño puede solicitar citas.' using errcode = 'insufficient_privilege';
+  end if;
+
+  select m.* into v_mascota from public.mascotas m
+    join public.clientes cl on cl.id = m.dueno_id and cl.clinica_id = m.clinica_id
+   where m.id = p_mascota_id and cl.perfiles_id = v_uid;
+  if not found then
+    raise exception 'Esa mascota no está vinculada a tu cuenta.' using errcode = 'insufficient_privilege';
+  end if;
+
+  if p_fecha is null or p_fecha < v_hoy or p_fecha > v_hoy + 60 then
+    raise exception 'La fecha preferida debe estar entre hoy y los próximos 60 días.' using errcode = 'check_violation';
+  end if;
+  if p_franja is null or p_franja not in ('manana', 'tarde') then
+    raise exception 'La franja debe ser mañana o tarde.' using errcode = 'check_violation';
+  end if;
+  if v_motivo is not null and char_length(v_motivo) > 200 then
+    raise exception 'El motivo admite máximo 200 caracteres.' using errcode = 'check_violation';
+  end if;
+  if not public._clinica_atiende(v_mascota.clinica_id) then
+    raise exception 'Esta veterinaria no está recibiendo solicitudes.' using errcode = 'check_violation';
+  end if;
+
+  -- Anti-spam: máximo 3 solicitudes abiertas por dueño y clínica (serializado por dueño y clínica). Solo cuentan
+  -- las vivas, con día preferido desde hoy en Bogotá: las vencidas que nadie atendió no bloquean (WR-03).
+  perform pg_advisory_xact_lock(hashtextextended('solicitar:' || v_uid::text || ':' || v_mascota.clinica_id::text, 0));
+  select count(*) into v_abiertas from public.citas
+   where clinica_id = v_mascota.clinica_id and solicitada_por = v_uid and estado = 'solicitada'
+     and fecha_hora >= v_ini_hoy;
+  if v_abiertas >= 3 then
+    raise exception 'Ya tienes 3 solicitudes pendientes en esta veterinaria.' using errcode = 'check_violation';
+  end if;
+
+  -- Veterinario provisional: el admin activo más antiguo (como retirar_miembro), si no, un veterinario activo.
+  select p.id into v_vet from public.perfiles p
+   where p.clinica_id = v_mascota.clinica_id and p.rol = 'VETERINARIO' and p.activo and p.rol_clinica = 'admin'
+   order by p.created_at, p.id
+   limit 1;
+  if v_vet is null then
+    select p.id into v_vet from public.perfiles p
+     where p.clinica_id = v_mascota.clinica_id and p.rol = 'VETERINARIO' and p.activo
+     order by p.created_at, p.id
+     limit 1;
+  end if;
+
+  insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida, motivo)
+  values (
+    v_mascota.clinica_id,
+    v_mascota.dueno_id,
+    v_vet,
+    (p_fecha + case when p_franja = 'manana' then time '09:00' else time '14:00' end) at time zone 'America/Bogota',
+    'solicitada',
+    v_uid,
+    p_franja,
+    coalesce(v_motivo, 'Consulta general')
+  )
+  returning id into v_id;
+
+  insert into public.cita_mascotas (cita_id, mascota_id, clinica_id)
+  values (v_id, v_mascota.id, v_mascota.clinica_id);
+
+  return v_id;
+end;
+$$;
+
+-- El mismo cuerpo de la Fase 9 más clinica.acepta_solicitudes, para que la app muestre "Agendar cita".
+create or replace function public.mis_mascotas()
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := auth.uid();
+  v_ini_hoy timestamptz := (public._hoy_bogota()::timestamp) at time zone 'America/Bogota';
+begin
+  if v_uid is null or not public.es_cliente() then
+    raise exception 'Solo una cuenta de dueño puede ver sus mascotas.' using errcode = 'insufficient_privilege';
+  end if;
+
+  return coalesce((
+    select jsonb_agg(g.grupo order by g.nombre, g.id)
+    from (
+      select c.id, c.nombre, jsonb_build_object(
+        'clinica', jsonb_build_object(
+          'id', c.id,
+          'nombre', c.nombre,
+          'ciudad', c.ciudad,
+          'telefono', c.telefono,
+          'logo_path', case when coalesce((select e.logo_permitido from public._plan_efectivo(c.id) e), false) then c.logo_path end,
+          'en_directorio', public._clinica_en_directorio(c.id),
+          'acepta_solicitudes', public._clinica_atiende(c.id)
+        ),
+        'mascotas', coalesce((
+          select jsonb_agg(
+            jsonb_build_object(
+              'id', m.id,
+              'nombre', m.nombre,
+              'especie', m.especie,
+              'raza', m.raza,
+              'fecha_nacimiento', m.fecha_nacimiento
+            )
+            order by m.nombre, m.id
+          )
+          from public.mascotas m
+          join public.clientes cl on cl.id = m.dueno_id and cl.clinica_id = m.clinica_id
+          where cl.perfiles_id = v_uid and m.clinica_id = c.id
+        ), '[]'::jsonb),
+        'citas', coalesce((
+          select jsonb_agg(
+            jsonb_build_object(
+              'id', t.id,
+              'fecha_hora', t.fecha_hora,
+              'estado', t.estado,
+              'franja_preferida', t.franja_preferida,
+              'motivo', t.motivo,
+              'motivo_rechazo', t.motivo_rechazo,
+              'rechazada', (t.estado = 'cancelada' and t.rechazada_at is not null),
+              'vencida', (t.estado = 'solicitada' and t.fecha_hora < v_ini_hoy),
+              'es_solicitud', t.solicitada_por is not null,
+              'mascotas', coalesce((
+                select jsonb_agg(m.nombre order by m.nombre)
+                from public.cita_mascotas cm
+                join public.mascotas m on m.id = cm.mascota_id and m.clinica_id = cm.clinica_id
+                where cm.cita_id = t.id
+              ), '[]'::jsonb)
+            )
+            order by (t.estado = 'cancelada' or (t.estado = 'solicitada' and t.fecha_hora < v_ini_hoy)), t.fecha_hora, t.id
+          )
+          from (
+            select ci.id, ci.fecha_hora, ci.estado, ci.franja_preferida, ci.motivo, ci.motivo_rechazo, ci.solicitada_por,
+                   ci.rechazada_at
+            from public.citas ci
+            join public.clientes cl on cl.id = ci.cliente_id and cl.clinica_id = ci.clinica_id
+            where cl.perfiles_id = v_uid
+              and ci.clinica_id = c.id
+              and (
+                (ci.estado = 'solicitada' and ci.fecha_hora >= v_ini_hoy - interval '7 days')
+                or (ci.estado in ('pendiente', 'confirmada') and ci.fecha_hora >= now())
+                or (ci.estado = 'cancelada' and ci.rechazada_at >= now() - interval '7 days')
+                or (ci.estado = 'cancelada' and ci.solicitada_por is not null and ci.rechazada_at is null
+                    and ci.fecha_hora >= now() and ci.updated_at >= now() - interval '7 days')
+              )
+            order by (ci.estado = 'cancelada' or (ci.estado = 'solicitada' and ci.fecha_hora < v_ini_hoy)), ci.fecha_hora, ci.id
+            limit 5
+          ) t
+        ), '[]'::jsonb)
+      ) as grupo
+      from public.clinicas c
+      where exists (select 1 from public.clientes cl where cl.clinica_id = c.id and cl.perfiles_id = v_uid)
+    ) g
+  ), '[]'::jsonb);
+end;
+$$;
+
+-- El formulario de solicitud lee la clínica de aquí. El dueño vinculado recibe el detalle aunque la clínica esté
+-- oculta, pero sin reseñas ni promedio (la clínica eligió no mostrarlos); en_directorio se lo dice a la app.
+create or replace function public.directorio_clinica(p_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_uid uuid := auth.uid();
+  v_publica boolean := public._clinica_en_directorio(p_id);
+  v_vinculado boolean := exists (select 1 from public.clientes cl where cl.clinica_id = p_id and cl.perfiles_id = auth.uid());
+  v_res jsonb;
+begin
+  if v_uid is null or p_id is null or not (v_publica or (v_vinculado and public._clinica_atiende(p_id))) then
+    return null;
+  end if;
+
+  select jsonb_build_object(
+    'id', c.id,
+    'nombre', c.nombre,
+    'ciudad', c.ciudad,
+    'direccion', c.direccion,
+    'telefono', c.telefono,
+    'horario', nullif(btrim(c.horario), ''),
+    'logo_path', case when coalesce((select e.logo_permitido from public._plan_efectivo(c.id) e), false) then c.logo_path end,
+    'calificacion', (select round(avg(x.estrellas)::numeric, 1) from public.resenas x where x.clinica_id = c.id and x.oculta_at is null and v_publica),
+    'num_resenas', (select count(*)::int from public.resenas x where x.clinica_id = c.id and x.oculta_at is null and v_publica),
+    'total_resenas', (select count(*)::int from public.resenas x where x.clinica_id = c.id and x.oculta_at is null and v_publica),
+    'vinculado', v_vinculado,
+    'en_directorio', v_publica,
+    'puede_resenar', public.es_cliente() and coalesce(
+      (select r.oculta_at is null or (r.oculta_motivo = 'sin_atencion' and v_publica and public.fui_atendido(c.id))
+         from public.resenas r where r.clinica_id = c.id and r.autor_id = v_uid),
+      v_publica and public.fui_atendido(c.id)),
+    'mi_resena', (
+      select jsonb_build_object(
+        'id', r.id,
+        'autor', coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente'),
+        'estrellas', r.estrellas,
+        'comentario', r.comentario,
+        'created_at', r.created_at,
+        'updated_at', r.updated_at,
+        'es_mia', true,
+        'oculta', r.oculta_at is not null
+      )
+      from public.resenas r
+      left join public.perfiles p on p.id = r.autor_id
+      where r.clinica_id = c.id and r.autor_id = v_uid
+    ),
+    'resenas_recientes', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', t.id,
+          'autor', t.autor,
+          'estrellas', t.estrellas,
+          'comentario', t.comentario,
+          'created_at', t.created_at,
+          'updated_at', t.updated_at,
+          'es_mia', false
+        )
+        order by t.updated_at desc, t.id desc
+      )
+      from (
+        select r.id, coalesce(nullif(public._nombre_corto(p.nombre), ''), 'Cliente') as autor,
+               r.estrellas, r.comentario, r.created_at, r.updated_at
+        from public.resenas r
+        left join public.perfiles p on p.id = r.autor_id
+        where r.clinica_id = c.id and r.autor_id <> v_uid and r.oculta_at is null and v_publica
+          and not exists (select 1 from public.resena_bloqueos b where b.usuario_id = auth.uid() and b.autor_id = r.autor_id)
+        order by r.updated_at desc, r.id desc
+        limit 3
+      ) t
+    ), '[]'::jsonb)
+  )
+  into v_res
+  from public.clinicas c
+  where c.id = p_id;
+
+  return v_res;
+end;
+$$;
 
 notify pgrst, 'reload schema';

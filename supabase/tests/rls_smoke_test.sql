@@ -41,7 +41,7 @@
 -- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
 -- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
 -- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
--- Backend de lanzamiento (bloque T75..T90): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro); reseñas solo tras una visita, moderación, reportes, bloqueo de autores y reseñas de la propia clínica. Total esperado: 351.
+-- Backend de lanzamiento (bloque T75..T92): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro); reseñas solo tras una visita, moderación, reportes, bloqueo de autores y reseñas de la propia clínica; solicitudes del dueño vinculado a una clínica oculta. Total esperado: 353.
 
 do $$
 declare
@@ -7859,14 +7859,6 @@ begin
         failures := failures || ('T59 motivo: ' || sqlstate || ': ' || sqlerrm);
       end if;
     end;
-    begin
-      perform public.solicitar_cita(d_m_a2, d_hoy + 1, 'manana');
-      failures := failures || 'T59 se solicitó en una clínica oculta'::text;
-    exception when others then
-      if sqlstate <> '23514' or sqlerrm <> 'Esta veterinaria no está recibiendo solicitudes.' then
-        failures := failures || ('T59 clínica oculta: ' || sqlstate || ': ' || sqlerrm);
-      end if;
-    end;
     d_sol2 := public.solicitar_cita(d_m_a1, d_hoy + 2, 'tarde');
     d_sol3 := public.solicitar_cita(d_m_a1, d_hoy + 3, 'tarde');
     begin
@@ -9124,6 +9116,96 @@ begin
     update public.clinicas set visible_en_directorio = true where id = e_c;
   exception when others then
     failures := failures || ('T90 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T91 solicitar_cita con la clínica fuera del directorio: el dueño vinculado sí (para su mascota); otro dueño de la
+  -- misma clínica para esa mascota y un dueño no vinculado, 42501; sin veterinario activo, 23514.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clinicas set visible_en_directorio = false where id = e_c;
+    foreach e_uid in array array[e_own2, d_cli_b] loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      begin
+        perform public.solicitar_cita(e_m, public._hoy_bogota() + 1, 'manana');
+        failures := failures || 'T91 un dueño solicitó para una mascota ajena'::text;
+      exception when insufficient_privilege then null; end;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_uid := public.solicitar_cita(e_m, public._hoy_bogota() + 1, 'manana');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.citas where id = e_uid and clinica_id = e_c and cliente_id = e_cl and estado = 'solicitada'
+                    and solicitada_por = e_own and veterinario_id = e_vet) then
+      failures := failures || 'T91 la solicitud del dueño vinculado no quedó'::text;
+    end if;
+    update public.perfiles set activo = false where id in (e_vet, e_col);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.solicitar_cita(e_m, public._hoy_bogota() + 2, 'tarde');
+      failures := failures || 'T91 solicitó en una clínica sin veterinarios'::text;
+    exception when check_violation then
+      if sqlerrm <> 'Esta veterinaria no está recibiendo solicitudes.' then failures := failures || ('T91 mensaje inesperado: ' || sqlerrm); end if;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.perfiles set activo = true where id in (e_vet, e_col);
+  exception when others then
+    failures := failures || ('T91 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T92 Lecturas del formulario con la clínica oculta: el dueño vinculado recibe el detalle sin reseñas ni promedio y
+  -- acepta_solicitudes = true en mis_mascotas; el no vinculado sigue en null; sin veterinario activo, null y false.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.directorio_clinica(e_c);
+    if e_json->>'nombre' is distinct from 'Smoke E Clinica' or e_json->>'vinculado' is distinct from 'true' or e_json->>'en_directorio' is distinct from 'false'
+       or (e_json->>'num_resenas')::int is distinct from 0 or (e_json->>'total_resenas')::int is distinct from 0
+       or e_json->>'calificacion' is not null or jsonb_array_length(e_json->'resenas_recientes') <> 0
+       or (e_json->'mi_resena'->>'id')::uuid is distinct from e_res or e_json->>'puede_resenar' is distinct from 'true' or e_json ? 'nit' then
+      failures := failures || ('T92 detalle inesperado para el dueño vinculado: ' || coalesce(e_json::text, 'null'));
+    end if;
+    select g->'clinica' into e_json from jsonb_array_elements(public.mis_mascotas()) g where (g->'clinica'->>'id')::uuid = e_c;
+    if e_json->>'en_directorio' is distinct from 'false' or e_json->>'acepta_solicitudes' is distinct from 'true' then
+      failures := failures || ('T92 mis_mascotas inesperado: ' || coalesce(e_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.directorio_clinica(e_c) is not null then failures := failures || 'T92 un dueño no vinculado ve el detalle de una clínica oculta'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    delete from public.resenas where id = e_res;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.directorio_clinica(e_c)->>'puede_resenar' is distinct from 'false' then failures := failures || 'T92 ofrece reseñar una clínica oculta'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.perfiles set activo = false where id in (e_vet, e_col);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select g->'clinica' into e_json from jsonb_array_elements(public.mis_mascotas()) g where (g->'clinica'->>'id')::uuid = e_c;
+    if public.directorio_clinica(e_c) is not null or e_json->>'acepta_solicitudes' is distinct from 'false' then
+      failures := failures || 'T92 una clínica sin veterinarios ofrece solicitudes'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.perfiles set activo = true where id in (e_vet, e_col);
+  exception when others then
+    failures := failures || ('T92 error inesperado: ' || sqlstate || ' ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
