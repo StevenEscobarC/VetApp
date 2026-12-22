@@ -13,6 +13,7 @@ import '../../../billing/presentation/widgets/cobrar_boton.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
 import '../../../plan/presentation/widgets/control_escritura.dart';
+import '../../../vaccination/domain/fecha_bd.dart';
 import '../../../vaccination/presentation/providers/dosis_cita_providers.dart';
 import '../../../vaccination/presentation/vacunacion_routes.dart';
 import '../../../vaccination/presentation/widgets/dosis_registrada_snackbar.dart';
@@ -78,11 +79,7 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
       return;
     }
     setState(() => _finalizando = boton);
-    final dia = diaBogota(cita.fechaHora);
-    final destino =
-        '/agenda?dia=${dia.year.toString().padLeft(4, '0')}-'
-        '${dia.month.toString().padLeft(2, '0')}-'
-        '${dia.day.toString().padLeft(2, '0')}';
+    final destino = '/agenda?dia=${fechaABd(diaBogota(cita.fechaHora))}';
     final ok = await cambiarEstadoConDeshacer(
       context,
       ref,

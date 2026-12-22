@@ -21,6 +21,7 @@ import '../../../patients/domain/entities/mascota.dart';
 import '../../../patients/presentation/providers/mascotas_providers.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../team/presentation/providers/team_providers.dart';
+import '../../../vaccination/domain/fecha_bd.dart';
 import '../../domain/cita_failure.dart';
 import '../../domain/cita_solapes.dart';
 import '../../domain/entities/cita.dart';
@@ -419,7 +420,7 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
       context.go(
         Uri(
           path: '/agenda',
-          queryParameters: {'dia': _yyyyMmDd(_dia)},
+          queryParameters: {'dia': fechaABd(_dia)},
         ).toString(),
       );
     } on CitaFailure catch (e) {
@@ -429,11 +430,6 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
       if (mounted) setState(() => _loading = false);
     }
   }
-
-  static String _yyyyMmDd(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
 
   // ----- UI -----------------------------------------------------------------
 
