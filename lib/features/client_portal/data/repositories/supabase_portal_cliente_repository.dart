@@ -22,6 +22,12 @@ const String kCodigoInvalido =
 const String kLimiteIntentos =
     'Superaste el límite de 5 intentos. Inténtalo de nuevo en una hora.';
 
+/// Límite global de intentos de vinculación, sumando todas las cuentas
+/// (09-23, WR-05). Es un límite, nunca "código inválido" (T-09-02).
+const String kVinculacionSaturada =
+    'Hay demasiados intentos de vinculación en este momento. Inténtalo de '
+    'nuevo en una hora.';
+
 const String kErrorVincular =
     'No pudimos vincular tu cuenta. Inténtalo de nuevo.';
 
@@ -107,6 +113,10 @@ class SupabasePortalClienteRepository {
       throw switch (r['motivo']) {
         'bloqueado' => const VinculacionFailure(
           kLimiteIntentos,
+          tipo: TipoVinculacion.limite,
+        ),
+        'saturado' => const VinculacionFailure(
+          kVinculacionSaturada,
           tipo: TipoVinculacion.limite,
         ),
         _ => const VinculacionFailure(
