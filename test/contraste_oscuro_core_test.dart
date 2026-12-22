@@ -49,6 +49,7 @@ const _estadosLight = {
   AppStatus.noShow: (AppColors.textMuted, 'No asistió'),
   AppStatus.requested: (AppColors.textSecondary, 'Solicitada'),
   AppStatus.rejected: (AppColors.destructive, 'No aceptada'),
+  AppStatus.expired: (AppColors.textSecondary, 'Vencida'),
 };
 
 void main() {
@@ -222,6 +223,7 @@ void main() {
     const nuevos = {
       AppStatus.requested: (Icons.schedule_outlined, 'Solicitada'),
       AppStatus.rejected: (Icons.event_busy_outlined, 'No aceptada'),
+      AppStatus.expired: (Icons.hourglass_disabled, 'Vencida'),
     };
 
     for (final entrada in nuevos.entries) {
@@ -249,6 +251,50 @@ void main() {
         });
       }
     }
+
+    for (final status in [AppStatus.requested, AppStatus.expired]) {
+      testWidgets('light: $status label AA and icon >= 3:1 on its tint', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          AppStatusChip(status: status),
+          tema: AppTheme.light,
+          fondo: AppColors.background,
+        );
+        final texto = find.byType(Text);
+        esperarContrasteAA(tester, texto, base: AppColors.background);
+        final fondoChip = fondoDeTexto(
+          tester,
+          texto,
+          base: AppColors.background,
+        );
+        final icono = tester.widget<Icon>(find.byType(Icon));
+        expect(
+          razonContraste(icono.color!, fondoChip),
+          greaterThanOrEqualTo(3),
+        );
+      });
+    }
+
+    testWidgets('dark: expired uses textoSecundario like requested (09-24)', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const AppStatusChip(status: AppStatus.expired),
+        tema: AppTheme.dark,
+        fondo: AppColors.surfaceDark,
+      );
+      expect(
+        colorDeTexto(tester, find.text('Vencida')),
+        AppColors.textSecondaryDark,
+      );
+      expect(
+        tester.widget<Icon>(find.byType(Icon)).color,
+        AppColors.textSecondaryDark,
+      );
+    });
 
     testWidgets('dark: requested uses textoSecundario, rejected = cancelled', (
       tester,

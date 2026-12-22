@@ -80,6 +80,20 @@ CitaCliente _rechazada({String? motivo}) => CitaCliente(
   motivo: 'Baño',
   motivoRechazo: motivo,
   esSolicitud: true,
+  rechazada: true,
+  nombresMascotas: const ['Luna'],
+);
+
+final _fechaVencida = deBogota(2026, 11, 30, 9);
+
+CitaCliente _vencida() => CitaCliente(
+  id: 'c-venc',
+  fechaHora: _fechaVencida,
+  estado: 'solicitada',
+  franjaPreferida: 'manana',
+  motivo: 'Desparasitar',
+  esSolicitud: true,
+  vencida: true,
   nombresMascotas: const ['Luna'],
 );
 
@@ -285,6 +299,33 @@ void main() {
     );
   });
 
+  testWidgets('cita viva y solicitud vencida: ambas filas en el orden del '
+      'servidor (09-24)', (tester) async {
+    final repo = FakePortalClienteRepository(
+      grupos: [
+        _grupo(
+          _clinica('k-1', 'Clínica Sol'),
+          citas: [_confirmada(), _vencida()],
+        ),
+      ],
+    );
+    await _pump(tester, repo);
+
+    expect(find.text('Confirmada'), findsOneWidget);
+    expect(find.text('Vencida'), findsOneWidget);
+    expect(
+      find.text('Vencida sin respuesta. Si aún la necesitas, pide otra cita.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('${encabezadoDia(diaBogota(_fechaVencida), _hoy)} · Mañana'),
+      findsOneWidget,
+    );
+    final viva = tester.getTopLeft(find.text('Luna · Control')).dy;
+    final vencida = tester.getTopLeft(find.text('Luna · Desparasitar')).dy;
+    expect(viva, lessThan(vencida));
+  });
+
   testWidgets('grupo sin citas: texto vacío y "Agendar cita" solo en el '
       'directorio; sin mascotas: aviso', (tester) async {
     final repo = FakePortalClienteRepository(
@@ -431,6 +472,7 @@ void main() {
             _solicitada(),
             _confirmada(),
             _rechazada(motivo: 'x'),
+            _vencida(),
           ],
         ),
       ],
