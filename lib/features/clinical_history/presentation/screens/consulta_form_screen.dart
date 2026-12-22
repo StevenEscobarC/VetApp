@@ -216,9 +216,7 @@ class _ConsultaFormScreenState extends ConsumerState<ConsultaFormScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final citaId = widget.citaId;
-    final cita = citaId == null
-        ? null
-        : ref.watch(citaProvider(citaId)).asData?.value;
+    final cita = citaId == null ? null : ref.watch(citaProvider(citaId)).value;
     // Mantiene vivos el dueño y el plan para la acción "Cobrar" del snackbar.
     ref.watch(mascotaProvider(widget.mascotaId));
     ref.watch(puedeEscribirProvider);

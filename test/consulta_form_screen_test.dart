@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:vetapp/core/errors/limite_plan.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
+import 'package:vetapp/features/appointments/domain/cita_failure.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
 import 'package:vetapp/features/appointments/presentation/providers/citas_providers.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
@@ -50,11 +51,10 @@ Widget _appUnderTest({
         routes: [
           GoRoute(
             path: 'consultas/nueva',
-            builder: (_, state) =>
-                ConsultaFormScreen(
-                  mascotaId: state.pathParameters['id']!,
-                  citaId: citaId,
-                ),
+            builder: (_, state) => ConsultaFormScreen(
+              mascotaId: state.pathParameters['id']!,
+              citaId: citaId,
+            ),
           ),
         ],
       ),
@@ -79,6 +79,20 @@ Widget _appUnderTest({
 }
 
 /// La cita llega solo cuando el test completa [llegada] (red lenta).
+class _CitaSinSenal extends FakeCitaRepository {
+  _CitaSinSenal({super.citas});
+
+  bool sinSenal = false;
+  int fallos = 0;
+
+  @override
+  Future<Cita> obtener(String id) {
+    if (!sinSenal) return super.obtener(id);
+    fallos++;
+    throw const CitaFailure('Sin conexión.');
+  }
+}
+
 class _CitaLenta extends FakeCitaRepository {
   _CitaLenta({super.citas});
 
@@ -230,10 +244,7 @@ void main() {
 
       await _expandirDetalles(tester);
 
-      await tester.enterText(
-        find.byType(TextFormField).at(_campoPeso),
-        '4,2',
-      );
+      await tester.enterText(find.byType(TextFormField).at(_campoPeso), '4,2');
       await tester.enterText(
         find.byType(TextFormField).at(_campoTemperatura),
         '38,5',
@@ -381,14 +392,18 @@ void main() {
       expect(find.byType(SnackBar), findsNothing);
       expect(
         tester
-            .widget<TextFormField>(find.byType(TextFormField).at(_campoDiagnostico))
+            .widget<TextFormField>(
+              find.byType(TextFormField).at(_campoDiagnostico),
+            )
             .controller!
             .text,
         'Otitis',
       );
       expect(
         tester
-            .widget<TextFormField>(find.byType(TextFormField).at(_campoTratamiento))
+            .widget<TextFormField>(
+              find.byType(TextFormField).at(_campoTratamiento),
+            )
             .controller!
             .text,
         'Gotas',
@@ -396,7 +411,9 @@ void main() {
       // El botón vuelve a quedar disponible (el guardado terminó).
       expect(
         tester
-            .widget<AppButton>(find.widgetWithText(AppButton, 'Guardar consulta'))
+            .widget<AppButton>(
+              find.widgetWithText(AppButton, 'Guardar consulta'),
+            )
             .isLoading,
         isFalse,
       );
@@ -503,6 +520,37 @@ void main() {
     );
   });
 
+  testWidgets('al volver a la app sin señal, la cita sigue a la vista y lo '
+      'escrito no cambia', (tester) async {
+    final citaRepo = _CitaSinSenal(citas: [citaLunaHoy]);
+    await tester.pumpWidget(
+      _appUnderTest(
+        repo: FakeConsultaRepository(),
+        citaRepo: citaRepo,
+        citaId: citaLunaHoy.id,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(2), 'Vómito');
+
+    citaRepo.sinSenal = true;
+    for (final estado in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(estado);
+    }
+    await tester.pumpAndSettle();
+
+    expect(citaRepo.fallos, greaterThan(0));
+    expect(find.text('Cita del mié 30/09 · 10:30 a. m.'), findsOneWidget);
+    expect(find.text('Vómito'), findsOneWidget);
+  });
+
   group('Cobrar desde el snackbar (D-05)', () {
     Future<void> guardar(WidgetTester tester) async {
       await tester.enterText(
@@ -549,13 +597,9 @@ void main() {
       },
     );
 
-    testWidgets('solo lectura: el snackbar no ofrece "Cobrar"', (
-      tester,
-    ) async {
+    testWidgets('solo lectura: el snackbar no ofrece "Cobrar"', (tester) async {
       final repo = FakeConsultaRepository();
-      await tester.pumpWidget(
-        _appConPlan(repo: repo, plan: planSoloLectura),
-      );
+      await tester.pumpWidget(_appConPlan(repo: repo, plan: planSoloLectura));
       await tester.pumpAndSettle();
       await guardar(tester);
 
