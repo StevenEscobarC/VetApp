@@ -1,12 +1,12 @@
 ---
 quick_id: 261222-vod
-status: incomplete
+status: complete
 date: 2026-12-22
 ---
 
 # Quick 261222-vod: las clínicas nuevas nacen ocultas en el directorio
 
-El cambio está aplicado en la base real: las clínicas nuevas nacen ocultas. Falta correr el smoke completo.
+El cambio está aplicado en la base real: las clínicas nuevas nacen ocultas. El smoke completo pasa.
 
 ## Qué cambió
 
@@ -22,11 +22,11 @@ El cambio está aplicado en la base real: las clínicas nuevas nacen ocultas. Fa
 - Schema, smoke y delta pasan el analizador de sintaxis de PostgreSQL (`pglast`), incluido el cuerpo PL/pgSQL del smoke.
 - Base real, antes de aplicar: valor inicial `true`, firma de `actualizar_clinica` igual a la que usa T74, sin residuos de smoke.
 
-## Pendiente
+## Aplicación en vivo
 
 - [x] Delta aplicado el 22/12/2026 por el conector de Supabase, con permiso del usuario. `column_default = false` confirmado.
 - [x] T74 ejecutado solo, por el conector: `T74: PASS - cambios revertidos`, sin residuos.
-- [ ] Smoke completo: `RLS SMOKE: PASS (335 checks)`. Necesita una sesión en el SQL Editor (479 KB, demasiado para el conector). El "PASS 335" que el usuario respondió antes no se contó: en ese momento el valor inicial seguía en `true` y T74 habría fallado.
+- [x] Smoke completo en el SQL Editor, el 22/12/2026: `RLS SMOKE: PASS (335 checks) - cambios revertidos`. Archivo idéntico al de `master` (suma de verificación). Sin residuos después.
 
 ## Fuera de alcance
 
