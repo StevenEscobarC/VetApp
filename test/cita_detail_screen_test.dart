@@ -124,7 +124,69 @@ Future<void> _abrirConCobros(
 
 Cita _conEstado(Cita c, EstadoCita e) => c.copyWith(estado: e);
 
+/// La app se va a segundo plano y vuelve.
+Future<void> _volverALaApp(WidgetTester tester) async {
+  for (final estado in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(estado);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  group('al volver a primer plano', () {
+    testWidgets('relee la cita abierta', (tester) async {
+      final repo = FakeCitaRelectura(citas: [citaLunaHoy]);
+      await _abrir(tester, repo, 'cita-1');
+      expect(find.text('Pendiente'), findsOneWidget);
+      final antes = repo.lecturas;
+
+      repo.citas[0] = _conEstado(citaLunaHoy, EstadoCita.confirmada);
+      await _volverALaApp(tester);
+      expect(repo.lecturas, antes + 1);
+      expect(find.text('Confirmada'), findsOneWidget);
+    });
+
+    testWidgets('sin señal avisa y conserva la cita; Reintentar lo quita', (
+      tester,
+    ) async {
+      const aviso = 'No pudimos cargar la cita. Intenta de nuevo.';
+      final repo = FakeCitaRelectura(citas: [citaLunaHoy]);
+      await _abrir(tester, repo, 'cita-1');
+
+      repo.fallo = const CitaFailure(aviso);
+      await _volverALaApp(tester);
+      expect(find.text(aviso), findsOneWidget);
+      expect(find.text('María Pérez'), findsOneWidget);
+      expect(find.byTooltip('Editar cita'), findsOneWidget);
+
+      repo.fallo = null;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(find.text(aviso), findsNothing);
+      expect(find.text('María Pérez'), findsOneWidget);
+    });
+
+    testWidgets('si la cita ya no existe lo dice y quita sus acciones', (
+      tester,
+    ) async {
+      final repo = FakeCitaRelectura(citas: [citaLunaHoy]);
+      await _abrir(tester, repo, 'cita-1');
+
+      repo.citas.clear();
+      await _volverALaApp(tester);
+      expect(find.text('Esta cita ya no existe.'), findsOneWidget);
+      expect(find.text('María Pérez'), findsNothing);
+      expect(find.byTooltip('Editar cita'), findsNothing);
+    });
+  });
+
   testWidgets('muestra toda la información de una cita pendiente', (
     tester,
   ) async {
