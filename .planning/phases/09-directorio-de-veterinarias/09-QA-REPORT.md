@@ -26,7 +26,7 @@ Todas las rutas de capturas son relativas a `qa/`. `{m}` significa `claro` y `os
 | F-OFF Arranque sin conexión con cuenta de dueño | PASS (tras 09-25) | `09-25-arranque-sin-conexion-{m}.png`. Antes: `09-SC2-offline-arranque-claro.png` |
 | F-VENC Solicitud vencida ("Vencida sin respuesta") | BLOCKED | no existe ninguna solicitud vencida |
 | F-LOCK Candado de colega de solo lectura | BLOCKED | ninguna clínica QA está en solo lectura |
-| R1 | pendiente (Task 2) | del usuario |
+| R1 Cuenta real del dueño | OMITIDA por decisión del usuario (2026-12-22) | sin ejecutar; ver "R1" |
 
 ## Detalle por flujo
 
@@ -153,6 +153,13 @@ Cambios de datos que quedan en el backend:
 - La app queda sin sesión, igual que al empezar.
 - `linux`, `macos` y `windows` restaurados tras compilar. No se editó código ni se hizo commit.
 
-Todos los flujos de la Task 1 pasan. F-VENC y F-LOCK siguen sin comprobar en el emulador (cubiertos por pruebas de widget). Falta R1.
+Todos los flujos de la Task 1 pasan. F-VENC y F-LOCK siguen sin comprobar en el emulador (cubiertos por pruebas de widget). R1 no se ejecutó.
 
-QA: BLOCKED (falta R1, a cargo del usuario)
+## R1
+- No se ejecutó. El usuario respondió primero "R1 ok", pero una consulta de solo lectura a la base real no encontró ningún ingreso reciente de una cuenta que no sea QA, ni vínculos, reseñas o solicitudes de cita en clínicas que no sean QA.
+- Con ese dato, el usuario decidió: "Cerrar sin R1".
+- Lo que sí está probado, con cuentas QA ficticias y contra el backend real: vincular por código (SC6), reseñar (SC4, SC5), y aceptar y rechazar solicitudes (V1).
+- Riesgo que queda: el recorrido completo no se ha hecho con una cuenta de dueño y una clínica reales.
+- Limpieza: no aplica, R1 no dejó datos.
+
+QA: BLOCKED (R1 omitida por decisión del usuario; F-VENC y F-LOCK sin comprobar en el emulador; los demás flujos PASS)
