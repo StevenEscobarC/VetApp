@@ -178,6 +178,29 @@ void main() {
     _recordatorios = FakeRecordatoriosService();
   });
 
+  testWidgets('una cita que pasa de medianoche dice que termina al día '
+      'siguiente (VET-9)', (tester) async {
+    final tarde = citaLunaHoy.copyWith(
+      fechaHora: deBogota(2026, 9, 30, 22),
+      duracionMin: 90,
+    );
+    _grande(tester);
+    await tester.pumpWidget(
+      _app(
+        repo: FakeCitaRepository(citas: [tarde]),
+        initial: '/agenda/cita-1/editar',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Termina a las 11:30 p. m.'), findsOneWidget);
+    await tester.tap(find.text('2 h'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Termina a las 12:00 a. m. del día siguiente'),
+      findsOneWidget,
+    );
+  });
+
   group('CitaFormScreen - permiso de notificaciones (D-13)', () {
     const titulo = '¿Te avisamos antes de tus citas?';
     setUp(() => _recordatorios.permiso = false);
