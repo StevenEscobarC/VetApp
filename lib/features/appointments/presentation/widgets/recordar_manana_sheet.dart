@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
@@ -174,13 +174,13 @@ class _RecordarMananaSheetState extends ConsumerState<RecordarMananaSheet>
                             Text(
                               c.veterinarioNombre!.trim().split(' ').first,
                               style: textTheme.labelLarge?.copyWith(
-                                color: AppColors.textSecondary,
+                                color: ColoresTema.textoSecundario(context),
                               ),
                             ),
                           Text(
                             c.nombresMascotas,
                             style: textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textMuted,
+                              color: ColoresTema.textoTenue(context),
                             ),
                           ),
                         ],
@@ -190,8 +190,8 @@ class _RecordarMananaSheetState extends ConsumerState<RecordarMananaSheet>
                       _estadoFila(c),
                       style: textTheme.labelLarge?.copyWith(
                         color: _enviados.contains(c.id)
-                            ? AppColors.success
-                            : AppColors.textSecondary,
+                            ? ColoresTema.textoExito(context)
+                            : ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ],

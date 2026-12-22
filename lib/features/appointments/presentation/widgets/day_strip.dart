@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/zona_bogota.dart';
 
@@ -75,12 +76,13 @@ class _DayCell extends StatelessWidget {
     final esHoy = mismoDia(dia, hoy);
     final n = conteo ?? 0;
 
-    final fondo = esSel ? AppColors.primary : AppColors.surface;
-    final texto = esSel ? AppColors.onPrimary : AppColors.foreground;
+    final colorScheme = Theme.of(context).colorScheme;
+    final fondo = esSel ? AppColors.primary : colorScheme.surface;
+    final texto = esSel ? AppColors.onPrimary : colorScheme.onSurface;
     final borde = esSel
         ? null
         : Border.all(
-            color: esHoy ? AppColors.primary : AppColors.border,
+            color: esHoy ? AppColors.primary : ColoresTema.borde(context),
             width: esHoy ? 2 : 1,
           );
 
@@ -129,14 +131,12 @@ class _DayCell extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: esSel
                         ? AppColors.primaryStrong
-                        : AppColors.surfaceMuted,
+                        : ColoresTema.superficieSuave(context),
                     borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
                   ),
                   child: Text(
                     '$n',
-                    style: textTheme.labelMedium?.copyWith(
-                      color: esSel ? AppColors.onPrimary : AppColors.foreground,
-                    ),
+                    style: textTheme.labelMedium?.copyWith(color: texto),
                   ),
                 )
               else

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -224,7 +224,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                               .length,
                         ),
                         style: textTheme.labelLarge?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                   ],
@@ -353,16 +353,16 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
               ..add(
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.done_all,
                       size: 16,
-                      color: AppColors.success,
+                      color: ColoresTema.textoExito(context),
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
                       'Todos los recordatorios de mañana enviados',
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                   ],
@@ -433,15 +433,15 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
                     child: Text(
                       hora12(aBogota(grupos[h]!.first.fechaHora)),
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ),
                 ),
-                const VerticalDivider(
+                VerticalDivider(
                   width: 1,
                   thickness: 1,
-                  color: AppColors.border,
+                  color: ColoresTema.borde(context),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
@@ -572,10 +572,10 @@ class _Vacio extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: Column(
         children: [
-          const Icon(
+          Icon(
             Icons.event_outlined,
             size: 48,
-            color: AppColors.textMuted,
+            color: ColoresTema.textoTenue(context),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text('Sin citas este día', style: textTheme.headlineSmall),
@@ -604,7 +604,7 @@ class _CitaSkeleton extends StatelessWidget {
       width: w,
       height: 14,
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       ),
     );

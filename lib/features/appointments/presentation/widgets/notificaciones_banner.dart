@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../providers/recordatorios_providers.dart';
 import 'permiso_notificaciones.dart';
@@ -17,19 +18,23 @@ class NotificacionesBanner extends ConsumerWidget {
     final mostrar = ref.watch(mostrarBannerNotificacionesProvider).value;
     if (mostrar != true) return const SizedBox.shrink();
     final textTheme = Theme.of(context).textTheme;
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
-      color: AppColors.warningBg,
+      // El texto y el botón siguen el tema, así que el fondo también.
+      color: oscuro
+          ? ColoresTema.superficieSuave(context)
+          : AppColors.warningBg,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.notifications_off_outlined,
-            color: AppColors.warning,
+            color: ColoresTema.iconoAviso(context),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -39,7 +44,7 @@ class NotificacionesBanner extends ConsumerWidget {
                 Text(
                   'Recordatorios desactivados',
                   style: textTheme.labelLarge?.copyWith(
-                    color: AppColors.warning,
+                    color: ColoresTema.textoAviso(context),
                   ),
                 ),
                 Text(

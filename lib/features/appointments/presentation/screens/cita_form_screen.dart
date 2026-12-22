@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/utils/zona_bogota.dart';
@@ -553,7 +553,7 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
                 Text(
                   'No pudimos cargar las mascotas. Intenta de nuevo.',
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.destructive,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                 )
               else if (mascotas == null)
@@ -694,7 +694,7 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
                         Text(
                           '(Tú)',
                           style: textTheme.labelLarge?.copyWith(
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.xs),
@@ -709,7 +709,7 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
               Text(
                 'No pudimos cargar el equipo. Se asignará a ti.',
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textMuted,
+                  color: ColoresTema.textoTenue(context),
                 ),
               ),
             ],
@@ -727,14 +727,14 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
                     Text(
                       'Agregar más detalles',
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                     Icon(
                       _notasExpandidas
                           ? Icons.keyboard_arrow_up
                           : Icons.keyboard_arrow_down,
-                      color: AppColors.textMuted,
+                      color: ColoresTema.textoTenue(context),
                     ),
                   ],
                 ),
@@ -754,7 +754,7 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
               Text(
                 _error!,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.destructive,
+                  color: Theme.of(context).colorScheme.error,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),

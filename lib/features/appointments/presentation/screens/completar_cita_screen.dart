@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -159,16 +159,18 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
     if (registradas.isNotEmpty) {
       return Row(
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outline,
             size: 18,
-            color: AppColors.success,
+            color: ColoresTema.textoExito(context),
           ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               'Dosis registrada: ${registradas.join(', ')}',
-              style: textTheme.labelLarge?.copyWith(color: AppColors.success),
+              style: textTheme.labelLarge?.copyWith(
+                color: ColoresTema.textoExito(context),
+              ),
             ),
           ),
         ],
@@ -194,10 +196,10 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
           constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.vaccines_outlined,
                 size: 20,
-                color: AppColors.primaryText,
+                color: ColoresTema.textoDinero(context),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -212,13 +214,13 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
                     Text(
                       m.nombre,
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted),
+              Icon(Icons.chevron_right, color: ColoresTema.textoTenue(context)),
             ],
           ),
         ),
@@ -269,7 +271,7 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
                     : 'Está marcada como "no asistió".',
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textMuted,
+                  color: ColoresTema.textoTenue(context),
                 ),
               ),
             ],
@@ -291,7 +293,9 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
           const SizedBox(height: AppSpacing.xs),
           Text(
             'Puedes registrarla ahora o completar la cita sin consulta.',
-            style: textTheme.bodyMedium?.copyWith(color: AppColors.textMuted),
+            style: textTheme.bodyMedium?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
           for (final m in cita.mascotas)
@@ -371,21 +375,25 @@ class _MascotaCard extends StatelessWidget {
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_outline,
                 size: 18,
-                color: AppColors.success,
+                color: ColoresTema.textoExito(context),
               ),
               const SizedBox(width: AppSpacing.xs),
               Text(
                 'Consulta registrada',
-                style: textTheme.labelLarge?.copyWith(color: AppColors.success),
+                style: textTheme.labelLarge?.copyWith(
+                  color: ColoresTema.textoExito(context),
+                ),
               ),
             ],
           )
         : Text(
             omitida ? 'Omitida' : 'Pendiente',
-            style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           );
 
     return AppCard(
@@ -396,11 +404,11 @@ class _MascotaCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: AppColors.surfaceMuted,
+                backgroundColor: ColoresTema.superficieSuave(context),
                 child: Icon(
                   mascota.especie == 'gato' ? Icons.pets : Icons.pets_outlined,
                   size: 18,
-                  color: AppColors.primaryText,
+                  color: ColoresTema.textoDinero(context),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),

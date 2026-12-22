@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/utils/zona_bogota.dart';
@@ -147,7 +147,9 @@ class _Contenido extends ConsumerWidget {
         children: [
           Text(
             etiqueta,
-            style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           valor,
@@ -208,7 +210,7 @@ class _Contenido extends ConsumerWidget {
                     Text(
                       '(Tú)',
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                   ],
@@ -248,7 +250,7 @@ class _Contenido extends ConsumerWidget {
             Text(
               notas.isEmpty ? 'Sin registrar' : notas,
               style: textTheme.bodyLarge?.copyWith(
-                color: notas.isEmpty ? AppColors.textMuted : null,
+                color: notas.isEmpty ? ColoresTema.textoTenue(context) : null,
               ),
             ),
           ),
@@ -263,7 +265,9 @@ class _Contenido extends ConsumerWidget {
           ),
           Text(
             cita.mascotas.length == 1 ? 'Mascota' : 'Mascotas',
-            style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+            style: textTheme.labelLarge?.copyWith(
+              color: ColoresTema.textoTenue(context),
+            ),
           ),
           const SizedBox(height: AppSpacing.xs),
           for (final m in cita.mascotas)
@@ -278,13 +282,13 @@ class _Contenido extends ConsumerWidget {
                     children: [
                       CircleAvatar(
                         radius: 18,
-                        backgroundColor: AppColors.surfaceMuted,
+                        backgroundColor: ColoresTema.superficieSuave(context),
                         child: Icon(
                           m.especie == 'gato'
                               ? Icons.pets
                               : Icons.pets_outlined,
                           size: 18,
-                          color: AppColors.primaryText,
+                          color: ColoresTema.textoDinero(context),
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -298,15 +302,15 @@ class _Contenido extends ConsumerWidget {
                               : 'Sin consulta',
                           style: textTheme.labelLarge?.copyWith(
                             color: cita.mascotasConConsulta.contains(m.id)
-                                ? AppColors.success
-                                : AppColors.textMuted,
+                                ? ColoresTema.textoExito(context)
+                                : ColoresTema.textoTenue(context),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.xs),
                       ],
-                      const Icon(
+                      Icon(
                         Icons.chevron_right,
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ],
                   ),

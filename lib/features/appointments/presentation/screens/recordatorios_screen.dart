@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -55,23 +55,23 @@ class RecordatoriosScreen extends ConsumerWidget {
           Text(
             'Se aplica a todas tus citas.',
             style: textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
           if (!permiso) ...[
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.notifications_off_outlined,
-                  color: AppColors.warning,
+                  color: ColoresTema.iconoAviso(context),
                 ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     'Recordatorios desactivados',
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.warning,
+                      color: ColoresTema.textoAviso(context),
                     ),
                   ),
                 ),
@@ -100,7 +100,10 @@ class RecordatoriosScreen extends ConsumerWidget {
                       ),
                     ),
                     if (m == actual)
-                      const Icon(Icons.check, color: AppColors.primary),
+                      Icon(
+                        Icons.check,
+                        color: ColoresTema.acentoFuerte(context),
+                      ),
                   ],
                 ),
               ),

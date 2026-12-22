@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
@@ -401,9 +401,9 @@ Widget? avisoWhatsApp(BuildContext context, Cita cita) {
     children: [
       Text(
         estado.motivo!,
-        style: Theme.of(
-          context,
-        ).textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: ColoresTema.textoTenue(context),
+        ),
       ),
       if (sinTelefono)
         AppButton(
