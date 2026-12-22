@@ -1257,7 +1257,10 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       auditarContraste(tester, minimo: 12);
       await _tocar(tester, 'Bloquear');
-      expect(find.textContaining('No hay reseñas para mostrar'), findsOneWidget);
+      expect(
+        find.textContaining('No hay reseñas para mostrar'),
+        findsOneWidget,
+      );
       auditarContraste(tester, minimo: 4);
     });
 

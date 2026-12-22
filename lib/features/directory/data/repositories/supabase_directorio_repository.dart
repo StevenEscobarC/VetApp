@@ -5,6 +5,7 @@ import '../../../inventory/data/repositories/supabase_inventario_repository.dart
     show esErrorDeRed;
 import '../../domain/clinica_directorio.dart';
 import '../../domain/directorio_failure.dart';
+import '../../domain/moderacion_resenas.dart';
 import '../../domain/resena.dart';
 
 /// Lectura sin señal: no se perdió nada, así que no se habla de cambios.
@@ -22,6 +23,24 @@ const String kSoloDuenosResenan =
     'Solo los dueños de mascotas pueden dejar reseñas.';
 const String kErrorBorrarResena =
     'No pudimos eliminar tu reseña. Inténtalo de nuevo.';
+const String kFaltaPrimeraVisita =
+    'Podrás calificar esta veterinaria después de tu primera visita.';
+const String kResenaModerada =
+    'Tu reseña fue ocultada por incumplir las normas y no se puede cambiar.';
+const String kErrorReportarResena =
+    'No pudimos enviar tu reporte. Inténtalo de nuevo.';
+const String kErrorReporteInvalido =
+    'Revisa el motivo y el detalle del reporte.';
+const String kResenaNoDisponible = 'Esa reseña ya no está disponible.';
+const String kTopeReportes =
+    'Llegaste al máximo de reportes por hoy. Inténtalo mañana.';
+const String kSesionRequerida = 'Vuelve a iniciar sesión para continuar.';
+const String kErrorBloquearAutor =
+    'No pudimos bloquear a esta persona. Inténtalo de nuevo.';
+const String kErrorDesbloquearAutor =
+    'No pudimos desbloquear a esta persona. Inténtalo de nuevo.';
+const String kErrorAutoresBloqueados =
+    'No pudimos cargar los autores bloqueados.';
 
 /// Acceso concreto a Supabase para el directorio de veterinarias y sus
 /// reseñas. Las lecturas son RPC `security definer` que deciden qué
@@ -73,16 +92,24 @@ class SupabaseDirectorioRepository {
     required String clinicaId,
     required int estrellas,
     String? comentario,
-  }) => _run(() async {
-    await _client.rpc(
-      'guardar_resena',
-      params: {
-        'p_clinica_id': clinicaId,
-        'p_estrellas': estrellas,
-        'p_comentario': blancoANull(comentario),
-      },
-    );
-  }, kErrorGuardarResena);
+  }) => _run(
+    () async {
+      await _client.rpc(
+        'guardar_resena',
+        params: {
+          'p_clinica_id': clinicaId,
+          'p_estrellas': estrellas,
+          'p_comentario': blancoANull(comentario),
+        },
+      );
+    },
+    kErrorGuardarResena,
+    codigos: const {
+      '42501': kSoloDuenosResenan,
+      'RE001': kFaltaPrimeraVisita,
+      'RE002': kResenaModerada,
+    },
+  );
 
   /// Borra la reseña propia en [clinicaId]. La RLS limita el DELETE al
   /// autor y hay una sola reseña propia por clínica, así que basta filtrar
@@ -99,17 +126,70 @@ class SupabaseDirectorioRepository {
     }
   }, kErrorBorrarResena);
 
-  Future<T> _run<T>(Future<T> Function() op, String generico) async {
+  /// Reporta una reseña ajena. `true` si la cuenta ya la había reportado.
+  Future<bool> reportarResena({
+    required String resenaId,
+    required MotivoReporte motivo,
+    String? detalle,
+  }) => _run(
+    () async {
+      final r = await _client.rpc(
+        'reportar_resena',
+        params: {
+          'p_resena': resenaId,
+          'p_motivo': motivo.clave,
+          'p_detalle': blancoANull(detalle),
+        },
+      );
+      return (r as Map?)?['ya_reportada'] as bool? ?? false;
+    },
+    kErrorReportarResena,
+    codigos: const {
+      'RE003': kResenaNoDisponible,
+      'RE004': kTopeReportes,
+      '23514': kErrorReporteInvalido,
+      '42501': kSesionRequerida,
+    },
+  );
+
+  /// Bloquea al autor de [resenaId]; el id de la persona nunca llega a la
+  /// app. Repetirlo no es un fallo.
+  Future<void> bloquearAutor(String resenaId) => _run(
+    () async {
+      await _client.rpc(
+        'bloquear_autor_resena',
+        params: {'p_resena': resenaId},
+      );
+    },
+    kErrorBloquearAutor,
+    codigos: const {'RE003': kResenaNoDisponible, '42501': kSesionRequerida},
+  );
+
+  /// Autores bloqueados por la cuenta, el más reciente primero.
+  Future<List<AutorBloqueado>> autoresBloqueados() => _run(() async {
+    final filas = _filas(await _client.rpc('autores_bloqueados'));
+    return [for (final f in filas) AutorBloqueado.desdeFila(f)];
+  }, kErrorAutoresBloqueados);
+
+  /// Quita el bloqueo [bloqueoId]. El servidor responde `false` si ya no
+  /// existía: el resultado es el mismo, así que no es un fallo.
+  Future<void> desbloquearAutor(String bloqueoId) => _run(() async {
+    await _client.rpc('desbloquear_autor', params: {'p_bloqueo': bloqueoId});
+  }, kErrorDesbloquearAutor);
+
+  /// Traduce los errores de [op]: los [codigos] conocidos a su mensaje fijo y
+  /// el resto a [generico].
+  Future<T> _run<T>(
+    Future<T> Function() op,
+    String generico, {
+    Map<String, String> codigos = const {},
+  }) async {
     try {
       return await op();
     } on DirectorioFailure {
       rethrow;
     } on PostgrestException catch (e) {
-      throw DirectorioFailure(
-        e.code == '42501' && generico == kErrorGuardarResena
-            ? kSoloDuenosResenan
-            : generico,
-      );
+      throw DirectorioFailure(codigos[e.code] ?? generico);
     } catch (e) {
       if (esErrorDeRed(e)) {
         throw const DirectorioFailure(

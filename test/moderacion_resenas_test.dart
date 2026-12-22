@@ -23,17 +23,21 @@ import 'helpers/fake_directorio.dart';
 
 final _t0 = DateTime.utc(2026, 11, 1, 15);
 
-Resena _resena(String id, String autor, {bool mia = false, bool oculta = false}) =>
-    Resena(
-      id: id,
-      autor: autor,
-      estrellas: 2,
-      comentario: 'Comentario de $autor',
-      creadaEn: _t0,
-      actualizadaEn: _t0,
-      esMia: mia,
-      oculta: oculta,
-    );
+Resena _resena(
+  String id,
+  String autor, {
+  bool mia = false,
+  bool oculta = false,
+}) => Resena(
+  id: id,
+  autor: autor,
+  estrellas: 2,
+  comentario: 'Comentario de $autor',
+  creadaEn: _t0,
+  actualizadaEn: _t0,
+  esMia: mia,
+  oculta: oculta,
+);
 
 const _clinica = ClinicaDirectorio(
   id: 'cli-1',
@@ -64,8 +68,7 @@ FakeDirectorioRepository _repo({
       ),
   },
   resenasPorClinica: {
-    'cli-1':
-        resenas ?? [_resena('r1', 'Ana P.'), _resena('r2', 'Luis M.')],
+    'cli-1': resenas ?? [_resena('r1', 'Ana P.'), _resena('r2', 'Luis M.')],
   },
   bloqueados: bloqueados,
 );
@@ -294,8 +297,7 @@ void main() {
     });
 
     testWidgets('carga y error con Reintentar', (tester) async {
-      final repo = _repo(bloqueados: [_bloqueado])
-        ..bloqueo = Completer<void>();
+      final repo = _repo(bloqueados: [_bloqueado])..bloqueo = Completer<void>();
       await _pump(
         tester,
         const AutoresBloqueadosScreen(),
@@ -303,7 +305,10 @@ void main() {
         asentar: false,
       );
       await tester.pump();
-      expect(find.byKey(const ValueKey('bloqueados-esqueleto')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('bloqueados-esqueleto')),
+        findsOneWidget,
+      );
       repo.error = const DirectorioFailure(kErrorAutoresBloqueados);
       repo.bloqueo!.complete();
       await tester.pumpAndSettle();
@@ -420,11 +425,11 @@ void main() {
       await _pump(
         tester,
         const ResenasScreen(clinicaId: 'cli-1', propia: true),
-        _repo(visible: false),
+        _repo(visible: false, resenas: [_resena('r1', 'Ana P.')]),
         tamano: const Size(320, 640),
         escala: 2,
       );
-      final menu = find.byIcon(Icons.more_vert).first;
+      final menu = find.byIcon(Icons.more_vert);
       await tester.scrollUntilVisible(
         menu,
         200,

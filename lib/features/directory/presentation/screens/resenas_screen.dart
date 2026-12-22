@@ -7,8 +7,10 @@ import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../../../core/widgets/status/app_bloque_error.dart';
+import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/directorio_failure.dart';
 import '../providers/directorio_providers.dart';
+import '../widgets/resena_ajena_card.dart';
 import '../widgets/resena_fila.dart';
 import '../widgets/resumen_calificacion.dart';
 
@@ -20,11 +22,17 @@ const double _kUmbralCargarMas = 400;
 /// paginan de a 20 al acercarse al final. Mis filas (`esMia`) se omiten de
 /// la lista paginada para que mi reseña nunca aparezca dos veces. Cada
 /// bloque falla solo: un error de página se muestra en línea y conserva lo
-/// ya cargado.
+/// ya cargado. Con [propia] la lee el veterinario de esa clínica: ve cómo
+/// reportar y si los dueños pueden verlas, y nunca edita ni responde.
 class ResenasScreen extends ConsumerWidget {
-  const ResenasScreen({super.key, required this.clinicaId});
+  const ResenasScreen({
+    super.key,
+    required this.clinicaId,
+    this.propia = false,
+  });
 
   final String clinicaId;
+  final bool propia;
 
   void _quizasCargarMas(WidgetRef ref) {
     final actual = ref.read(resenasClinicaProvider(clinicaId)).value;
@@ -46,14 +54,39 @@ class ResenasScreen extends ConsumerWidget {
 
     // Resumen y mi reseña: si el detalle falla, la lista sigue sola.
     final d = detalle.hasError ? null : detalle.value;
-    if (d != null) {
+    if (propia) {
+      final estilo = Theme.of(context).textTheme.bodyLarge?.copyWith(
+        color: ColoresTema.textoSecundario(context),
+      );
+      // Al veterinario el servidor le responde null si su clínica está oculta.
+      if (detalle.hasValue && !detalle.hasError && d?.enDirectorio != true) {
+        filas.add(
+          AppCard(
+            child: Text(
+              'Tu clínica no aparece en el directorio. Por ahora los dueños '
+              'no pueden ver las reseñas de tu clínica.',
+              style: estilo,
+            ),
+          ),
+        );
+      }
+      filas.add(
+        Text(
+          'Si una reseña es ofensiva, falsa o muestra datos personales, abre '
+          'su menú y toca "Reportar reseña". Nuestro equipo la revisará.',
+          style: estilo,
+        ),
+      );
+    }
+    if (d != null && !(propia && d.clinica.calificacion == null)) {
       filas.add(
         ResumenCalificacion(
           calificacion: d.clinica.calificacion,
           numResenas: d.totalResenas,
+          puedeCalificar: d.puedeResenar,
         ),
       );
-      final mia = d.miResena;
+      final mia = propia ? null : d.miResena;
       if (mia != null) {
         filas.add(
           MiResenaCard(
@@ -61,6 +94,7 @@ class ResenasScreen extends ConsumerWidget {
             clinicaId: clinicaId,
             clinicaNombre: d.clinica.nombre,
             completa: true,
+            puedeReemplazar: d.puedeResenar,
           ),
         );
       }
@@ -84,9 +118,19 @@ class ResenasScreen extends ConsumerWidget {
       data: (p) {
         for (final r in p.items.where((r) => !r.esMia)) {
           filas.add(
-            AppCard(
+            ResenaAjenaCard(
               key: ValueKey('resena-${r.id}'),
-              child: ResenaFila(resena: r, completa: true),
+              resena: r,
+              completa: true,
+            ),
+          );
+        }
+        if (propia && p.items.isEmpty) {
+          filas.add(
+            Text(
+              'No hay reseñas para mostrar. Aquí verás las de los dueños que '
+              'atiendes, menos las de autores que bloqueaste.',
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
           );
         }
@@ -109,7 +153,7 @@ class ResenasScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: const AppTopBar(title: 'Reseñas'),
+      appBar: AppTopBar(title: propia ? 'Reseñas de tu clínica' : 'Reseñas'),
       body: NotificationListener<ScrollNotification>(
         onNotification: (n) {
           if (n.metrics.axis == Axis.vertical &&
@@ -132,6 +176,19 @@ class ResenasScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// `/mas/clinica/resenas`: las reseñas de la clínica de la cuenta.
+class ResenasMiClinicaScreen extends ConsumerWidget {
+  const ResenasMiClinicaScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final clinicaId = ref.watch(authProfileProvider).value?.clinicaId;
+    return clinicaId == null
+        ? const Scaffold(appBar: AppTopBar(title: 'Reseñas de tu clínica'))
+        : ResenasScreen(clinicaId: clinicaId, propia: true);
   }
 }
 

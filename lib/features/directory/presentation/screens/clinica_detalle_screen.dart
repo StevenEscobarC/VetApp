@@ -18,8 +18,8 @@ import '../providers/directorio_providers.dart';
 import '../widgets/contactar_clinica_sheet.dart';
 import '../widgets/contacto_fila.dart';
 import '../widgets/logo_clinica_directorio.dart';
+import '../widgets/resena_ajena_card.dart';
 import '../widgets/resena_fila.dart';
-import '../widgets/resena_sheet.dart';
 import '../widgets/resumen_calificacion.dart';
 
 /// Detalle de una clínica del directorio (`/cliente/clinica/:id`, DIR-05,
@@ -27,7 +27,8 @@ import '../widgets/resumen_calificacion.dart';
 /// reseñas (la mía primero, luego hasta 3 ajenas) y la barra fija "Agendar
 /// cita", que según `vinculado` (D-08) va al formulario de solicitud o abre
 /// la hoja de contacto. Una clínica oculta o inexistente se ve igual
-/// ("ya no está en el directorio"), así no se puede enumerar.
+/// ("ya no está en el directorio"), así no se puede enumerar; solo un dueño
+/// vinculado recibe la oculta, sin calificación ni reseñas.
 class ClinicaDetalleScreen extends ConsumerWidget {
   const ClinicaDetalleScreen({super.key, required this.clinicaId});
 
@@ -109,7 +110,6 @@ class ClinicaDetalleScreen extends ConsumerWidget {
     final c = d.clinica;
     final t = Theme.of(context).textTheme;
     final tenue = ColoresTema.textoTenue(context);
-    final mia = d.miResena;
 
     return [
       Row(
@@ -162,11 +162,14 @@ class ClinicaDetalleScreen extends ConsumerWidget {
         ],
       ),
       const SizedBox(height: AppSpacing.lg),
-      ResumenCalificacion(
-        calificacion: c.calificacion,
-        numResenas: d.totalResenas,
-      ),
-      const SizedBox(height: AppSpacing.lg),
+      if (d.enDirectorio) ...[
+        ResumenCalificacion(
+          calificacion: c.calificacion,
+          numResenas: d.totalResenas,
+          puedeCalificar: d.puedeResenar,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+      ],
       Semantics(
         header: true,
         container: true,
@@ -174,6 +177,15 @@ class ClinicaDetalleScreen extends ConsumerWidget {
       ),
       const SizedBox(height: AppSpacing.sm),
       _Contacto(clinica: c),
+      if (d.enDirectorio) ..._resenas(context, d),
+    ];
+  }
+
+  List<Widget> _resenas(BuildContext context, DetalleClinica d) {
+    final c = d.clinica;
+    final t = Theme.of(context).textTheme;
+    final mia = d.miResena;
+    return [
       const SizedBox(height: AppSpacing.lg),
       Row(
         children: [
@@ -203,16 +215,19 @@ class ClinicaDetalleScreen extends ConsumerWidget {
       ),
       const SizedBox(height: AppSpacing.sm),
       if (mia != null)
-        MiResenaCard(resena: mia, clinicaId: clinicaId, clinicaNombre: c.nombre)
+        MiResenaCard(
+          resena: mia,
+          clinicaId: clinicaId,
+          clinicaNombre: c.nombre,
+          puedeReemplazar: d.puedeResenar,
+        )
+      else if (d.puedeResenar)
+        BotonCalificar(clinicaId: clinicaId, clinicaNombre: c.nombre)
       else
-        AppButton(
-          label: 'Calificar',
-          icon: Icons.rate_review_outlined,
-          variant: AppButtonVariant.outline,
-          onPressed: () => showResenaSheet(
-            context,
-            clinicaId: clinicaId,
-            clinicaNombre: c.nombre,
+        Text(
+          kFaltaPrimeraVisita,
+          style: t.bodyLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
           ),
         ),
       _ResenasRecientes(clinicaId: clinicaId),
@@ -251,7 +266,7 @@ class _ResenasRecientes extends ConsumerWidget {
         children: [
           for (final r in recientes) ...[
             const SizedBox(height: AppSpacing.sm),
-            AppCard(child: ResenaFila(resena: r)),
+            ResenaAjenaCard(resena: r),
           ],
         ],
       ),

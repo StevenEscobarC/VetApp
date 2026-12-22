@@ -6,6 +6,7 @@ import '../../../../core/data/vinculacion_revision.dart';
 import '../../data/repositories/supabase_directorio_repository.dart';
 import '../../domain/clinica_directorio.dart';
 import '../../domain/directorio_failure.dart';
+import '../../domain/moderacion_resenas.dart';
 import '../../domain/resena.dart';
 
 /// Tamaño de página de las reseñas (UI-SPEC: "Ver todas" pagina de a 20).
@@ -49,6 +50,13 @@ final resenasRecientesProvider = FutureProvider.autoDispose
           .watch(directorioRepositoryProvider)
           .resenas(clinicaId, limite: 4);
       return pagina.where((r) => !r.esMia).take(3).toList();
+    });
+
+/// Autores que bloqueó la cuenta (dueño o veterinario).
+final autoresBloqueadosProvider =
+    FutureProvider.autoDispose<List<AutorBloqueado>>((ref) {
+      AlReanudar.enRef(ref, ref.invalidateSelf);
+      return ref.watch(directorioRepositoryProvider).autoresBloqueados();
     });
 
 /// Reseñas ya cargadas de una clínica y el estado de "cargar más". Un fallo
@@ -172,6 +180,50 @@ class ResenaActions {
     } finally {
       _invalidar(clinicaId);
     }
+  }
+
+  /// Reporta una reseña; `true` si ya estaba reportada. No cambia ninguna
+  /// lista: solo se releen si el servidor la rechazó (quizá ya no existe).
+  Future<bool> reportar({
+    required String resenaId,
+    required MotivoReporte motivo,
+    String? detalle,
+  }) async {
+    try {
+      return await _ref
+          .read(directorioRepositoryProvider)
+          .reportarResena(resenaId: resenaId, motivo: motivo, detalle: detalle);
+    } on DirectorioFailure catch (e) {
+      if (!e.sinConexion) _invalidarListas();
+      rethrow;
+    }
+  }
+
+  Future<void> bloquear(String resenaId) =>
+      _bloqueos((repo) => repo.bloquearAutor(resenaId));
+
+  Future<void> desbloquear(String bloqueoId) =>
+      _bloqueos((repo) => repo.desbloquearAutor(bloqueoId));
+
+  /// Un bloqueo afecta las reseñas de esa persona en todas las clínicas. Sin
+  /// señal no se relee nada: cambiaría lo visible por un error.
+  Future<void> _bloqueos(
+    Future<void> Function(SupabaseDirectorioRepository repo) op,
+  ) async {
+    try {
+      await op(_ref.read(directorioRepositoryProvider));
+    } on DirectorioFailure catch (e) {
+      if (!e.sinConexion) _invalidarListas();
+      rethrow;
+    }
+    _invalidarListas();
+  }
+
+  void _invalidarListas() {
+    _ref.invalidate(clinicaDetalleProvider);
+    _ref.invalidate(resenasClinicaProvider);
+    _ref.invalidate(resenasRecientesProvider);
+    _ref.invalidate(autoresBloqueadosProvider);
   }
 
   void _invalidar(String clinicaId) {

@@ -289,7 +289,7 @@ void main() {
       await c.read(resenaActionsProvider).desbloquear(bloqueados.single.id);
       expect(await c.read(autoresBloqueadosProvider.future), isEmpty);
       await c.read(resenasClinicaProvider('c').future);
-      expect(_cuenta(fake, 'resenas:c'), greaterThanOrEqualTo(6));
+      expect(_cuenta(fake, 'resenas:c'), 5);
     });
 
     test('reportar no relee nada si sale bien', () async {

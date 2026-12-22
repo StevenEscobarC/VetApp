@@ -10,6 +10,7 @@ class Resena {
     required this.actualizadaEn,
     this.comentario,
     this.esMia = false,
+    this.oculta = false,
   });
 
   factory Resena.desdeFila(Map<String, dynamic> fila) {
@@ -24,6 +25,7 @@ class Resena {
       creadaEn: DateTime.parse(fila['created_at'] as String).toUtc(),
       actualizadaEn: DateTime.parse(fila['updated_at'] as String).toUtc(),
       esMia: fila['es_mia'] as bool? ?? false,
+      oculta: fila['oculta'] as bool? ?? false,
     );
   }
 
@@ -34,6 +36,9 @@ class Resena {
   final DateTime creadaEn;
   final DateTime actualizadaEn;
   final bool esMia;
+
+  /// Solo llega en la propia: nadie más la ve ni cuenta en el promedio.
+  final bool oculta;
 
   /// Marca "editada" (UI-SPEC §3.4): el servidor toca `updated_at` al
   /// guardar; un minuto de margen evita marcar la creación misma.
