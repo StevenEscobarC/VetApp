@@ -55,12 +55,14 @@ final citasRevisionProvider = NotifierProvider<CitasRevision, int>(
 
 /// Solicitudes de cita pendientes de toda la clínica (ignora
 /// [filtroAgendaProvider]: cualquier veterinario puede atenderlas). Se
-/// refresca al volver a primer plano y tras cada escritura de citas.
+/// refresca al volver a primer plano, tras cada escritura de citas y junto con
+/// los demás bloques de Inicio.
 final solicitudesProvider = FutureProvider.autoDispose<List<SolicitudCita>>((
   ref,
 ) {
   AlReanudar.enRef(ref, ref.invalidateSelf);
   ref.watch(citasRevisionProvider);
+  ref.watch(inicioRevisionProvider);
   return ref.watch(citaRepositoryProvider).solicitudes();
 });
 
