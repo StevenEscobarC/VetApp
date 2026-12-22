@@ -41,6 +41,12 @@ class CitaDetailScreen extends ConsumerWidget {
     final cita = yaNoExiste ? null : async.value;
     final editable = cita != null && !cita.estado.esTerminal;
     final puede = ref.watch(puedeEscribirProvider);
+    // El equipo se observa desde el primer build y no solo en [_Contenido]:
+    // al abrir por enlace directo la agenda de abajo está en pausa, y si el
+    // equipo carga antes que la cita, leerlo por primera vez en pleno build
+    // lanza "markNeedsBuild() called during build".
+    ref.watch(esClinicaMultiVetProvider);
+    ref.watch(indicesColorVetProvider);
 
     return Scaffold(
       appBar: AppTopBar(
