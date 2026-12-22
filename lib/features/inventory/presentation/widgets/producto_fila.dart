@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../domain/entities/producto.dart';
@@ -78,7 +78,7 @@ class ProductoFila extends StatelessWidget {
                       Text(
                         _meta,
                         style: textTheme.labelLarge?.copyWith(
-                          color: AppColors.textMuted,
+                          color: ColoresTema.textoTenue(context),
                         ),
                       ),
                     ],
@@ -101,7 +101,7 @@ class ProductoFila extends StatelessWidget {
                       Text(
                         p.unidad.etiqueta(p.cantidad),
                         style: textTheme.labelLarge?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],

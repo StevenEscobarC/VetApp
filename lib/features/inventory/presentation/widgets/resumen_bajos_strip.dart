@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 
 /// Tira de alerta de la lista de inventario (INV-02): avisa cuántos productos
@@ -48,11 +49,15 @@ class ResumenBajosStrip extends StatelessWidget {
               ),
             ),
           ),
-          AppButton(
-            label: 'Ver bajos',
-            variant: AppButtonVariant.text,
-            expand: false,
-            onPressed: onVerBajos,
+          // Caja clara fija: el enlace también usa siempre el tono oscuro.
+          TextButtonTheme(
+            data: AppTheme.light.textButtonTheme,
+            child: AppButton(
+              label: 'Ver bajos',
+              variant: AppButtonVariant.text,
+              expand: false,
+              onPressed: onVerBajos,
+            ),
           ),
         ],
       ),

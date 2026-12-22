@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -136,7 +136,7 @@ class _Bloque extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: alto,
     decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
+      color: ColoresTema.superficieSuave(context),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
     ),
   );
@@ -267,14 +267,14 @@ class _CabeceraState extends ConsumerState<_Cabecera> {
               Text(
                 p.unidad.etiqueta(p.cantidad),
                 style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
               const Spacer(),
               Text(
                 'Mínimo ${formatearMiles(p.minimo)}',
                 style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],
@@ -367,7 +367,7 @@ class _Detalles extends StatelessWidget {
                   child: Text(
                     filas[i].$1,
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.textMuted,
+                      color: ColoresTema.textoTenue(context),
                     ),
                   ),
                 ),
@@ -404,7 +404,9 @@ class _Historial extends ConsumerWidget {
       if (movs.isEmpty) {
         cuerpo = Text(
           'Aún no hay movimientos.',
-          style: textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
+          style: textTheme.bodyLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
+          ),
         );
       } else {
         cuerpo = Column(
@@ -418,7 +420,7 @@ class _Historial extends ConsumerWidget {
               Text(
                 'Mostrando los últimos $kMovimientosHistorial movimientos.',
                 style: textTheme.labelLarge?.copyWith(
-                  color: AppColors.textMuted,
+                  color: ColoresTema.textoTenue(context),
                 ),
               ),
           ],

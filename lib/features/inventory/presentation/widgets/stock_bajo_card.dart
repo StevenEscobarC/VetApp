@@ -64,12 +64,14 @@ class StockBajoCard extends ConsumerWidget {
                         ),
                         Text(
                           'Revisa qué hay que reabastecer.',
-                          style: textTheme.bodyLarge,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: AppColors.foreground,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right),
+                  const Icon(Icons.chevron_right, color: AppColors.foreground),
                 ],
               ),
             ),
