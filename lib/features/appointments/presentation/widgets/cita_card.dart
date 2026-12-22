@@ -28,7 +28,8 @@ class CitaCard extends ConsumerWidget {
 
   final Cita cita;
 
-  /// Nombre(s) de la cita anterior con la que esta se cruza (D-09).
+  /// Nombre(s) de la cita anterior, o de la misma hora, con la que esta se
+  /// cruza (D-09).
   final String? cruceCon;
   final VoidCallback? onTap;
 
