@@ -28,8 +28,8 @@ String _sinAcentos(String s) {
   return b.toString();
 }
 
-/// Hoja con búsqueda local (sin tildes ni mayúsculas) sobre la lista de
-/// clientes ya cargada por [clientesProvider].
+/// Hoja con búsqueda local (sin tildes ni mayúsculas) sobre
+/// [todosLosClientesProvider]: lo escrito en la pestaña Clientes no la filtra.
 class ElegirClienteSheet extends ConsumerStatefulWidget {
   const ElegirClienteSheet({super.key});
 
@@ -49,7 +49,7 @@ class _ElegirClienteSheetState extends ConsumerState<ElegirClienteSheet> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final clientes = ref.watch(clientesProvider);
+    final clientes = ref.watch(todosLosClientesProvider);
     final q = _busquedaCtrl.text.trim();
     final qn = _sinAcentos(q);
     final lista = (clientes.value ?? const <Cliente>[])

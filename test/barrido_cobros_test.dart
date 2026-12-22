@@ -108,9 +108,6 @@ List<Override> _overridesForm(FakeCobrosRepository repo) {
     clienteRepositoryProvider.overrideWithValue(
       FakeClienteRepository(clientes: [_laura]),
     ),
-    clientesProvider.overrideWith(
-      () => FakeClientesNotifier(clientes: [_laura]),
-    ),
     mascotaRepositoryProvider.overrideWithValue(FakeMascotaRepository()),
     claveIdempotenciaProvider.overrideWithValue(() => 'clave-${++n}'),
   ];

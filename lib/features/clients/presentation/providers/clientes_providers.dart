@@ -21,6 +21,19 @@ final clienteProvider = FutureProvider.autoDispose.family<Cliente, String>((
   return ref.watch(clienteRepositoryProvider).obtener(id);
 });
 
+/// Todos los clientes de la clínica, por nombre, para la hoja "Elegir
+/// cliente" de cobros, que filtra en memoria sin tildes. Aparte de
+/// [clientesProvider] a propósito: ese comparte la búsqueda escrita en la
+/// pestaña Clientes. El servidor devuelve como mucho 1000 filas por consulta.
+final todosLosClientesProvider = FutureProvider.autoDispose<List<Cliente>>((
+  ref,
+) async {
+  final repo = ref.watch(clienteRepositoryProvider);
+  final clinicaId = (await ref.watch(authProfileProvider.future))?.clinicaId;
+  if (clinicaId == null) return [];
+  return repo.buscar('', clinicaId: clinicaId);
+});
+
 /// Búsqueda instantánea de clientes (CLI-03, D-06): cada tecla llama a
 /// [search], que hace debounce internamente 350ms antes de disparar la
 /// consulta real — la pantalla nunca maneja su propio [Timer]. Un número de
