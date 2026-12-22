@@ -28,18 +28,23 @@ class _AuthEspia extends FakeAuthProfileNotifier {
   }
 }
 
-GrupoMisMascotas _grupo(String id, String nombre, {bool enDirectorio = true}) =>
-    GrupoMisMascotas(
-      clinica: ClinicaVinculada(
-        id: id,
-        nombre: nombre,
-        ciudad: 'Bogotá',
-        telefono: '',
-        enDirectorio: enDirectorio,
-      ),
-      mascotas: const [],
-      citas: const [],
-    );
+GrupoMisMascotas _grupo(
+  String id,
+  String nombre, {
+  bool enDirectorio = true,
+  bool? aceptaSolicitudes,
+}) => GrupoMisMascotas(
+  clinica: ClinicaVinculada(
+    id: id,
+    nombre: nombre,
+    ciudad: 'Bogotá',
+    telefono: '',
+    enDirectorio: enDirectorio,
+    aceptaSolicitudes: aceptaSolicitudes,
+  ),
+  mascotas: const [],
+  citas: const [],
+);
 
 Widget _destino(String texto) => Scaffold(body: Center(child: Text(texto)));
 
@@ -50,6 +55,10 @@ List<RouteBase> _rutas() => [
     builder: (_, state) => _destino('detalle ${state.pathParameters['id']}'),
   ),
   GoRoute(path: '/cliente/vincular', builder: (_, _) => _destino('vincular')),
+  GoRoute(
+    path: '/cliente/bloqueados',
+    builder: (_, _) => _destino('bloqueados'),
+  ),
 ];
 
 List<Override> _overrides(_AuthEspia espia, FakePortalClienteRepository repo) =>
@@ -117,6 +126,33 @@ void main() {
       await tester.tap(find.text('Clínica Árbol'));
       await tester.pumpAndSettle();
       expect(find.text('detalle a1'), findsOneWidget);
+    });
+
+    testWidgets('una vinculada oculta que recibe solicitudes abre su detalle', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        grupos: [
+          _grupo(
+            'z1',
+            'Veterinaria Zeta',
+            enDirectorio: false,
+            aceptaSolicitudes: true,
+          ),
+        ],
+      );
+      await tester.tap(find.text('Veterinaria Zeta'));
+      await tester.pumpAndSettle();
+      expect(find.text('detalle z1'), findsOneWidget);
+    });
+
+    testWidgets('"Autores bloqueados" abre su pantalla', (tester) async {
+      await _pump(tester);
+      await tester.ensureVisible(find.text('Autores bloqueados'));
+      await tester.tap(find.text('Autores bloqueados'));
+      await tester.pumpAndSettle();
+      expect(find.text('bloqueados'), findsOneWidget);
     });
 
     // W-05: la fila es un solo botón y el chevron es decorativo.

@@ -24,6 +24,7 @@ ClinicaVinculada _clinica(
   String id,
   String nombre, {
   bool enDirectorio = true,
+  bool? aceptaSolicitudes,
   String ciudad = 'Bogotá',
 }) => ClinicaVinculada(
   id: id,
@@ -31,6 +32,7 @@ ClinicaVinculada _clinica(
   ciudad: ciudad,
   telefono: '',
   enDirectorio: enDirectorio,
+  aceptaSolicitudes: aceptaSolicitudes,
 );
 
 DateTime _nacidaHace(int anios) {
@@ -210,7 +212,7 @@ void main() {
     expect(find.text('Gato'), findsOneWidget);
   });
 
-  testWidgets('"Ver veterinaria" solo si está en el directorio y navega', (
+  testWidgets('"Ver veterinaria" solo si recibe solicitudes y navega', (
     tester,
   ) async {
     final repo = FakePortalClienteRepository(
@@ -226,6 +228,49 @@ void main() {
     await tester.tap(find.text('Ver veterinaria'));
     await tester.pumpAndSettle();
     expect(find.text('CLINICA k-1'), findsOneWidget);
+  });
+
+  testWidgets('clínica oculta que recibe solicitudes: detalle y solicitud', (
+    tester,
+  ) async {
+    final repo = FakePortalClienteRepository(
+      grupos: [
+        _grupo(
+          _clinica(
+            'k-2',
+            'Veterinaria Oculta',
+            enDirectorio: false,
+            aceptaSolicitudes: true,
+          ),
+        ),
+      ],
+    );
+    await _pump(tester, repo);
+
+    await tester.tap(find.text('Agendar cita'));
+    await tester.pumpAndSettle();
+    expect(find.text('SOLICITAR k-2'), findsOneWidget);
+
+    await _pump(tester, repo);
+    await tester.tap(find.text('Ver veterinaria'));
+    await tester.pumpAndSettle();
+    expect(find.text('CLINICA k-2'), findsOneWidget);
+  });
+
+  testWidgets('con citas próximas también se puede agendar otra', (
+    tester,
+  ) async {
+    final repo = FakePortalClienteRepository(
+      grupos: [
+        _grupo(_clinica('k-1', 'Clínica Sol'), citas: [_confirmada()]),
+      ],
+    );
+    await _pump(tester, repo);
+
+    expect(find.text('Luna · Control'), findsOneWidget);
+    await tester.tap(find.text('Agendar cita'));
+    await tester.pumpAndSettle();
+    expect(find.text('SOLICITAR k-1'), findsOneWidget);
   });
 
   testWidgets('fila solicitada: día + franja, chip Solicitada, sin hora', (
@@ -326,8 +371,8 @@ void main() {
     expect(viva, lessThan(vencida));
   });
 
-  testWidgets('grupo sin citas: texto vacío y "Agendar cita" solo en el '
-      'directorio; sin mascotas: aviso', (tester) async {
+  testWidgets('grupo sin citas: texto vacío y "Agendar cita" solo si recibe '
+      'solicitudes; sin mascotas: aviso', (tester) async {
     final repo = FakePortalClienteRepository(
       grupos: [
         _grupo(_clinica('k-1', 'Clínica Sol')),

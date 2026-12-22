@@ -9,6 +9,7 @@ import 'package:vetapp/features/client_portal/presentation/screens/mis_mascotas_
 import 'package:vetapp/features/client_portal/presentation/screens/vincular_screen.dart';
 import 'package:vetapp/features/clients/presentation/providers/clientes_providers.dart';
 import 'package:vetapp/features/directory/domain/clinica_directorio.dart';
+import 'package:vetapp/features/directory/presentation/screens/autores_bloqueados_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/clinica_detalle_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/directorio_screen.dart';
 import 'package:vetapp/features/directory/presentation/screens/resenas_screen.dart';
@@ -134,6 +135,7 @@ void main() {
       ('/cliente/clinica/c1/resenas', ResenasScreen),
       ('/cliente/clinica/c1/solicitar', SolicitudCitaScreen),
       ('/cliente/mascotas/m1/carne', CarneScreen),
+      ('/cliente/bloqueados', AutoresBloqueadosScreen),
     ]) {
       testWidgets('$ruta es pantalla completa, fuera del shell', (
         tester,
@@ -153,6 +155,7 @@ void main() {
       ('/cliente', DirectorioScreen, '/cliente/clinica/c1'),
       ('/cliente/mascotas', MisMascotasScreen, '/cliente/clinica/c1/solicitar'),
       ('/cliente/cuenta', CuentaScreen, '/cliente/clinica/c1'),
+      ('/cliente/cuenta', CuentaScreen, '/cliente/bloqueados'),
     ]) {
       testWidgets('atrás desde $destino vuelve a $origen con la barra', (
         tester,

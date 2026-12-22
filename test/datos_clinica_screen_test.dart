@@ -22,6 +22,7 @@ import 'package:vetapp/features/clinic/domain/clinica_failure.dart';
 import 'package:vetapp/features/clinic/presentation/providers/clinica_providers.dart';
 import 'package:vetapp/features/clinic/presentation/providers/datos_clinica_providers.dart';
 import 'package:vetapp/features/clinic/presentation/screens/datos_clinica_screen.dart';
+import 'package:vetapp/features/directory/presentation/screens/resenas_screen.dart';
 import 'package:vetapp/features/home/presentation/screens/mas_screen.dart';
 import 'package:vetapp/features/plan/domain/mi_plan.dart';
 import 'package:vetapp/features/patients/presentation/providers/mascota_foto_providers.dart';
@@ -32,6 +33,7 @@ import 'helpers/fake_inventario.dart';
 import 'helpers/fake_auth.dart';
 import 'helpers/fake_citas.dart';
 import 'helpers/fake_clinica.dart';
+import 'helpers/fake_directorio.dart';
 import 'helpers/fake_fotos.dart';
 import 'helpers/fake_recordatorios.dart';
 import 'helpers/fake_plan.dart';
@@ -66,6 +68,7 @@ List<Override> _overrides(
     citaRepositoryProvider.overrideWithValue(FakeCitaRepository()),
     recordatoriosServiceProvider.overrideWithValue(FakeRecordatoriosService()),
     ...planOverrides(plan: plan),
+    ...directorioOverrides(),
     inventarioRepositoryProvider.overrideWithValue(FakeInventarioRepository()),
   ];
 }
@@ -133,6 +136,24 @@ class _AuthRecargable extends FakeAuthProfileNotifier {
 }
 
 void main() {
+  for (final (quien, perfil) in [
+    ('admin', vetProfile),
+    ('colega (solo lectura)', vetColegaProfile),
+  ]) {
+    testWidgets('$quien abre "Reseñas de tu clínica"', (tester) async {
+      await _abrir(
+        tester,
+        FakeClinicaRepository(),
+        FakeClinicaLogoDatasource(),
+        perfil: perfil,
+      );
+      await _tocar(tester, find.text('Reseñas de tu clínica'));
+      final pantalla = tester.widget<ResenasScreen>(find.byType(ResenasScreen));
+      expect(pantalla.clinicaId, 'cli-1');
+      expect(pantalla.propia, isTrue);
+    });
+  }
+
   testWidgets('admin ve los campos prellenados y Agregar logo', (tester) async {
     await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
     expect(find.text('Veterinaria El Roble'), findsOneWidget);

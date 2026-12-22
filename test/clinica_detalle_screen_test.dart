@@ -48,6 +48,7 @@ Resena _resena(
   String autor, {
   int estrellas = 4,
   bool mia = false,
+  bool oculta = false,
 }) => Resena(
   id: id,
   autor: autor,
@@ -56,6 +57,7 @@ Resena _resena(
   creadaEn: _t0,
   actualizadaEn: _t0,
   esMia: mia,
+  oculta: oculta,
 );
 
 ClinicaDirectorio _clinica({
@@ -81,6 +83,8 @@ DetalleClinica _detalle({
   Resena? miResena,
   List<Resena>? recientes,
   int? total,
+  bool enDirectorio = true,
+  bool puedeResenar = true,
 }) {
   final r =
       recientes ??
@@ -95,6 +99,8 @@ DetalleClinica _detalle({
     miResena: miResena,
     recientes: r,
     totalResenas: total ?? 12,
+    enDirectorio: enDirectorio,
+    puedeResenar: puedeResenar,
   );
 }
 
@@ -429,6 +435,190 @@ void main() {
       expect(find.text('Calificar'), findsOneWidget);
       expect(find.byType(ResenaFila), findsNothing);
       expect(find.text('Ver más'), findsNothing);
+    });
+  });
+
+  group('quién puede calificar', () {
+    testWidgets('sin visita: una línea en vez de Calificar', (tester) async {
+      await _pump(
+        tester,
+        _repo(
+          _detalle(
+            clinica: _clinica(calificacion: null, numResenas: 0),
+            recientes: const [],
+            total: 0,
+            puedeResenar: false,
+          ),
+        ),
+      );
+      expect(
+        find.text(
+          'Podrás calificar esta veterinaria después de tu primera visita.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Calificar'), findsNothing);
+      expect(find.text('Sin reseñas todavía'), findsOneWidget);
+      expect(
+        find.text('Sé el primero en calificar esta veterinaria.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('mi reseña oculta: se ve con su nota, sin acciones', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _repo(
+          _detalle(
+            miResena: _resena('m1', 'María G.', mia: true, oculta: true),
+            puedeResenar: false,
+          ),
+        ),
+      );
+      expect(find.text('Comentario de María G.'), findsOneWidget);
+      expect(
+        find.text(
+          'Solo tú ves esta reseña. La ocultamos porque incumple las normas o '
+          'porque la escribiste antes de tu primera visita.',
+        ),
+        findsOneWidget,
+      );
+      for (final accion in ['Editar', 'Eliminar', 'Calificar']) {
+        expect(find.text(accion), findsNothing, reason: accion);
+      }
+    });
+
+    testWidgets('oculta por ser previa a la visita: se puede escribir otra', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _repo(
+          _detalle(
+            miResena: _resena('m1', 'María G.', mia: true, oculta: true),
+          ),
+        ),
+      );
+      expect(
+        find.text(
+          'Ocultamos esta reseña porque la escribiste antes de tu primera '
+          'visita. Ya puedes escribir una nueva para reemplazarla.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Editar'), findsNothing);
+      await tester.tap(find.text('Calificar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Calificar Clínica Sol'), findsOneWidget);
+      expect(find.text('Publicar reseña'), findsOneWidget);
+    });
+  });
+
+  group('clínica fuera del directorio', () {
+    testWidgets('el dueño vinculado ve contacto y agenda, sin reseñas', (
+      tester,
+    ) async {
+      final repo = _repo(
+        _detalle(
+          clinica: _clinica(calificacion: null, numResenas: 0),
+          vinculado: true,
+          recientes: const [],
+          total: 0,
+          enDirectorio: false,
+          puedeResenar: false,
+        ),
+      );
+      await _pump(tester, repo);
+      expect(find.text('Clínica Sol'), findsOneWidget);
+      expect(find.text('Contacto'), findsOneWidget);
+      for (final texto in ['Reseñas', 'Sin reseñas todavía', 'Calificar']) {
+        expect(find.text(texto), findsNothing, reason: texto);
+      }
+      expect(find.textContaining('Podrás calificar'), findsNothing);
+      expect(repo.llamadas, isNot(contains('resenas:c1')));
+
+      await tester.tap(find.text('Agendar cita'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pantalla solicitar c1'), findsOneWidget);
+    });
+  });
+
+  group('menú de una reseña ajena', () {
+    testWidgets('cada ajena tiene menú de 48 con etiqueta; la mía, no', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        _repo(_detalle(miResena: _resena('m1', 'María G.', mia: true))),
+      );
+      expect(find.byIcon(Icons.more_vert), findsNWidgets(3));
+      final menu = find.bySemanticsLabel('Opciones de la reseña de Ana P.');
+      expect(menu, findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('reseña de María G.')), findsNothing);
+      final boton = tester.getSize(
+        find.ancestor(
+          of: find.byIcon(Icons.more_vert).first,
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(boton.width, greaterThanOrEqualTo(48));
+      expect(boton.height, greaterThanOrEqualTo(48));
+      handle.dispose();
+    });
+
+    testWidgets('bloquear: explica, confirma y las reseñas desaparecen', (
+      tester,
+    ) async {
+      final repo = _repo(_detalle());
+      await _pump(tester, repo);
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Reportar reseña'), findsOneWidget);
+      await tester.tap(find.text('Bloquear autor'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Bloquear a Ana P.?'), findsOneWidget);
+      expect(
+        find.text(
+          'Dejarás de ver sus reseñas en todas las veterinarias. No le '
+          'avisaremos y la calificación no cambia. Puedes desbloquear a esta '
+          'persona en Cuenta > Autores bloqueados.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(repo.llamadas, isNot(contains('bloquear:r1')));
+
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bloquear autor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bloquear'));
+      await tester.pumpAndSettle();
+      expect(repo.llamadas, contains('bloquear:r1'));
+      expect(find.text('Ana P.'), findsNothing);
+      expect(find.text('Luis M.'), findsOneWidget);
+      expect(
+        find.text('Autor bloqueado. Ya no verás sus reseñas.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('si bloquear falla, avisa y no quita nada', (tester) async {
+      final repo = _repo(_detalle())
+        ..errorEscritura = const DirectorioFailure(kErrorBloquearAutor);
+      await _pump(tester, repo);
+      await tester.tap(find.byIcon(Icons.more_vert).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bloquear autor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bloquear'));
+      await tester.pumpAndSettle();
+      expect(find.text(kErrorBloquearAutor), findsOneWidget);
+      expect(find.text('Ana P.'), findsOneWidget);
     });
   });
 

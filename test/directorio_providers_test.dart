@@ -5,6 +5,7 @@ import 'package:vetapp/core/data/vinculacion_revision.dart';
 import 'package:vetapp/features/directory/data/repositories/supabase_directorio_repository.dart';
 import 'package:vetapp/features/directory/domain/clinica_directorio.dart';
 import 'package:vetapp/features/directory/domain/directorio_failure.dart';
+import 'package:vetapp/features/directory/domain/moderacion_resenas.dart';
 import 'package:vetapp/features/directory/domain/resena.dart';
 import 'package:vetapp/features/directory/presentation/providers/directorio_providers.dart';
 
@@ -265,6 +266,73 @@ void main() {
       await c.read(resenaActionsProvider).borrar('c');
       await c.read(resenasRecientesProvider('c').future);
       expect(recientes(), 3);
+    });
+  });
+
+  group('moderación', () {
+    test('bloquear quita al autor de las listas y lo agrega a los '
+        'bloqueados', () async {
+      final fake = _fake(resenas: 3);
+      final c = _contenedor(fake);
+      c.listen(resenasRecientesProvider('c'), (_, _) {});
+      c.listen(autoresBloqueadosProvider, (_, _) {});
+      await _releerTodo(c);
+      expect(await c.read(resenasRecientesProvider('c').future), hasLength(3));
+      expect(await c.read(autoresBloqueadosProvider.future), isEmpty);
+
+      await c.read(resenaActionsProvider).bloquear('r0');
+      expect(await c.read(resenasRecientesProvider('c').future), isEmpty);
+      expect((await c.read(resenasClinicaProvider('c').future)).items, isEmpty);
+      final bloqueados = await c.read(autoresBloqueadosProvider.future);
+      expect(bloqueados.single.autor, 'Ana P.');
+
+      await c.read(resenaActionsProvider).desbloquear(bloqueados.single.id);
+      expect(await c.read(autoresBloqueadosProvider.future), isEmpty);
+      await c.read(resenasClinicaProvider('c').future);
+      expect(_cuenta(fake, 'resenas:c'), greaterThanOrEqualTo(6));
+    });
+
+    test('reportar no relee nada si sale bien', () async {
+      final fake = _fake();
+      final c = _contenedor(fake);
+      await _releerTodo(c);
+      final ya = await c
+          .read(resenaActionsProvider)
+          .reportar(resenaId: 'r1', motivo: MotivoReporte.falsa, detalle: 'x');
+      expect(ya, isFalse);
+      await _releerTodo(c);
+      expect(_cuenta(fake, 'resenas:c'), 1);
+      expect(fake.reportadas.single, (
+        resenaId: 'r1',
+        motivo: MotivoReporte.falsa,
+        detalle: 'x',
+      ));
+    });
+
+    test('un fallo del servidor relee las listas; sin señal, no', () async {
+      final fake = _fake();
+      final c = _contenedor(fake);
+      await _releerTodo(c);
+      fake.errorEscritura = const DirectorioFailure(
+        kMensajeSinConexionLectura,
+        sinConexion: true,
+      );
+      final acciones = c.read(resenaActionsProvider);
+      await expectLater(
+        acciones.bloquear('r1'),
+        throwsA(isA<DirectorioFailure>()),
+      );
+      await _releerTodo(c);
+      expect(_cuenta(fake, 'resenas:c'), 1);
+
+      fake.errorEscritura = const DirectorioFailure(kResenaNoDisponible);
+      await expectLater(
+        acciones.reportar(resenaId: 'r1', motivo: MotivoReporte.spam),
+        throwsA(isA<DirectorioFailure>()),
+      );
+      await _releerTodo(c);
+      expect(_cuenta(fake, 'resenas:c'), 2);
+      expect(_cuenta(fake, 'detalle:c'), 2);
     });
   });
 
