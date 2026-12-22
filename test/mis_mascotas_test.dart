@@ -133,15 +133,12 @@ void main() {
     test('acepta_solicitudes manda; si falta, vale en_directorio', () {
       GrupoMisMascotas con(Map<String, dynamic> extra) {
         final json = _grupo();
-        (json['clinica'] as Map<String, dynamic>).addAll(extra);
+        json['clinica'] = {...json['clinica'] as Map, ...extra};
         return GrupoMisMascotas.desdeJson(json);
       }
 
       expect(con({}).clinica.aceptaSolicitudes, isFalse);
-      expect(
-        con({'en_directorio': true}).clinica.aceptaSolicitudes,
-        isTrue,
-      );
+      expect(con({'en_directorio': true}).clinica.aceptaSolicitudes, isTrue);
       final oculta = con({'acepta_solicitudes': true}).clinica;
       expect(oculta.enDirectorio, isFalse);
       expect(oculta.aceptaSolicitudes, isTrue);

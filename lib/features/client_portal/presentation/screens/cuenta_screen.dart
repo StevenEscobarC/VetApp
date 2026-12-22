@@ -85,6 +85,12 @@ class CuentaScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           AppButton(
+            label: 'Autores bloqueados',
+            variant: AppButtonVariant.text,
+            onPressed: () => context.push('/cliente/bloqueados'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
             label: 'Cerrar sesión',
             icon: Icons.logout,
             variant: AppButtonVariant.text,
@@ -176,7 +182,7 @@ class _FilaClinica extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (clinica.enDirectorio)
+            if (clinica.aceptaSolicitudes)
               ExcludeSemantics(
                 child: Icon(
                   Icons.chevron_right,
@@ -187,7 +193,7 @@ class _FilaClinica extends StatelessWidget {
         ),
       ),
     );
-    if (!clinica.enDirectorio) return fila;
+    if (!clinica.aceptaSolicitudes) return fila;
     // Un solo botón para lectores de pantalla (SW-06, brand W-05).
     return Semantics(
       button: true,
