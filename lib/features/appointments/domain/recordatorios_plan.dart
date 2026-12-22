@@ -55,6 +55,10 @@ String cuerpoRecordatorio(Cita cita) {
 /// Recordatorios a programar: solo citas pendiente/confirmada cuyo aviso
 /// ([minutosAntes] antes) cae después de [ahora] y dentro de [horizonte];
 /// las [maximo] más tempranas, en orden ascendente.
+///
+/// Dos uuid pueden dar el mismo [idNotificacion] y una alarma reemplazaría a
+/// la otra: la segunda toma el siguiente id libre. Que ese id dependa de la
+/// lista no deja huérfanas, porque reprogramar siempre cancela todo antes.
 List<NotificacionPlan> planificar(
   Iterable<Cita> citas,
   int minutosAntes,
@@ -63,7 +67,7 @@ List<NotificacionPlan> planificar(
   int maximo = 60,
 }) {
   final limite = ahora.add(horizonte);
-  final planes = <NotificacionPlan>[];
+  final elegidas = <({Cita cita, DateTime cuando})>[];
   for (final c in citas) {
     if (c.estado != EstadoCita.pendiente &&
         c.estado != EstadoCita.confirmada) {
@@ -71,16 +75,27 @@ List<NotificacionPlan> planificar(
     }
     final cuando = c.fechaHora.subtract(Duration(minutes: minutosAntes));
     if (!cuando.isAfter(ahora) || c.fechaHora.isAfter(limite)) continue;
-    planes.add(
+    elegidas.add((cita: c, cuando: cuando));
+  }
+  elegidas.sort((a, b) => a.cuando.compareTo(b.cuando));
+
+  final usados = <int>{};
+  int idLibre(String citaId) {
+    var id = idNotificacion(citaId);
+    while (!usados.add(id)) {
+      id = (id + 1) & 0x7fffffff;
+    }
+    return id;
+  }
+
+  return [
+    for (final (:cita, :cuando) in elegidas.take(maximo))
       NotificacionPlan(
-        id: idNotificacion(c.id),
-        citaId: c.id,
+        id: idLibre(cita.id),
+        citaId: cita.id,
         cuando: cuando,
         titulo: tituloRecordatorio(minutosAntes),
-        cuerpo: cuerpoRecordatorio(c),
+        cuerpo: cuerpoRecordatorio(cita),
       ),
-    );
-  }
-  planes.sort((a, b) => a.cuando.compareTo(b.cuando));
-  return planes.length > maximo ? planes.sublist(0, maximo) : planes;
+  ];
 }
