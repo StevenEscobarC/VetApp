@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -269,7 +269,9 @@ class _ClienteDetailScreenState extends ConsumerState<ClienteDetailScreen> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               kAvisoTelefono,
-              style: textTheme.labelLarge?.copyWith(color: AppColors.warning),
+              style: textTheme.labelLarge?.copyWith(
+                color: ColoresTema.textoAviso(context),
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
@@ -438,7 +440,7 @@ class _ClienteDetailScreenState extends ConsumerState<ClienteDetailScreen> {
               Text(
                 'Usa “Nueva mascota” para agregar la primera.',
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],
@@ -461,7 +463,7 @@ class _ClienteDetailScreenState extends ConsumerState<ClienteDetailScreen> {
                     Text(
                       mascota.especie.etiqueta,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ],

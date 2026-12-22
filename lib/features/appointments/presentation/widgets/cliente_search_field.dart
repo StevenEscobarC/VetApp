@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -70,7 +69,9 @@ class _ClienteSearchFieldState extends ConsumerState<ClienteSearchField> {
         ),
         error: (_, _) => Text(
           'No pudimos buscar clientes. Intenta de nuevo.',
-          style: textTheme.bodyMedium?.copyWith(color: AppColors.destructive),
+          style: textTheme.bodyMedium?.copyWith(
+            color: Theme.of(context).colorScheme.error,
+          ),
         ),
         data: (lista) {
           if (lista.isEmpty) {

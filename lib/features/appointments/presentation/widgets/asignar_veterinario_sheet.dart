@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/status/vet_avatar.dart';
 import '../../../team/domain/miembro.dart';
 
@@ -62,7 +62,7 @@ Future<Miembro?> elegirVeterinario(
                               Text(
                                 '(Tú)',
                                 style: textTheme.labelLarge?.copyWith(
-                                  color: AppColors.textMuted,
+                                  color: ColoresTema.textoTenue(ctx),
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
@@ -72,8 +72,8 @@ Future<Miembro?> elegirVeterinario(
                                   ? Icons.radio_button_checked
                                   : Icons.radio_button_unchecked,
                               color: m.id == seleccionadoId
-                                  ? AppColors.primaryText
-                                  : AppColors.textMuted,
+                                  ? ColoresTema.textoDinero(ctx)
+                                  : ColoresTema.textoTenue(ctx),
                             ),
                           ],
                         ),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/zona_bogota.dart';
@@ -236,7 +236,7 @@ class _ConsultaFormScreenState extends ConsumerState<ConsultaFormScreen> {
                   vertical: AppSpacing.sm,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                  color: ColoresTema.superficieSuave(context),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 ),
                 child: Text(
@@ -275,14 +275,14 @@ class _ConsultaFormScreenState extends ConsumerState<ConsultaFormScreen> {
                     Text(
                       'Agregar más detalles',
                       style: textTheme.labelLarge?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                     Icon(
                       _detallesExpandidos
                           ? Icons.keyboard_arrow_up
                           : Icons.keyboard_arrow_down,
-                      color: AppColors.textMuted,
+                      color: ColoresTema.textoTenue(context),
                     ),
                   ],
                 ),

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/captura_foto.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
@@ -399,7 +399,8 @@ class _FichaRow extends StatelessWidget {
       style: onTapValor == null
           ? textTheme.bodyLarge
           : textTheme.bodyLarge?.copyWith(
-              color: AppColors.primary,
+              // Mismos tonos que textButtonTheme.
+              color: ColoresTema.textoDinero(context),
               fontWeight: FontWeight.w600,
             ),
     );
@@ -407,21 +408,35 @@ class _FichaRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: onTapValor == null
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
           SizedBox(
             width: 150,
             child: Text(
               label,
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
             ),
           ),
           Expanded(
             child: onTapValor == null
                 ? valorWidget
-                : GestureDetector(onTap: onTapValor, child: valorWidget),
+                : InkWell(
+                    onTap: onTapValor,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSpacing.touchTarget,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        heightFactor: 1,
+                        child: valorWidget,
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
@@ -454,7 +469,7 @@ class _HistorialPeso extends ConsumerWidget {
               Text(
                 'Usa “Registrar peso” para agregar el primero.',
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
             ],
@@ -480,7 +495,7 @@ class _HistorialPeso extends ConsumerWidget {
                     Text(
                       formatearFecha(ordenados[i].registradoEn),
                       style: textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ],

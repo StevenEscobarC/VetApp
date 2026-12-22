@@ -51,7 +51,7 @@ class DosisCard extends StatelessWidget {
         : switch (estado) {
             DosisEstado.vencida => AppColors.destructive,
             DosisEstado.proxima => AppColors.warning,
-            DosisEstado.alDia => AppColors.success,
+            DosisEstado.alDia => ColoresTema.textoExito(context),
             _ => ColoresTema.borde(context),
           };
     final colorTexto = anulada ? ColoresTema.textoTenue(context) : null;
@@ -138,7 +138,9 @@ class DosisCard extends StatelessWidget {
                                   child: Text(
                                     'Anular dosis',
                                     style: textTheme.bodyLarge?.copyWith(
-                                      color: AppColors.destructive,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
                                     ),
                                   ),
                                 ),
@@ -170,7 +172,7 @@ class DosisCard extends StatelessWidget {
                                 Text(
                                   textoVencimiento(proxima, hoy),
                                   style: textTheme.labelMedium?.copyWith(
-                                    color: AppColors.destructive,
+                                    color: Theme.of(context).colorScheme.error,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),

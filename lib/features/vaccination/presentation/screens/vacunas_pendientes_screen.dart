@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -127,7 +127,7 @@ class _VacunasPendientesScreenState
                       Text(
                         'No hay vacunas vencidas ni próximas en la clínica.',
                         style: textTheme.bodyLarge?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],
@@ -149,7 +149,7 @@ class _VacunasPendientesScreenState
                         'Se ocultan las vacunas vencidas hace más de 6 meses. '
                         'Siguen marcadas en cada carné.',
                         style: textTheme.labelMedium?.copyWith(
-                          color: AppColors.textMuted,
+                          color: ColoresTema.textoTenue(context),
                         ),
                       ),
                     ],
@@ -190,7 +190,7 @@ class _SkeletonTile extends StatelessWidget {
       height: h,
       width: w,
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: ColoresTema.superficieSuave(context),
         borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       ),
     );

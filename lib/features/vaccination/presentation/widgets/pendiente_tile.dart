@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/utils/zona_bogota.dart';
@@ -156,7 +156,7 @@ class PendienteTile extends ConsumerWidget {
                     Text(
                       _p.clienteNombre,
                       style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ],
@@ -174,19 +174,25 @@ class PendienteTile extends ConsumerWidget {
           Text(
             _vencimiento(hoy),
             style: textTheme.labelMedium?.copyWith(
-              color: vencida ? AppColors.destructive : AppColors.textSecondary,
+              color: vencida
+                  ? Theme.of(context).colorScheme.error
+                  : ColoresTema.textoSecundario(context),
             ),
           ),
           if (enviado != null) ...[
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
-                const Icon(Icons.history, size: 16, color: AppColors.textMuted),
+                Icon(
+                  Icons.history,
+                  size: 16,
+                  color: ColoresTema.textoTenue(context),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   'Recordatorio enviado el ${formatearFecha(aBogota(enviado))}',
                   style: textTheme.labelMedium?.copyWith(
-                    color: AppColors.textMuted,
+                    color: ColoresTema.textoTenue(context),
                   ),
                 ),
               ],
@@ -214,7 +220,7 @@ class PendienteTile extends ConsumerWidget {
                     Text(
                       'Sin teléfono',
                       style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.textMuted,
+                        color: ColoresTema.textoTenue(context),
                       ),
                     ),
                 ],

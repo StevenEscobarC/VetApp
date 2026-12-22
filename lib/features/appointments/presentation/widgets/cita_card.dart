@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -100,16 +100,16 @@ class CitaCard extends ConsumerWidget {
                 ),
                 if (retirado && !cita.estado.esTerminal) ...[
                   const SizedBox(width: AppSpacing.xs),
-                  const Icon(
+                  Icon(
                     Icons.warning_amber_outlined,
                     size: 16,
-                    color: AppColors.warning,
+                    color: ColoresTema.iconoAviso(context),
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Text(
                     'Sin atender',
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.primaryText,
+                      color: ColoresTema.textoAviso(context),
                     ),
                   ),
                 ],
@@ -126,7 +126,9 @@ class CitaCard extends ConsumerWidget {
           Text(
             '${cita.clienteNombre} · ${cita.motivo}',
             style: textTheme.bodyMedium?.copyWith(
-              color: apagada ? AppColors.textMuted : AppColors.textSecondary,
+              color: apagada
+                  ? ColoresTema.textoTenue(context)
+                  : ColoresTema.textoSecundario(context),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -135,7 +137,7 @@ class CitaCard extends ConsumerWidget {
               Icon(
                 domicilio ? Icons.home_outlined : Icons.storefront_outlined,
                 size: 16,
-                color: AppColors.textMuted,
+                color: ColoresTema.textoTenue(context),
               ),
               const SizedBox(width: AppSpacing.xs),
               Expanded(
@@ -144,7 +146,7 @@ class CitaCard extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textMuted,
+                    color: ColoresTema.textoTenue(context),
                   ),
                 ),
               ),
@@ -154,17 +156,17 @@ class CitaCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.warning_amber_outlined,
                   size: 16,
-                  color: AppColors.warning,
+                  color: ColoresTema.iconoAviso(context),
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     'Se cruza con $cruceCon',
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.primaryText,
+                      color: ColoresTema.textoAviso(context),
                     ),
                   ),
                 ),
@@ -175,14 +177,18 @@ class CitaCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
-                const Icon(Icons.done_all, size: 16, color: AppColors.success),
+                Icon(
+                  Icons.done_all,
+                  size: 16,
+                  color: ColoresTema.textoExito(context),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     'Recordatorio enviado '
                     '${fechaHoraCorta(aBogota(cita.recordatorioEnviadoAt!))}',
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.textMuted,
+                      color: ColoresTema.textoTenue(context),
                     ),
                   ),
                 ),
@@ -191,7 +197,7 @@ class CitaCard extends ConsumerWidget {
           ],
           if (!cita.estado.esTerminal) ...[
             const SizedBox(height: AppSpacing.sm),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: ColoresTema.borde(context)),
             const SizedBox(height: AppSpacing.xs),
             Wrap(
               spacing: AppSpacing.sm,
@@ -274,7 +280,9 @@ class CitaCard extends ConsumerWidget {
             width: 4,
             child: IgnorePointer(
               child: ColoredBox(
-                color: retirado ? AppColors.border : VetAvatar.colorDe(indice),
+                color: retirado
+                    ? ColoresTema.borde(context)
+                    : VetAvatar.colorDe(indice),
               ),
             ),
           ),

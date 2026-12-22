@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
@@ -161,14 +161,14 @@ class _ClientesBody extends ConsumerWidget {
                 Text(
                   cliente.telefono,
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: ColoresTema.textoSecundario(context),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   _mascotasLabel(cliente.numeroMascotas),
                   style: textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textMuted,
+                    color: ColoresTema.textoTenue(context),
                   ),
                 ),
               ],

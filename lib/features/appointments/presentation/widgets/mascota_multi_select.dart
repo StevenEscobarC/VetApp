@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../patients/domain/entities/mascota.dart';
@@ -82,7 +81,7 @@ class MascotaMultiSelect extends StatelessWidget {
             child: Text(
               'Elige al menos una mascota.',
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.destructive,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
           ),

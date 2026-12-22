@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../domain/duraciones.dart';
 import '../../domain/entities/protocolo.dart';
@@ -54,7 +54,7 @@ class ProtocoloTile extends StatelessWidget {
                   Text(
                     resumenProtocolo(protocolo),
                     style: textTheme.labelLarge?.copyWith(
-                      color: AppColors.textSecondary,
+                      color: ColoresTema.textoSecundario(context),
                     ),
                   ),
                 ],
@@ -68,13 +68,13 @@ class ProtocoloTile extends StatelessWidget {
                   vertical: AppSpacing.xs,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
+                  color: ColoresTema.superficieSuave(context),
                   borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
                 ),
                 child: Text(
                   'Personalizado',
                   style: textTheme.labelLarge?.copyWith(
-                    color: AppColors.primaryText,
+                    color: ColoresTema.textoDinero(context),
                   ),
                 ),
               ),

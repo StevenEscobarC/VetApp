@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../../../core/widgets/status/dosis_estado_chip.dart';
@@ -45,7 +45,7 @@ class CarneResumenSection extends ConsumerWidget {
               Text(
                 '$activas dosis',
                 style: textTheme.labelMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
           ],
@@ -105,7 +105,7 @@ class _Resumen extends StatelessWidget {
                   ? Text(
                       'Sin vacunas registradas',
                       style: textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     )
                   : Wrap(
@@ -117,13 +117,16 @@ class _Resumen extends StatelessWidget {
                           Text(
                             '${carne.pendientes} pendientes',
                             style: textTheme.labelMedium?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: ColoresTema.textoSecundario(context),
                             ),
                           ),
                       ],
                     ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+            Icon(
+              Icons.chevron_right,
+              color: ColoresTema.textoSecundario(context),
+            ),
           ],
         ),
       ),
@@ -157,16 +160,16 @@ class CarneBadge extends ConsumerWidget {
       contenido = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outline,
             size: 16,
-            color: AppColors.success,
+            color: ColoresTema.textoExito(context),
           ),
           const SizedBox(width: AppSpacing.xs),
           Text(
             'Vacunas al día',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.success,
+              color: ColoresTema.textoExito(context),
               fontWeight: FontWeight.w600,
             ),
           ),

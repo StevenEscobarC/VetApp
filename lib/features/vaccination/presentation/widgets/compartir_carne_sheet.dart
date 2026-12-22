@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/carne_config.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/compartir.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
@@ -229,7 +229,7 @@ class _CompartirCarneSheetState extends ConsumerState<_CompartirCarneSheet> {
             child: Text(
               'No pudimos crear el enlace. Intenta de nuevo.',
               style: textTheme.labelLarge?.copyWith(
-                color: AppColors.destructive,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
           ),
@@ -256,7 +256,7 @@ class _CompartirCarneSheetState extends ConsumerState<_CompartirCarneSheet> {
           Text(
             'Creando enlace...',
             style: textTheme.labelLarge?.copyWith(
-              color: AppColors.textSecondary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
         ],
@@ -267,11 +267,15 @@ class _CompartirCarneSheetState extends ConsumerState<_CompartirCarneSheet> {
       children: [
         Text(
           _linkCorto(token),
-          style: textTheme.labelLarge?.copyWith(color: AppColors.textSecondary),
+          style: textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoSecundario(context),
+          ),
         ),
         Text(
           'Quien tenga el enlace podrá ver el carné.',
-          style: textTheme.labelLarge?.copyWith(color: AppColors.textMuted),
+          style: textTheme.labelLarge?.copyWith(
+            color: ColoresTema.textoTenue(context),
+          ),
         ),
       ],
     );
@@ -300,10 +304,10 @@ class _Fila extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final habilitada = onTap != null || cargando;
     final color = !habilitada
-        ? AppColors.textMuted
+        ? ColoresTema.textoTenue(context)
         : destructiva
-        ? AppColors.destructive
-        : AppColors.foreground;
+        ? Theme.of(context).colorScheme.error
+        : Theme.of(context).colorScheme.onSurface;
     return Semantics(
       enabled: habilitada,
       child: InkWell(
@@ -328,8 +332,8 @@ class _Fila extends StatelessWidget {
                         detalle!,
                         style: textTheme.labelLarge?.copyWith(
                           color: habilitada
-                              ? AppColors.textSecondary
-                              : AppColors.textMuted,
+                              ? ColoresTema.textoSecundario(context)
+                              : ColoresTema.textoTenue(context),
                         ),
                       ),
                   ],
@@ -342,7 +346,10 @@ class _Fila extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               else if (!destructiva)
-                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                Icon(
+                  Icons.chevron_right,
+                  color: ColoresTema.textoTenue(context),
+                ),
             ],
           ),
         ),
