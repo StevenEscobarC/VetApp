@@ -96,8 +96,28 @@ class _RepoLento extends FakeClienteRepository {
   }
 }
 
+/// La subida de la foto no termina hasta completar [bloqueo].
+class _FotosLentas extends FakeMascotaFotoDatasource {
+  final bloqueo = Completer<void>();
+
+  @override
+  Future<String> upload({
+    required String clinicaId,
+    required String mascotaId,
+    required Uint8List bytes,
+  }) async {
+    await bloqueo.future;
+    return super.upload(
+      clinicaId: clinicaId,
+      mascotaId: mascotaId,
+      bytes: bytes,
+    );
+  }
+}
+
 Widget _app(
   String inicio, {
+  FakeMascotaFotoDatasource? fotos,
   FakeClienteRepository? clientes,
   Uint8List? foto,
 }) => routerHarness(
@@ -123,7 +143,7 @@ Widget _app(
       FakeMascotaRepository(mascotas: [mascotaRocky]),
     ),
     mascotaFotoDatasourceProvider.overrideWithValue(
-      FakeMascotaFotoDatasource(),
+      fotos ?? FakeMascotaFotoDatasource(),
     ),
     capturadorFotoProvider.overrideWithValue(capturadorFalso(foto)),
     consultaRepositoryProvider.overrideWithValue(FakeConsultaRepository()),
@@ -251,5 +271,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(recargadas, containsAll(['agenda', 'detalle de cita']));
+  });
+
+  testWidgets('salir del formulario mientras sube la foto no deja datos '
+      'viejos (M-2)', (tester) async {
+    _pantallaAlta(tester);
+    final fotos = _FotosLentas();
+    await tester.pumpWidget(
+      _app('/pacientes/m-1/editar', foto: kFotoPrueba, fotos: fotos),
+    );
+    await tester.pumpAndSettle();
+    final recargadas = await _observar(tester, _trasMascota);
+
+    await tester.enterText(find.byType(TextFormField).first, 'Rocko');
+    await tester.tap(find.byIcon(Icons.camera_alt_outlined).last);
+    await tester.pumpAndSettle();
+    await _guardar(tester);
+    await tester.pump();
+    GoRouter.of(tester.element(find.byType(AppButton).first)).go('/fuera');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    fotos.bloqueo.complete();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(fotos.uploads, hasLength(1));
+    expect(_trasMascota.keys.toSet().difference(recargadas), isEmpty);
   });
 }
