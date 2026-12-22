@@ -101,6 +101,23 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     });
   }
 
+  /// Relee la semana y las solicitudes. Termina con la primera respuesta: el
+  /// `future` del provider esperaría todos los reintentos automáticos (unos
+  /// 45 s sin señal) con el indicador girando.
+  Future<void> _refrescar() async {
+    final semana = agendaSemanaProvider(_lunes);
+    final respuesta = Completer<void>();
+    ref.invalidate(solicitudesProvider);
+    ref.invalidate(semana);
+    final escucha = ref.listenManual(semana, (_, s) {
+      if (!respuesta.isCompleted && (!s.isLoading || s.retrying)) {
+        respuesta.complete();
+      }
+    });
+    await respuesta.future;
+    escucha.close();
+  }
+
   Future<void> _vacunar() async {
     if (!await asegurarEscritura(
       context,
@@ -135,7 +152,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     final yoId =
         ref.watch(authProfileProvider.select((a) => a.value?.id)) ?? '';
 
-    final todas = citasAsync.asData?.value;
+    final todas = citasAsync.value;
     final citas = todas == null
         ? null
         : citasVisibles(todas, filtro: filtro, yoId: yoId, multiVet: multiVet);
@@ -199,8 +216,10 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Expanded(
+          _ListaRefrescable(
+            onRefresh: _refrescar,
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
                 AppSpacing.sm,
@@ -270,7 +289,18 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     DateTime ahora,
     bool verTodas,
   ) {
+    // Un refresco fallido (sin señal) avisa sin borrar las citas ya cargadas.
+    if (citasAsync.hasError && citasAsync.hasValue) {
+      List<Widget> parte(AsyncValue<List<Cita>> estado) =>
+          _cuerpo(estado, delDia, misDelDia, hoy, ahora, verTodas);
+      return [
+        ...parte(AsyncError(citasAsync.error!, citasAsync.stackTrace!)),
+        const SizedBox(height: AppSpacing.md),
+        ...parte(AsyncData(citasAsync.requireValue)),
+      ];
+    }
     return citasAsync.when(
+      skipLoadingOnReload: true,
       loading: () => [
         for (var i = 0; i < 3; i++) ...[
           const _CitaSkeleton(),
@@ -590,6 +620,28 @@ class _Vacio extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Zona de la lista del día que ocupa el alto restante y se recarga al
+/// deslizar hacia abajo.
+class _ListaRefrescable extends StatelessWidget {
+  const _ListaRefrescable({required this.onRefresh, required this.child});
+
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: RefreshIndicator(
+        color: scheme.primary,
+        backgroundColor: scheme.surface,
+        onRefresh: onRefresh,
+        child: child,
       ),
     );
   }

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
@@ -91,6 +94,23 @@ Widget _agendaAviso(FakeCitaRepository repo, {bool soloLectura = false}) =>
         ...planOverrides(plan: soloLectura ? planSoloLectura : null),
       ],
     );
+
+/// Agenda que cambia entre lecturas: [bloqueo] retiene la siguiente y [fallo]
+/// la hace fallar.
+class _RepoRecarga extends FakeCitaRepository {
+  _RepoRecarga({super.citas});
+
+  Completer<void>? bloqueo;
+  Object? fallo;
+
+  @override
+  Future<List<Cita>> entre(DateTime inicioUtc, DateTime finUtc) async {
+    final citas = await super.entre(inicioUtc, finUtc);
+    await bloqueo?.future;
+    if (fallo != null) throw fallo!;
+    return citas;
+  }
+}
 
 void main() {
   group('AgendaScreen - aviso de solicitudes', () {
@@ -304,6 +324,148 @@ void main() {
       final horas = citas.map((c) => c.fechaHora).toList();
       expect([...horas]..sort(), horas);
       expect(citas.first.id, citaLunaHoy.id);
+    });
+  });
+
+  group('AgendaScreen - refresco (I-8)', () {
+    Future<void> reanudar(WidgetTester tester) async {
+      for (final estado in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+      }
+      await tester.pump();
+    }
+
+    Future<void> deslizar(WidgetTester tester) async {
+      await tester.fling(
+        find.text('Hoy, mié 30/09'),
+        const Offset(0, 1200),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('al volver a primer plano relee la semana sin quitar lo que '
+        'se ve', (tester) async {
+      _pantallaGrande(tester);
+      final repo = _RepoRecarga(citas: [citaLunaHoy]);
+      await tester.pumpWidget(_agenda(repo));
+      await tester.pumpAndSettle();
+      expect(find.text('1 cita'), findsOneWidget);
+
+      repo
+        ..citas.add(citaRockyLunaHoy)
+        ..bloqueo = Completer<void>();
+      await reanudar(tester);
+      expect(repo.consultasEntre, hasLength(2));
+      expect(find.text('1 cita'), findsOneWidget);
+      expect(find.text('Luna'), findsOneWidget);
+
+      repo.bloqueo!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('2 citas'), findsOneWidget);
+    });
+
+    testWidgets('deslizar relee la semana y las solicitudes', (tester) async {
+      _pantallaGrande(tester);
+      final repo = _RepoRecarga(citas: [citaLunaHoy]);
+      await tester.pumpWidget(_agenda(repo));
+      await tester.pumpAndSettle();
+      final solicitudes = repo.lecturasSolicitudes;
+
+      repo
+        ..citas.add(citaRockyLunaHoy)
+        ..bloqueo = Completer<void>();
+      await deslizar(tester);
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.text('1 cita'), findsOneWidget);
+
+      repo.bloqueo!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('2 citas'), findsOneWidget);
+      expect(repo.lecturasSolicitudes, greaterThan(solicitudes));
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+    });
+
+    testWidgets('un día vacío también se puede deslizar', (tester) async {
+      _pantallaGrande(tester);
+      final repo = _RepoRecarga();
+      await tester.pumpWidget(_agenda(repo));
+      await tester.pumpAndSettle();
+      await deslizar(tester);
+      await tester.pumpAndSettle();
+      expect(repo.consultasEntre, hasLength(2));
+    });
+
+    testWidgets('si el refresco falla avisa sin borrar las citas, y '
+        'Reintentar lo quita', (tester) async {
+      const aviso = 'No pudimos cargar la agenda. Intenta de nuevo.';
+      _pantallaGrande(tester);
+      final repo = _RepoRecarga(citas: [citaLunaHoy]);
+      await tester.pumpWidget(_agenda(repo));
+      await tester.pumpAndSettle();
+
+      repo.fallo = const CitaFailure('sin red');
+      await deslizar(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(aviso), findsOneWidget);
+      expect(find.text('Luna'), findsOneWidget);
+      expect(find.text('1 cita'), findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+
+      repo.fallo = null;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(find.text(aviso), findsNothing);
+      expect(find.text('Luna'), findsOneWidget);
+    });
+
+    testWidgets('con los reintentos automáticos de la app el aviso sale al '
+        'primer fallo y el indicador no se queda girando', (tester) async {
+      _pantallaGrande(tester);
+      final repo = _RepoRecarga(citas: [citaLunaHoy]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            citaRepositoryProvider.overrideWithValue(repo),
+            clockProvider.overrideWithValue(() => deBogota(2026, 9, 30, 9, 35)),
+          ],
+          child: MaterialApp.router(
+            routerConfig: GoRouter(
+              initialLocation: '/agenda',
+              routes: [agendaRoute],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('Luna'), findsOneWidget);
+
+      repo.fallo = const CitaFailure('sin red');
+      await deslizar(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        find.text('No pudimos cargar la agenda. Intenta de nuevo.'),
+        findsOneWidget,
+      );
+      expect(find.text('Luna'), findsOneWidget);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+
+      // La señal vuelve: el reintento automático quita el aviso solo.
+      repo.fallo = null;
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pump();
+      expect(find.textContaining('No pudimos'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 1));
     });
   });
 

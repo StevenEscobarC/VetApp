@@ -21,6 +21,7 @@ import '../../../plan/presentation/widgets/control_escritura.dart';
 import '../../domain/cliente_failure.dart';
 import '../../domain/entities/cliente.dart';
 import '../providers/clientes_providers.dart';
+import '../providers/refrescar_fichas.dart';
 import '../widgets/vinculacion_sheet.dart';
 
 /// Ficha de cliente (CLI-02: ver/editar; CLI-04: sus mascotas; CLI-05: lado
@@ -183,10 +184,12 @@ class _ClienteDetailScreenState extends ConsumerState<ClienteDetailScreen> {
       numeroMascotas: original.numeroMascotas,
     );
 
+    final refrescar = ref.read(refrescarFichasProvider);
     try {
       final resultado = await ref
           .read(clienteRepositoryProvider)
           .actualizar(actualizado);
+      refrescar.trasEditarCliente(original.id);
       if (!mounted) return;
       setState(() {
         _original = resultado;
@@ -195,8 +198,6 @@ class _ClienteDetailScreenState extends ConsumerState<ClienteDetailScreen> {
         _telefonoCtrl.text = resultado.telefono;
         _cedulaCtrl.text = _cedulaParaMostrar(resultado.cedula);
       });
-      ref.invalidate(clienteProvider(widget.clienteId));
-      ref.read(clientesProvider.notifier).refrescar();
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Cambios guardados')));

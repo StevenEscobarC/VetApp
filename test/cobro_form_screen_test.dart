@@ -141,9 +141,6 @@ List<Override> _overrides({
     clienteRepositoryProvider.overrideWithValue(
       FakeClienteRepository(clientes: [_laura, _pedro]),
     ),
-    clientesProvider.overrideWith(
-      () => FakeClientesNotifier(clientes: [_laura, _pedro]),
-    ),
     mascotaRepositoryProvider.overrideWithValue(
       FakeMascotaRepository(mascotas: [_rocky, _luna]),
     ),

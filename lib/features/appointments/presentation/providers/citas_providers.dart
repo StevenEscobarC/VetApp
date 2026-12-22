@@ -22,9 +22,11 @@ final citaRepositoryProvider = Provider<SupabaseCitaRepository>((ref) {
 
 /// Citas de la semana LUN-DOM que empieza en [lunes] (un `DateTime.utc` de
 /// la fecha de Bogotá), ordenadas por hora ascendente. Solo RLS aísla por
-/// clínica — no hay filtro de clínica en el cliente.
+/// clínica — no hay filtro de clínica en el cliente. Se relee al volver a
+/// primer plano: un colega o el dueño pudieron cambiar la agenda.
 final agendaSemanaProvider = FutureProvider.autoDispose
     .family<List<Cita>, DateTime>((ref, lunes) async {
+      AlReanudar.enRef(ref, ref.invalidateSelf);
       final rango = rangoSemanaUtc(lunes);
       final citas = await ref
           .watch(citaRepositoryProvider)
@@ -53,12 +55,14 @@ final citasRevisionProvider = NotifierProvider<CitasRevision, int>(
 
 /// Solicitudes de cita pendientes de toda la clínica (ignora
 /// [filtroAgendaProvider]: cualquier veterinario puede atenderlas). Se
-/// refresca al volver a primer plano y tras cada escritura de citas.
+/// refresca al volver a primer plano, tras cada escritura de citas y junto con
+/// los demás bloques de Inicio.
 final solicitudesProvider = FutureProvider.autoDispose<List<SolicitudCita>>((
   ref,
 ) {
   AlReanudar.enRef(ref, ref.invalidateSelf);
   ref.watch(citasRevisionProvider);
+  ref.watch(inicioRevisionProvider);
   return ref.watch(citaRepositoryProvider).solicitudes();
 });
 

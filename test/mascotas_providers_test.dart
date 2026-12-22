@@ -170,6 +170,8 @@ void main() {
         final container = _containerWith(repo: repo);
         addTearDown(container.dispose);
 
+        // La pestaña montada: sin quien escuche, el provider se desecha.
+        container.listen(mascotasProvider, (_, _) {});
         await container.read(mascotasProvider.future);
         expect(repo.busquedas, hasLength(1));
 

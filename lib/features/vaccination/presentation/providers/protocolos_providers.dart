@@ -2,15 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../domain/entities/protocolo.dart';
+import 'invalidar_vacunas.dart';
 import 'vacuna_providers.dart';
 
-/// Escrituras del catálogo de protocolos. Cada una invalida el catálogo para
-/// que la lista y las próximas dosis (derivadas en el servidor, D-02) se
-/// refresquen.
+/// Escrituras del catálogo de protocolos. Cada una invalida el catálogo y las
+/// lecturas con próximas dosis (alertas, insignias y carnés): el servidor
+/// deriva sus fechas del protocolo (D-02).
 class ProtocolosActions {
   ProtocolosActions(this._ref);
 
   final Ref _ref;
+
+  void _refrescar() {
+    _ref.invalidate(protocolosProvider);
+    invalidarVacunas(_ref);
+  }
 
   Future<String> guardar({
     String? codigo,
@@ -34,18 +40,18 @@ class ProtocolosActions {
           intervaloRefuerzoDias: intervaloRefuerzoDias,
           opcionesDuracionDias: opcionesDuracionDias,
         );
-    _ref.invalidate(protocolosProvider);
+    _refrescar();
     return r;
   }
 
   Future<void> restablecer(String codigo) async {
     await _ref.read(vacunaRepositoryProvider).restablecerProtocolo(codigo);
-    _ref.invalidate(protocolosProvider);
+    _refrescar();
   }
 
   Future<void> desactivar(String codigo) async {
     await _ref.read(vacunaRepositoryProvider).desactivarProtocolo(codigo);
-    _ref.invalidate(protocolosProvider);
+    _refrescar();
   }
 }
 

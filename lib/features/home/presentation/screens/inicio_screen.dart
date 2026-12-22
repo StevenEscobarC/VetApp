@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../appointments/presentation/widgets/solicitudes_aviso.dart';
 import '../../../auth/data/repositories/supabase_auth_repository.dart'
     show AuthProfile;
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -30,7 +31,8 @@ import '../widgets/inicio_encabezado.dart';
 import '../widgets/metricas_mes.dart';
 import '../widgets/proximas_citas.dart';
 
-/// Inicio de la Fase 8 (D-12): saludo, aviso de plan, cifras reales del mes,
+/// Inicio de la Fase 8 (D-12): saludo, aviso de plan, solicitudes de cita por
+/// responder, cifras reales del mes,
 /// accesos rápidos, próximas citas y alertas. Cada bloque falla solo (D-14) y todo se recarga al
 /// deslizar hacia abajo o al volver la app a primer plano (D-13).
 class InicioScreen extends ConsumerStatefulWidget {
@@ -184,6 +186,9 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
             const SizedBox(height: AppSpacing.sm),
           ] else
             const SizedBox(height: AppSpacing.lg),
+          const SolicitudesAviso(
+            margen: EdgeInsets.only(bottom: AppSpacing.lg),
+          ),
           const MetricasMes(),
           // Vacunar vive en los accesos rápidos (D-10), con su candado.
           const SizedBox(height: AppSpacing.lg),

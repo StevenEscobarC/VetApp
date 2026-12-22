@@ -6,6 +6,7 @@ import 'package:vetapp/features/vaccination/domain/entities/protocolo.dart';
 import 'package:vetapp/features/vaccination/presentation/providers/alertas_providers.dart';
 import 'package:vetapp/features/vaccination/presentation/providers/anular_dosis_providers.dart';
 import 'package:vetapp/features/vaccination/presentation/providers/dosis_cita_providers.dart';
+import 'package:vetapp/features/vaccination/presentation/providers/protocolos_providers.dart';
 import 'package:vetapp/features/vaccination/presentation/providers/registrar_dosis_providers.dart';
 import 'package:vetapp/features/vaccination/presentation/providers/vacuna_providers.dart';
 
@@ -129,4 +130,36 @@ void main() {
     expect(_veces(repo, 'resumen'), 4);
     expect(_veces(repo, 'pendientes'), 4);
   });
+
+  final escriturasProtocolo = <String, Future<void> Function(ProtocolosActions)>{
+    'guardar': (a) => a.guardar(
+      codigo: 'polivalente',
+      nombre: 'Polivalente',
+      tipo: TipoDosis.vacuna,
+      especies: const ['perro'],
+      dosisSerie: 3,
+      intervaloSerieDias: 21,
+      intervaloRefuerzoDias: 365,
+      opcionesDuracionDias: const [],
+    ),
+    'restablecer': (a) => a.restablecer('polivalente'),
+    'desactivar': (a) => a.desactivar('polivalente'),
+  };
+  for (final MapEntry(key: nombre, value: escribir)
+      in escriturasProtocolo.entries) {
+    test('$nombre un protocolo refresca alertas, insignias y carné, cuyas '
+        'fechas dependen de él (M-1)', () async {
+      final repo = FakeVacunaRepository(carnes: {'m-1': _carne});
+      final c = _contenedor(repo);
+      await _cargar(c);
+
+      await escribir(c.read(protocolosActionsProvider));
+      await _cargar(c);
+
+      expect(_veces(repo, 'resumen'), 2);
+      expect(_veces(repo, 'pendientes'), 2);
+      expect(_veces(repo, 'resumenPorMascota'), 2);
+      expect(_veces(repo, 'carne'), 2);
+    });
+  }
 }

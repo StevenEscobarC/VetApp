@@ -15,13 +15,23 @@ String conteoSolicitudes(int n) => switch (n) {
   _ => '$n solicitudes de cita',
 };
 
-/// Aviso de solicitudes de cita en la Agenda (UI-SPEC §10.1, D-09): primer
-/// elemento del cuerpo, solo cuando hay solicitudes. Es una señal
+/// Aviso de solicitudes de cita en la Agenda (UI-SPEC §10.1, D-09) y en
+/// Inicio: primer elemento del cuerpo, solo cuando hay solicitudes. Es una señal
 /// secundaria, así que se oculta al cargar, ante error y con 0 (la pantalla
 /// de solicitudes tiene su propio error). No depende del día ni del filtro
 /// Mías/Todas, y en solo lectura sigue visible: leer nunca se bloquea.
 class SolicitudesAviso extends ConsumerWidget {
-  const SolicitudesAviso({super.key});
+  const SolicitudesAviso({
+    super.key,
+    this.margen = const EdgeInsets.only(
+      left: AppSpacing.md,
+      right: AppSpacing.md,
+      bottom: AppSpacing.sm,
+    ),
+  });
+
+  /// Espacio exterior; desaparece con el aviso para no dejar hueco.
+  final EdgeInsets margen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,11 +46,7 @@ class SolicitudesAviso extends ConsumerWidget {
         ? '1 solicitud de cita pendiente de respuesta. Abre la lista'
         : '$n solicitudes de cita pendientes de respuesta. Abre la lista';
     return Padding(
-      padding: const EdgeInsets.only(
-        left: AppSpacing.md,
-        right: AppSpacing.md,
-        bottom: AppSpacing.sm,
-      ),
+      padding: margen,
       child: Semantics(
         button: true,
         label: semantica,
