@@ -41,7 +41,8 @@
 -- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
 -- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
 -- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
--- Backend de lanzamiento (bloque T75..T92): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro); reseñas solo tras una visita, moderación, reportes, bloqueo de autores y reseñas de la propia clínica; solicitudes del dueño vinculado a una clínica oculta. Total esperado: 353.
+-- Backend de lanzamiento (bloque T75..T92): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro); reseñas solo tras una visita, moderación, reportes, bloqueo de autores y reseñas de la propia clínica; solicitudes del dueño vinculado a una clínica oculta.
+-- Eliminar cuenta (bloque T93..T107): contraseña reciente, dueño en varias clínicas, colega, único administrador, clínica congelada 30 días y todos sus caminos cerrados, constancias, reportes y bloqueos, purga de soporte. Total esperado: 368.
 
 do $$
 declare
@@ -332,6 +333,43 @@ declare
   e_n int;
   e_n2 int;
   e_row record;
+  -- Eliminar cuenta (bloque T93..)
+  f_vet uuid := gen_random_uuid();
+  f_col uuid := gen_random_uuid();
+  f_col_sin uuid := gen_random_uuid();
+  f_ret uuid := gen_random_uuid();
+  f_vet2 uuid := gen_random_uuid();
+  f_vet_vacio uuid := gen_random_uuid();
+  f_vet_nuevo uuid := gen_random_uuid();
+  f_own uuid := gen_random_uuid();
+  f_own2 uuid := gen_random_uuid();
+  f_own3 uuid := gen_random_uuid();
+  f_c uuid;
+  f_c2 uuid;
+  f_c_vacio uuid;
+  f_cl uuid;
+  f_cl_b uuid;
+  f_cl2 uuid;
+  f_cl_libre uuid;
+  f_m uuid;
+  f_m_b uuid;
+  f_m2 uuid;
+  f_consulta uuid;
+  f_consulta2 uuid;
+  f_sol uuid;
+  f_sol_b uuid;
+  f_acep uuid;
+  f_cita_col uuid;
+  f_cita_vet uuid;
+  f_res uuid;
+  f_res2 uuid;
+  f_prod uuid;
+  f_cobro uuid;
+  f_cotiz uuid;
+  f_mov uuid;
+  f_token text;
+  f_antes text;
+  f_despues text;
 begin
   -------------------------------------------------------------------------
   -- Setup (como postgres, sin RLS): 3 cuentas via insert directo en
@@ -9206,6 +9244,673 @@ begin
     update public.perfiles set activo = true where id in (e_vet, e_col);
   exception when others then
     failures := failures || ('T92 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -------------------------------------------------------------------------
+  -- ===== Eliminar cuenta (T93..) =====
+  -- Fixtures propios (f_*, nombres 'Smoke F ...'): clínica F con admin, dos colegas y un retirado; clínica Dos; una
+  -- clínica vacía; un dueño vinculado a F y a Dos, otro vinculado solo a F y uno sin vínculo.
+  -------------------------------------------------------------------------
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+    select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.mail, x.meta, now(), now()
+    from (values
+      (f_vet, 'smoke-f-vet@vetapp.invalid', jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Admin', 'clinica_nombre', 'Smoke F Clinica')),
+      (f_vet2, 'smoke-f-vet2@vetapp.invalid', jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Dos', 'clinica_nombre', 'Smoke F Dos')),
+      (f_vet_vacio, 'smoke-f-vacio@vetapp.invalid', jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Vacio', 'clinica_nombre', 'Smoke F Vacia')),
+      (f_own, 'smoke-f-own@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Felipe Smoke')),
+      (f_own2, 'smoke-f-own2@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Fabiola Smoke')),
+      (f_own3, 'smoke-f-own3@vetapp.invalid', jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Fermin Smoke'))
+    ) x(id, mail, meta);
+    select clinica_id into f_c from public.perfiles where id = f_vet;
+    select clinica_id into f_c2 from public.perfiles where id = f_vet2;
+    select clinica_id into f_c_vacio from public.perfiles where id = f_vet_vacio;
+    perform public.asignar_plan(f_c, 'beta');
+    perform public.asignar_plan(f_c2, 'beta');
+    update public.clinicas set visible_en_directorio = true where id in (f_c, f_c2);
+    foreach e_uid in array array[f_col, f_col_sin, f_ret] loop
+      perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select g.codigo into e_cod from public.generar_invitacion_clinica() g;
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+        values (e_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-f-' || e_uid::text || '@vetapp.invalid',
+                jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Colega', 'telefono', 'Smoke F tel', 'codigo_invitacion', e_cod), now(), now());
+    end loop;
+    update public.perfiles set activo = false where id = f_ret;
+    insert into public.clientes (clinica_id, nombre, perfiles_id) values (f_c, 'Smoke F Cliente', f_own) returning id into f_cl;
+    insert into public.clientes (clinica_id, nombre, perfiles_id) values (f_c2, 'Smoke F Cliente en Dos', f_own) returning id into f_cl_b;
+    insert into public.clientes (clinica_id, nombre, perfiles_id) values (f_c, 'Smoke F Cliente Dos', f_own2) returning id into f_cl2;
+    insert into public.clientes (clinica_id, nombre) values (f_c, 'Smoke F Cliente Libre') returning id into f_cl_libre;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (f_cl, f_c, 'Smoke F Luna', 'perro') returning id into f_m;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (f_cl_b, f_c2, 'Smoke F Nube', 'gato') returning id into f_m_b;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (f_cl2, f_c, 'Smoke F Sol', 'gato') returning id into f_m2;
+    insert into public.consultas (mascota_id, veterinario_id, diagnostico, tratamiento) values (f_m, f_col, 'Smoke F dx', 'Smoke F tto') returning id into f_consulta;
+    insert into public.consultas (mascota_id, veterinario_id, diagnostico, tratamiento) values (f_m2, f_vet, 'Smoke F dx', 'Smoke F tto') returning id into f_consulta2;
+    -- Una fila en cada tabla con autoría restrict: la purga tiene que poder con todas.
+    insert into public.dosis_aplicadas (mascota_id, clinica_id, veterinario_id, codigo_protocolo, biologico_nombre, tipo, fecha_aplicacion)
+      values (f_m2, f_c, f_vet, 'polivalente', 'Smoke F Biologico', 'vacuna', public._hoy_bogota() - 5);
+    insert into public.productos (clinica_id, nombre, unidad, cantidad, creado_por) values (f_c, 'Smoke F Gasas', 'unidad', 5, f_vet) returning id into f_prod;
+    insert into public.movimientos_inventario (clinica_id, producto_id, delta, cantidad_resultante, motivo, veterinario_id)
+      values (f_c, f_prod, 5, 5, 'compra', f_vet) returning id into f_mov;
+    insert into public.movimientos_inventario (clinica_id, producto_id, delta, cantidad_resultante, motivo, veterinario_id, deshace_id)
+      values (f_c, f_prod, -5, 0, 'deshacer', f_col, f_mov);
+    insert into public.clinica_servicios (clinica_id, nombre, precio_cop, creado_por) values (f_c, 'Smoke F Consulta', 50000, f_vet);
+    insert into public.cobros (clinica_id, tipo, numero, estado, clave_idempotencia, fecha, cliente_id, cliente_nombre, mascota_id, consulta_id, total_cop, metodo_pago, pagada_el, pagado_por, creado_por)
+      values (f_c, 'cuenta_cobro', 1, 'pagada', gen_random_uuid(), public._hoy_bogota(), f_cl2, 'Smoke F Cliente Dos', f_m2, f_consulta2, 50000, 'efectivo', public._hoy_bogota(), f_vet, f_vet)
+      returning id into f_cobro;
+    insert into public.cobros (clinica_id, tipo, numero, estado, clave_idempotencia, fecha, cliente_id, cliente_nombre, total_cop, valida_hasta, convertida_en_id, creado_por)
+      values (f_c, 'cotizacion', 1, 'convertida', gen_random_uuid(), public._hoy_bogota(), f_cl2, 'Smoke F Cliente Dos', 50000, public._hoy_bogota() + 15, f_cobro, f_vet)
+      returning id into f_cotiz;
+    update public.cobros set cotizacion_origen_id = f_cotiz where id = f_cobro;
+    insert into public.cobro_items (cobro_id, clinica_id, orden, tipo, descripcion, cantidad, precio_unitario_cop, producto_id)
+      values (f_cobro, f_c, 1, 'producto', 'Smoke F Gasas', 1, 50000, f_prod);
+    insert into storage.objects (bucket_id, name) values ('mascota-fotos', f_c::text || '/' || f_m2::text || '/smoke-f.jpg');
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    f_token := public.obtener_o_crear_enlace_carne(f_m2);
+    -- Cada uno deja reseña, reporte, bloqueo y constancia, para ver qué queda al irse.
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    f_res := public.guardar_resena(f_c, 5, 'Smoke F uno');
+    perform public.aceptar_terminos('smoke-f');
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    f_res2 := public.guardar_resena(f_c, 4, 'Smoke F dos');
+    perform public.reportar_resena(f_res, 'falsa');
+    perform public.bloquear_autor_resena(f_res);
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.reportar_resena(f_res2, 'falsa');
+    perform public.bloquear_autor_resena(f_res2);
+    perform set_config('request.jwt.claims', json_build_object('sub', f_col, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.reportar_resena(f_res2, 'spam');
+    perform public.bloquear_autor_resena(f_res2);
+    perform public.aceptar_terminos('smoke-f');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('SETUPF error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T93 Privilegios: solo mi_cuenta_resumen y eliminar_mi_cuenta para authenticated; nada para anon; las de soporte e
+  -- internas para nadie de la app; cerrada_at no es escribible; ninguna FK de autoría borra registros en cascada.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    foreach e_txt in array array['public._caso_cierre(uuid)', 'public.cuentas_por_borrar()', 'public.purgar_clinica(uuid, text)', 'public.perfiles_proteger_cierre()'] loop
+      if has_function_privilege('authenticated', e_txt, 'execute') or has_function_privilege('anon', e_txt, 'execute') then
+        failures := failures || ('T93 una cuenta de la app puede ejecutar ' || e_txt);
+      end if;
+    end loop;
+    foreach e_txt in array array['public.mi_cuenta_resumen()', 'public.eliminar_mi_cuenta(boolean)'] loop
+      if not has_function_privilege('authenticated', e_txt, 'execute') or has_function_privilege('anon', e_txt, 'execute') then
+        failures := failures || ('T93 grants inesperados en ' || e_txt);
+      end if;
+    end loop;
+    foreach e_txt in array array['public.cuentas_por_borrar()', 'public.purgar_clinica(uuid, text)'] loop
+      if not has_function_privilege('service_role', e_txt, 'execute') then failures := failures || ('T93 service_role no puede ejecutar ' || e_txt); end if;
+    end loop;
+    if has_column_privilege('authenticated', 'public.perfiles', 'cerrada_at', 'update') then
+      failures := failures || 'T93 authenticated puede escribir perfiles.cerrada_at'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      update public.clinicas set cerrada_at = now() where id = f_c;
+      get diagnostics e_n = row_count;
+      if e_n <> 0 then failures := failures || 'T93 un admin escribió clinicas.cerrada_at'::text; end if;
+    exception when insufficient_privilege then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if exists (select 1 from pg_constraint where contype = 'f' and confrelid = 'public.perfiles'::regclass and confdeltype = 'c'
+                and conrelid in ('public.citas'::regclass, 'public.consultas'::regclass, 'public.dosis_aplicadas'::regclass, 'public.cobros'::regclass)) then
+      failures := failures || 'T93 una FK de autoría borra registros en cascada'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T93 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T94 Contraseña reciente: sin amr, con contraseña de hace 11 minutos (aunque el token se acabe de refrescar), con
+  -- amr de solo texto y con una sesión abierta ahora mismo por código de recuperación ('otp') -> CU001 y nada cambia.
+  checks := checks + 1;
+  begin
+    foreach e_json in array array[
+      '{}'::jsonb,
+      jsonb_build_object('amr', jsonb_build_array(
+        jsonb_build_object('method', 'token_refresh', 'timestamp', extract(epoch from now())::bigint),
+        jsonb_build_object('method', 'password', 'timestamp', extract(epoch from now() - interval '11 minutes')::bigint))),
+      jsonb_build_object('amr', jsonb_build_array('password')),
+      jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint)))
+    ] loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', (jsonb_build_object('sub', f_own, 'role', 'authenticated') || e_json)::text, true);
+      perform set_config('role', 'authenticated', true);
+      begin
+        perform public.eliminar_mi_cuenta();
+        failures := failures || ('T94 eliminó la cuenta sin contraseña reciente: ' || e_json::text);
+      exception
+        when sqlstate 'CU001' then null;
+        when others then failures := failures || format('T94 esperaba CU001 y llegó %s: %s', sqlstate, sqlerrm);
+      end;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from auth.users where id = f_own) then failures := failures || 'T94 la cuenta desapareció'::text; end if;
+  exception when others then
+    failures := failures || ('T94 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T95 Dueño vinculado a dos clínicas: se van su cuenta, perfil, reseña, constancia, reportes y bloqueos; las dos
+  -- conservan su cliente sin cuenta, la mascota, la consulta y la cita aceptada; su solicitud abierta en cada una
+  -- queda cancelada; el otro dueño no se toca.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    f_sol := public.solicitar_cita(f_m, public._hoy_bogota() + 3, 'manana', null);
+    f_sol_b := public.solicitar_cita(f_m_b, public._hoy_bogota() + 3, 'manana', null);
+    f_acep := public.solicitar_cita(f_m, public._hoy_bogota() + 4, 'tarde', null);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.citas set estado = 'confirmada' where id = f_acep;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.mi_cuenta_resumen();
+    if e_json->>'caso' is distinct from 'dueno' or (e_json->>'veterinarias_vinculadas')::int is distinct from 2
+       or (e_json->>'resenas')::int is distinct from 1 then
+      failures := failures || ('T95 resumen inesperado: ' || e_json::text);
+    end if;
+    e_json := public.eliminar_mi_cuenta();
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if e_json->>'resultado' is distinct from 'eliminada'
+       or exists (select 1 from auth.users where id = f_own) or exists (select 1 from public.perfiles where id = f_own)
+       or exists (select 1 from public.resenas where autor_id = f_own) or exists (select 1 from public.consentimientos where perfil_id = f_own)
+       or exists (select 1 from public.resena_reportes where reportante_id = f_own or resena_id = f_res)
+       or exists (select 1 from public.resena_bloqueos where f_own in (usuario_id, autor_id)) then
+      failures := failures || ('T95 quedó algo de la cuenta del dueño: ' || e_json::text);
+    end if;
+    if (select count(*) from public.clientes where id in (f_cl, f_cl_b) and perfiles_id is null) <> 2
+       or (select count(*) from public.mascotas where id in (f_m, f_m_b)) <> 2 or not exists (select 1 from public.consultas where id = f_consulta)
+       or not exists (select 1 from public.citas where id = f_acep and estado = 'confirmada' and solicitada_por is null) then
+      failures := failures || 'T95 una clínica perdió registros con la cuenta del dueño'::text;
+    end if;
+    if (select count(*) from public.citas where id in (f_sol, f_sol_b) and estado = 'cancelada' and rechazada_at is not null
+          and solicitada_por is null and motivo_rechazo = 'El dueño eliminó su cuenta.') <> 2 then
+      failures := failures || 'T95 una solicitud abierta no quedó cancelada'::text;
+    end if;
+    if not exists (select 1 from public.perfiles where id = f_own2) or not exists (select 1 from public.resenas where id = f_res2)
+       or not exists (select 1 from public.clientes where id = f_cl2 and perfiles_id = f_own2) then
+      failures := failures || 'T95 se tocó la cuenta de otro dueño'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T95 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T96 El token del dueño eliminado (vive hasta 1 hora) no abre nada ni recrea el perfil; quien se registra otra vez
+  -- con el mismo correo es una cuenta nueva: no recupera mascotas, reseñas ni constancia.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.mis_mascotas();
+      failures := failures || 'T96 el token viejo leyó mis_mascotas'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      insert into public.perfiles (id, rol) values (f_own, 'CLIENTE');
+      failures := failures || 'T96 el token viejo recreó el perfil'::text;
+    exception when foreign_key_violation or insufficient_privilege then null; end;
+    begin
+      perform public.eliminar_mi_cuenta();
+      failures := failures || 'T96 eliminar una cuenta inexistente no falló'::text;
+    exception when insufficient_privilege then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    e_uid := gen_random_uuid();
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (e_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-f-own@vetapp.invalid',
+              jsonb_build_object('rol', 'CLIENTE', 'nombre', 'Felipe Smoke'), now(), now());
+    perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if jsonb_array_length(public.mis_mascotas()) <> 0 or exists (select 1 from public.resenas) or exists (select 1 from public.consentimientos) then
+      failures := failures || 'T96 el registro nuevo heredó datos de la cuenta eliminada'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T96 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T97 Colega con historia clínica y en solo lectura (plan sin cupo): queda 'pendiente', sin acceso ni teléfono, con
+  -- nombre y constancia, sin reportes ni bloqueos; su consulta conserva autor; su cita futura pasa al admin; el
+  -- código que generó queda revocado; la clínica sigue abierta aunque mande p_cerrar_clinica.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+      values (f_c, f_cl, f_col, now() + interval '2 days', 'confirmada') returning id into f_cita_col;
+    insert into public.clinica_invitaciones (clinica_id, codigo, creada_por, expira_en) values (f_c, 'SMKFAAAA', f_col, now() + interval '1 day');
+    update public.clinica_planes set plan = 'gratis', miembros_max = 1, prueba_pro_hasta = null, prueba_clinica_hasta = null, beta_hasta = null where clinica_id = f_c;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_col, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.puede_escribir() then failures := failures || 'T97 fixture: el colega debía estar en solo lectura'::text; end if;
+    e_json := public.eliminar_mi_cuenta(true);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if e_json->>'resultado' is distinct from 'pendiente' or (e_json->>'clinica_cerrada')::boolean is distinct from false then
+      failures := failures || ('T97 resultado inesperado: ' || e_json::text);
+    end if;
+    if not exists (select 1 from public.perfiles where id = f_col and not activo and cerrada_at is not null and telefono = '' and nombre = 'Smoke F Colega')
+       or (select count(*) from public.consentimientos where perfil_id = f_col) <> 1 then
+      failures := failures || 'T97 el perfil no quedó cerrado como autor con su constancia'::text;
+    end if;
+    if exists (select 1 from public.resena_reportes where reportante_id = f_col) or exists (select 1 from public.resena_bloqueos where usuario_id = f_col) then
+      failures := failures || 'T97 quedaron reportes o bloqueos de la cuenta cerrada'::text;
+    end if;
+    if not exists (select 1 from public.consultas where id = f_consulta and veterinario_id = f_col)
+       or not exists (select 1 from public.citas where id = f_cita_col and veterinario_id = f_vet and estado = 'confirmada')
+       or not exists (select 1 from public.clinica_invitaciones where codigo = 'SMKFAAAA' and revocada) then
+      failures := failures || 'T97 falló la autoría, la reasignación o la revocación del código'::text;
+    end if;
+    if exists (select 1 from public.clinicas where id = f_c and cerrada_at is not null) then
+      failures := failures || 'T97 un colega cerró la clínica'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T97 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T98 La cuenta cerrada que aún puede entrar (borrar-acceso no terminó) no lee, no edita su perfil y no se reactiva
+  -- abriendo una clínica ni con un código; ve su estado en perfiles.cerrada_at y mi_cuenta_resumen; repetir
+  -- eliminar_mi_cuenta es seguro.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.clinica_invitaciones (clinica_id, codigo, creada_por, expira_en) values (f_c2, 'SMKFBBBB', f_vet2, now() + interval '1 day');
+    perform set_config('request.jwt.claims', json_build_object('sub', f_col, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    select (select count(*) from public.mascotas) + (select count(*) from public.clientes) + (select count(*) from public.consultas) into e_n;
+    if e_n <> 0 then failures := failures || format('T98 la cuenta cerrada leyó %s registros', e_n); end if;
+    if not exists (select 1 from public.perfiles where id = f_col and cerrada_at is not null)
+       or public.mi_cuenta_resumen()->>'caso' is distinct from 'cerrada' then
+      failures := failures || 'T98 la cuenta cerrada no puede ver que lo está'::text;
+    end if;
+    begin
+      update public.perfiles set nombre = 'x' where id = f_col;
+      failures := failures || 'T98 la cuenta cerrada editó su perfil'::text;
+    exception when sqlstate 'CU004' then null; end;
+    begin
+      perform public.crear_mi_clinica('Smoke F Regreso');
+      failures := failures || 'T98 la cuenta cerrada abrió una clínica'::text;
+    exception when sqlstate 'CU004' then null; end;
+    begin
+      perform public.unirse_a_clinica('SMKFBBBB');
+      failures := failures || 'T98 la cuenta cerrada entró a otra clínica con un código'::text;
+    exception when sqlstate 'CU004' then null; end;
+    if public.eliminar_mi_cuenta()->>'resultado' is distinct from 'pendiente' then failures := failures || 'T98 repetir no dio pendiente'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clinica_invitaciones set revocada = true where codigo = 'SMKFBBBB';
+  exception when others then
+    failures := failures || ('T98 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T99 Único admin con un colega activo: CU002 y nada cambia. El colega sin registros se borra del todo.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.mi_cuenta_resumen()->>'caso' is distinct from 'admin_unico' then failures := failures || 'T99 el resumen no avisa al único admin'::text; end if;
+    begin
+      perform public.eliminar_mi_cuenta(true);
+      failures := failures || 'T99 el único admin se fue y dejó al equipo sin administrador'::text;
+    exception when sqlstate 'CU002' then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.perfiles where id = f_vet and activo and cerrada_at is null) then
+      failures := failures || 'T99 el rechazo dejó cambios'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_col_sin, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.eliminar_mi_cuenta();
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if e_json->>'resultado' is distinct from 'eliminada' or exists (select 1 from auth.users where id = f_col_sin) then
+      failures := failures || ('T99 el colega sin registros no se borró: ' || e_json::text);
+    end if;
+  exception when others then
+    failures := failures || ('T99 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T100 Único veterinario: sin confirmar da CU003; confirmado, la clínica se congela: ninguna tabla pierde filas,
+  -- sale del directorio, sus citas futuras se cancelan (las pasadas no) y sus códigos de equipo y de vínculo mueren.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+      values (f_c, f_cl2, f_vet, now() - interval '2 days', 'confirmada') returning id into f_cita_vet;
+    insert into public.clinica_invitaciones (clinica_id, codigo, creada_por, expira_en) values (f_c, 'SMKFCCCC', f_vet, now() + interval '1 day');
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    f_sol := public.solicitar_cita(f_m2, public._hoy_bogota() + 5, 'tarde', null);
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.generar_codigo_vinculacion(f_cl_libre);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.clientes where id = f_cl_libre and codigo_vinculacion is not null) then
+      failures := failures || 'T100 fixture: faltaba un código de vínculo vivo'::text;
+    end if;
+    f_antes := '';
+    for e_txt in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'clinica_id' and not a.attisdropped order by 1 loop
+      execute format('select count(*) from public.%I where clinica_id = $1', e_txt) into e_n using f_c;
+      f_antes := f_antes || e_txt || '=' || e_n || ' ';
+    end loop;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.mi_cuenta_resumen()->>'caso' is distinct from 'cierra_clinica' then failures := failures || 'T100 el resumen no avisa el cierre'::text; end if;
+    begin
+      perform public.eliminar_mi_cuenta();
+      failures := failures || 'T100 cerró la clínica sin confirmación'::text;
+    exception when sqlstate 'CU003' then null; end;
+    e_json := public.eliminar_mi_cuenta(true);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    f_despues := '';
+    for e_txt in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'clinica_id' and not a.attisdropped order by 1 loop
+      execute format('select count(*) from public.%I where clinica_id = $1', e_txt) into e_n using f_c;
+      f_despues := f_despues || e_txt || '=' || e_n || ' ';
+    end loop;
+    if (e_json->>'clinica_cerrada')::boolean is distinct from true or e_json->>'resultado' is distinct from 'pendiente'
+       or not exists (select 1 from public.clinicas where id = f_c and cerrada_at is not null and not visible_en_directorio)
+       or f_antes is distinct from f_despues then
+      failures := failures || format('T100 el cierre no conservó los datos o no ocultó la clínica: %s antes %s después %s', e_json, f_antes, f_despues);
+    end if;
+    if exists (select 1 from public.citas where clinica_id = f_c and fecha_hora >= now() and estado in ('solicitada', 'pendiente', 'confirmada'))
+       or not exists (select 1 from public.citas where id = f_sol and estado = 'cancelada' and motivo_rechazo = 'La veterinaria cerró su cuenta.')
+       or not exists (select 1 from public.citas where id = f_cita_vet and estado = 'confirmada') then
+      failures := failures || 'T100 las citas no quedaron como se espera'::text;
+    end if;
+    if exists (select 1 from public.clinica_invitaciones where clinica_id = f_c and usada_por is null and not revocada)
+       or exists (select 1 from public.clientes where clinica_id = f_c and (codigo_vinculacion is not null or codigo_expira_en is not null)) then
+      failures := failures || 'T100 quedaron códigos vivos'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T100 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T101 Clínica congelada, lado del equipo: ni un retirado con un código vivo, ni un registro nuevo con código, ni
+  -- soporte por descuido dejan a alguien activo; el retirado no lee nada ni reactiva; no se le asigna plan.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.clinica_invitaciones (clinica_id, codigo, creada_por, expira_en) values (f_c, 'SMKFDDDD', f_vet, now() + interval '1 day');
+    perform set_config('request.jwt.claims', json_build_object('sub', f_ret, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.unirse_a_clinica('SMKFDDDD');
+      failures := failures || 'T101 un retirado volvió a la clínica cerrada'::text;
+    exception when sqlstate 'P0001' then
+      if sqlerrm not like '%está cerrada%' then failures := failures || ('T101 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    begin
+      update public.perfiles set activo = true where id = f_ret;
+      failures := failures || 'T101 un retirado se reactivó'::text;
+    exception when insufficient_privilege then null; end;
+    select (select count(*) from public.mascotas) + (select count(*) from public.clientes) into e_n;
+    if e_n <> 0 then failures := failures || format('T101 el retirado leyó %s registros', e_n); end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    begin
+      insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+        values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-f-colado@vetapp.invalid',
+                jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Colado', 'codigo_invitacion', 'SMKFDDDD'), now(), now());
+      failures := failures || 'T101 un registro nuevo entró a la clínica cerrada'::text;
+    exception when sqlstate 'P0001' then
+      if sqlerrm not like '%está cerrada%' then failures := failures || ('T101 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    begin
+      update public.perfiles set activo = true where id = f_ret;
+      failures := failures || 'T101 quedó un veterinario activo en una clínica cerrada'::text;
+    exception when sqlstate 'P0001' then null; end;
+    begin
+      perform public.asignar_plan(f_c, 'beta');
+      failures := failures || 'T101 se asignó un plan a una clínica cerrada'::text;
+    exception when check_violation then null; end;
+    update public.clinica_invitaciones set revocada = true where codigo = 'SMKFDDDD';
+  exception when others then
+    failures := failures || ('T101 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T102 Clínica congelada, lado del dueño: la app sigue funcionando (mascota y carné, sin pedir citas) y no hay
+  -- directorio, solicitud, reseña nueva, vínculo con código ni carné público.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clientes set codigo_vinculacion = '918273', codigo_expira_en = now() + interval '1 hour' where id = f_cl_libre;
+    delete from public.vinculacion_intentos;
+    if public.carne_publico(f_token) is not null then failures := failures || 'T102 el carné público de una clínica cerrada abre'::text; end if;
+    if not exists (select 1 from public.carne_enlaces where token = f_token and activo) then failures := failures || 'T102 fixture: el enlace debía existir'::text; end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select g into e_json from jsonb_array_elements(public.mis_mascotas()) g where (g->'clinica'->>'id')::uuid = f_c;
+    if e_json is null or strpos(e_json::text, 'Smoke F Sol') = 0 or e_json->'clinica'->>'acepta_solicitudes' is distinct from 'false'
+       or e_json->'clinica'->>'en_directorio' is distinct from 'false' then
+      failures := failures || ('T102 mis_mascotas inesperado: ' || coalesce(e_json::text, 'null'));
+    end if;
+    if strpos(coalesce(public.carne_de_mascota(f_m2)::text, ''), 'Smoke F Biologico') = 0 then
+      failures := failures || 'T102 el dueño perdió el carné dentro de la app'::text;
+    end if;
+    if public.directorio_clinica(f_c) is not null or exists (select 1 from public.directorio_clinicas() d where d.id = f_c) then
+      failures := failures || 'T102 la clínica cerrada sigue en el directorio'::text;
+    end if;
+    begin
+      perform public.solicitar_cita(f_m2, public._hoy_bogota() + 6, 'tarde', null);
+      failures := failures || 'T102 la clínica cerrada recibió una solicitud'::text;
+    exception when check_violation then
+      if sqlerrm not like '%no está recibiendo%' then failures := failures || ('T102 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own3, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.vincular_cliente('918273');
+    if e_json->>'motivo' is distinct from 'invalido' then failures := failures || ('T102 un dueño se vinculó a la clínica cerrada: ' || e_json::text); end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clientes set codigo_vinculacion = null, codigo_expira_en = null where id = f_cl_libre;
+  exception when others then
+    failures := failures || ('T102 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T103 Clínica vacía: se borran la clínica y la cuenta en el momento. Con un solo producto, cobro, archivo o
+  -- compañero retirado ya no está vacía: se congela.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (f_vet_nuevo, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-f-nuevo@vetapp.invalid',
+              jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Nuevo', 'clinica_nombre', 'Smoke F Nueva'), now(), now());
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet_vacio, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.eliminar_mi_cuenta(true);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if e_json->>'resultado' is distinct from 'eliminada' or (e_json->>'clinica_cerrada')::boolean is distinct from true
+       or exists (select 1 from public.clinicas where id = f_c_vacio) or exists (select 1 from auth.users where id = f_vet_vacio) then
+      failures := failures || ('T103 la clínica vacía no se borró: ' || e_json::text);
+    end if;
+    foreach e_txt in array array['producto', 'cobro', 'archivo', 'retirado'] loop
+      e_uid := gen_random_uuid();
+      insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+        values (e_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-f-' || e_txt || '@vetapp.invalid',
+                jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke F Casi', 'clinica_nombre', 'Smoke F Casi vacia'), now(), now());
+      select clinica_id into f_c_vacio from public.perfiles where id = e_uid;
+      if e_txt = 'producto' then
+        insert into public.productos (clinica_id, nombre, unidad, creado_por) values (f_c_vacio, 'Smoke F Unico', 'unidad', e_uid);
+      elsif e_txt = 'cobro' then
+        insert into public.cobros (clinica_id, tipo, numero, estado, clave_idempotencia, fecha, cliente_nombre, total_cop, creado_por)
+          values (f_c_vacio, 'cuenta_cobro', 1, 'pendiente', gen_random_uuid(), public._hoy_bogota(), 'Smoke F Unico', 1000, e_uid);
+      elsif e_txt = 'archivo' then
+        insert into storage.objects (bucket_id, name) values ('clinica-logos', f_c_vacio::text || '/logo-1700000000000.jpg');
+      else
+        update public.perfiles set clinica_id = f_c_vacio where id = f_ret;
+      end if;
+      perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+      perform set_config('role', 'authenticated', true);
+      e_json := public.eliminar_mi_cuenta(true);
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      if not exists (select 1 from public.clinicas where id = f_c_vacio and cerrada_at is not null) then
+        failures := failures || format('T103 se borró sin espera una clínica con %s: %s', e_txt, e_json);
+      end if;
+    end loop;
+    update public.perfiles set clinica_id = f_c where id = f_ret;
+  exception when others then
+    failures := failures || ('T103 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T104 cuentas_por_borrar: trae solo cuentas cerradas que conservan acceso (nunca una activa ni una retirada).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if (select count(*) from public.cuentas_por_borrar() x(id) where x.id in (f_vet, f_col)) <> 2
+       or exists (select 1 from public.cuentas_por_borrar() x(id) join public.perfiles p on p.id = x.id where p.cerrada_at is null or p.activo) then
+      failures := failures || 'T104 cuentas_por_borrar trae una lista inesperada'::text;
+    end if;
+    update auth.users set deleted_at = now() where id = f_col;
+    if exists (select 1 from public.cuentas_por_borrar() x(id) where x.id = f_col) then
+      failures := failures || 'T104 sigue en la lista una cuenta ya borrada en Auth'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T104 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T105 Reapertura por soporte dentro de los 30 días (SOPORTE.md): se quita la marca y una cuenta NUEVA queda de admin.
+  -- Ve los pacientes, y la cuenta cerrada sigue cerrada. El bloque interno se revierte.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    begin
+      update public.clinicas set cerrada_at = null where id = f_c;
+      update public.perfiles set clinica_id = f_c, rol_clinica = 'admin', activo = true where id = f_vet_nuevo;
+      perform set_config('request.jwt.claims', json_build_object('sub', f_vet_nuevo, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select count(*) into e_n from public.mascotas where clinica_id = f_c;
+      if e_n <> 2 then failures := failures || format('T105 el nuevo admin ve %s pacientes (esperaba 2)', e_n); end if;
+      perform set_config('request.jwt.claims', json_build_object('sub', f_vet, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select count(*) into e_n from public.mascotas;
+      if e_n <> 0 then failures := failures || 'T105 reabrir la clínica devolvió el acceso a la cuenta cerrada'::text; end if;
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      raise exception 'deshacer T105' using errcode = 'ZZ105';
+    exception when sqlstate 'ZZ105' then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T105 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T106 purgar_clinica se niega: con sesión de la app, clínica no cerrada, cerrada hace menos de 30 días, nombre
+  -- distinto y con archivos en Storage. Nada cambia.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', f_vet2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.purgar_clinica(f_c, 'Smoke F Clinica');
+      failures := failures || 'T106 una cuenta de la app purgó'::text;
+    exception when insufficient_privilege then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    begin
+      perform public.purgar_clinica(f_c2, 'Smoke F Dos');
+      failures := failures || 'T106 purgó una clínica abierta'::text;
+    exception when check_violation then
+      if sqlerrm not like '%30 días%' then failures := failures || ('T106 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    begin
+      perform public.purgar_clinica(f_c, 'Smoke F Clinica');
+      failures := failures || 'T106 purgó antes de 30 días'::text;
+    exception when check_violation then
+      if sqlerrm not like '%30 días%' then failures := failures || ('T106 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    update public.clinicas set cerrada_at = now() - interval '31 days' where id = f_c;
+    begin
+      perform public.purgar_clinica(f_c, 'Smoke F Dos');
+      failures := failures || 'T106 purgó con el nombre equivocado'::text;
+    exception when no_data_found then null; end;
+    begin
+      perform public.purgar_clinica(f_c, 'Smoke F Clinica');
+      failures := failures || 'T106 purgó con archivos en Storage'::text;
+    exception when check_violation then
+      if sqlerrm not like '%Storage%' then failures := failures || ('T106 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    if (select count(*) from public.mascotas where clinica_id = f_c) <> 2 then failures := failures || 'T106 un rechazo borró datos'::text; end if;
+  exception when others then
+    failures := failures || ('T106 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T107 purgar_clinica borra toda fila de esa clínica (con historia, inventario y cobros) y las cuentas cerradas que
+  -- ya no son autoras; ninguna tabla de otra clínica cambia; el dueño vinculado conserva su cuenta; un retirado que
+  -- no cerró la suya queda sin clínica y puede abrir otra.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update storage.objects set name = f_c2::text || '/smoke-f/smoke-f.jpg'
+     where bucket_id = 'mascota-fotos' and name = f_c::text || '/' || f_m2::text || '/smoke-f.jpg';
+    f_antes := '';
+    for e_txt in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'clinica_id' and not a.attisdropped order by 1 loop
+      execute format('select count(*) from public.%I where clinica_id <> $1', e_txt) into e_n using f_c;
+      f_antes := f_antes || e_txt || '=' || e_n || ' ';
+    end loop;
+    e_json := public.purgar_clinica(f_c, 'Smoke F Clinica');
+    f_despues := '';
+    for e_txt in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'clinica_id' and not a.attisdropped order by 1 loop
+      execute format('select count(*) from public.%I where clinica_id <> $1', e_txt) into e_n using f_c;
+      f_despues := f_despues || e_txt || '=' || e_n || ' ';
+    end loop;
+    if f_antes is distinct from f_despues then failures := failures || format('T107 la purga tocó otra clínica: %s -> %s', f_antes, f_despues); end if;
+    f_despues := '';
+    for e_txt in select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+      where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'clinica_id' and not a.attisdropped order by 1 loop
+      execute format('select count(*) from public.%I where clinica_id = $1', e_txt) into e_n using f_c;
+      f_despues := f_despues || e_txt || '=' || e_n || ' ';
+    end loop;
+    if f_despues ~ '=[1-9]' or exists (select 1 from public.clinicas where id = f_c)
+       or exists (select 1 from public.consultas where id in (f_consulta, f_consulta2))
+       or (e_json->>'pacientes_borrados')::int is distinct from 2 or exists (select 1 from auth.users where id in (f_vet, f_col)) then
+      failures := failures || format('T107 la purga quedó incompleta: %s %s', e_json, f_despues);
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if jsonb_array_length(public.mis_mascotas()) <> 0 then failures := failures || 'T107 el dueño aún ve la clínica purgada'::text; end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_ret, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.crear_mi_clinica('Smoke F Otra vez') is null then failures := failures || 'T107 el retirado no pudo abrir clínica'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T107 error inesperado: ' || sqlstate || ' ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
