@@ -12,6 +12,7 @@ enum AppStatus {
   noShow,
   requested,
   rejected,
+  expired,
 }
 
 /// Status indicator for appointments/records. Per accessibility rule
@@ -63,6 +64,13 @@ class AppStatusChip extends StatelessWidget {
       icon: Icons.event_busy_outlined,
       label: 'No aceptada',
     ),
+    // Owner-side request whose day passed without an answer (09-24): neutral
+    // like requested, with its own icon so status never relies on color.
+    AppStatus.expired => (
+      color: AppColors.textSecondary,
+      icon: Icons.hourglass_disabled,
+      label: 'Vencida',
+    ),
   };
 
   /// Label and icon tones per status. Light keeps [_spec]'s color for both,
@@ -100,7 +108,7 @@ class AppStatusChip extends StatelessWidget {
         icono: ColoresTema.textoTenue(context),
         texto: ColoresTema.textoTenue(context),
       ),
-      AppStatus.requested => (
+      AppStatus.requested || AppStatus.expired => (
         icono: ColoresTema.textoSecundario(context),
         texto: ColoresTema.textoSecundario(context),
       ),
