@@ -275,6 +275,19 @@ void main() {
         greaterThanOrEqualTo(56),
       );
     });
+
+    testWidgets('no tocable: un texto corto no reserva líneas vacías', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          const Center(
+            child: ContactoFila(icono: Icons.schedule, texto: 'Lun a vie'),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(ContactoFila)).height, 56);
+    });
   });
 
   group('eliminarResenaConConfirmacion', () {

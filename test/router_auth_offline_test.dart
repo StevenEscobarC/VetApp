@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetapp/core/router/app_router.dart';
+import 'package:vetapp/features/home/presentation/app_shell.dart';
 import 'package:vetapp/features/appointments/presentation/providers/citas_providers.dart';
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
 import 'package:vetapp/features/auth/domain/auth_failure.dart';
@@ -22,8 +23,9 @@ import 'helpers/fake_inventario.dart';
 import 'helpers/fake_recordatorios.dart';
 
 /// QA F6, arranque en frío: con sesión guardada y sin señal el perfil falla
-/// por red. El router debe dejar al usuario en Inicio (tarjeta de error con
-/// 'Reintentar'), nunca mandarlo al login.
+/// por red. El router debe dejar al usuario en /sin-perfil (mensaje con
+/// 'Reintentar'), nunca mandarlo al login ni mostrar la barra del veterinario:
+/// sin perfil no se sabe si es dueño (09-25, F-OFF).
 
 final _inventario = [
   inventarioRepositoryProvider.overrideWithValue(FakeInventarioRepository()),
@@ -56,22 +58,24 @@ Widget _appConRepo(FakeAuthRepository repo) {
 }
 
 void main() {
-  testWidgets('error de red sin perfil previo -> /inicio, no /login', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      appUnderTest(
-        error: const SocketException('sin red'),
-        overrides: _inventario,
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'error de red sin perfil previo -> /sin-perfil, sin barra ni login',
+    (tester) async {
+      await tester.pumpWidget(
+        appUnderTest(
+          error: const SocketException('sin red'),
+          overrides: _inventario,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(_ubicacion(tester), '/inicio');
-    expect(find.text(kMensajeSinConexionLectura), findsOneWidget);
-    expect(find.text('Reintentar'), findsOneWidget);
-    expect(find.byType(LoginScreen), findsNothing);
-  });
+      expect(_ubicacion(tester), '/sin-perfil');
+      expect(find.byType(AppShell), findsNothing);
+      expect(find.text(kMensajeSinConexionLectura), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+    },
+  );
 
   testWidgets('error de build no de red también muestra la tarjeta de perfil', (
     tester,
@@ -81,7 +85,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_ubicacion(tester), '/inicio');
+    expect(_ubicacion(tester), '/sin-perfil');
     expect(find.text('No pudimos cargar tu perfil.'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
   });
@@ -93,28 +97,32 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('notifier real: arranque sin red queda en Inicio y Reintentar '
-      'con señal enruta normal (cliente -> /cliente)', (tester) async {
-    final repo = FakeAuthRepository(
-      errorPerfil: const SocketException('sin red'),
-    );
-    await tester.pumpWidget(_appConRepo(repo));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'notifier real: arranque sin red queda en /sin-perfil y Reintentar '
+    'con señal enruta normal (cliente -> /cliente)',
+    (tester) async {
+      final repo = FakeAuthRepository(
+        errorPerfil: const SocketException('sin red'),
+      );
+      await tester.pumpWidget(_appConRepo(repo));
+      await tester.pumpAndSettle();
 
-    expect(_ubicacion(tester), '/inicio');
-    expect(find.text(kMensajeSinConexionLectura), findsOneWidget);
-    expect(find.byType(LoginScreen), findsNothing);
-    expect(repo.signOutLlamadas, 0);
+      expect(_ubicacion(tester), '/sin-perfil');
+      expect(find.byType(AppShell), findsNothing);
+      expect(find.text(kMensajeSinConexionLectura), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+      expect(repo.signOutLlamadas, 0);
 
-    repo
-      ..errorPerfil = null
-      ..perfil = clienteProfile;
-    await tester.tap(find.text('Reintentar'));
-    await tester.pumpAndSettle();
+      repo
+        ..errorPerfil = null
+        ..perfil = clienteProfile;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
 
-    expect(_ubicacion(tester), '/cliente');
-    expect(repo.signOutLlamadas, 0);
-  });
+      expect(_ubicacion(tester), '/cliente');
+      expect(repo.signOutLlamadas, 0);
+    },
+  );
 
   testWidgets('notifier real: Reintentar con señal deja al vet en /inicio', (
     tester,
@@ -124,7 +132,7 @@ void main() {
     );
     await tester.pumpWidget(_appConRepo(repo));
     await tester.pumpAndSettle();
-    expect(_ubicacion(tester), '/inicio');
+    expect(_ubicacion(tester), '/sin-perfil');
 
     repo.errorPerfil = null;
     await tester.tap(find.text('Reintentar'));

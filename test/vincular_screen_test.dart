@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -194,6 +195,32 @@ void main() {
       await tester.enterText(_campo, '12345');
       await tester.pump();
       expect(find.text(texto), findsNothing);
+    });
+  }
+
+  for (final texto in [
+    kCodigoInvalido,
+    kLimiteIntentos,
+    kVinculacionSaturada,
+  ]) {
+    testWidgets('en 360 dp el error se lee completo: "$texto"', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _abrir(
+        tester,
+        FakePortalClienteRepository(
+          errorVincular: VinculacionFailure(texto, tipo: TipoVinculacion.otro),
+        ),
+      );
+      await tester.enterText(_campo, '123456');
+      await tester.pump();
+      await tester.tap(find.text('Vincular'));
+      await tester.pumpAndSettle();
+
+      final parrafo = tester.renderObject<RenderParagraph>(find.text(texto));
+      expect(parrafo.didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
     });
   }
 
