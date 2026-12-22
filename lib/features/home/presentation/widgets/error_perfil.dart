@@ -42,7 +42,9 @@ class ErrorPerfil extends ConsumerWidget {
               label: 'Reintentar',
               variant: AppButtonVariant.text,
               expand: false,
-              isLoading: perfil.isLoading,
+              // Riverpod reintenta solo cerca de un minuto con isLoading en true:
+              // sin este filtro el botón no se ve en todo ese tiempo.
+              isLoading: perfil.isLoading && !perfil.retrying,
               onPressed: () => ref.invalidate(authProfileProvider),
             ),
           ],
