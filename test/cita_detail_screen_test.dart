@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
@@ -124,7 +125,101 @@ Future<void> _abrirConCobros(
 
 Cita _conEstado(Cita c, EstadoCita e) => c.copyWith(estado: e);
 
+/// La app se va a segundo plano y vuelve.
+Future<void> _volverALaApp(WidgetTester tester) async {
+  for (final estado in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(estado);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('abrir el detalle por enlace directo en una clínica con varios '
+      'veterinarios no falla si el equipo carga mientras la agenda de abajo '
+      'está en pausa', (tester) async {
+    final cita = Completer<Cita>();
+    await tester.pumpWidget(
+      routerHarness(
+        initialLocation: '/agenda/cita-colega',
+        routes: [agendaRoute],
+        overrides: [
+          citaRepositoryProvider.overrideWithValue(
+            FakeCitaRepository(citas: [citaColegaFixture]),
+          ),
+          citaProvider('cita-colega').overrideWith((_) => cita.future),
+          authProfileProvider.overrideWith(
+            () => FakeAuthProfileNotifier(profile: vetProfile),
+          ),
+          teamRepositoryProvider.overrideWithValue(
+            FakeTeamRepository(miembrosFixture: [miembroAna, _luisTorres]),
+          ),
+          cobrosRepositoryProvider.overrideWithValue(FakeCobrosRepository()),
+          clockProvider.overrideWithValue(() => deBogota(2026, 9, 30, 9, 35)),
+          ...planOverrides(),
+        ],
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 10));
+    cita.complete(citaColegaFixture);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Reasignar cita'), findsOneWidget);
+  });
+
+  group('al volver a primer plano', () {
+    testWidgets('relee la cita abierta', (tester) async {
+      final repo = FakeCitaRelectura(citas: [citaLunaHoy]);
+      await _abrir(tester, repo, 'cita-1');
+      expect(find.text('Pendiente'), findsOneWidget);
+      final antes = repo.lecturas;
+
+      repo.citas[0] = _conEstado(citaLunaHoy, EstadoCita.confirmada);
+      await _volverALaApp(tester);
+      expect(repo.lecturas, antes + 1);
+      expect(find.text('Confirmada'), findsOneWidget);
+    });
+
+    testWidgets('sin señal avisa y conserva la cita; Reintentar lo quita', (
+      tester,
+    ) async {
+      const aviso = 'No pudimos cargar la cita. Intenta de nuevo.';
+      final repo = FakeCitaRelectura(citas: [citaLunaHoy]);
+      await _abrir(tester, repo, 'cita-1');
+
+      repo.fallo = const CitaFailure(aviso);
+      await _volverALaApp(tester);
+      expect(find.text(aviso), findsOneWidget);
+      expect(find.text('María Pérez'), findsOneWidget);
+      expect(find.byTooltip('Editar cita'), findsOneWidget);
+
+      repo.fallo = null;
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(find.text(aviso), findsNothing);
+      expect(find.text('María Pérez'), findsOneWidget);
+    });
+
+    testWidgets('si la cita ya no existe lo dice y quita sus acciones', (
+      tester,
+    ) async {
+      final repo = FakeCitaRelectura(citas: [citaLunaHoy]);
+      await _abrir(tester, repo, 'cita-1');
+
+      repo.citas.clear();
+      await _volverALaApp(tester);
+      expect(find.text('Esta cita ya no existe.'), findsOneWidget);
+      expect(find.text('María Pérez'), findsNothing);
+      expect(find.byTooltip('Editar cita'), findsNothing);
+    });
+  });
+
   testWidgets('muestra toda la información de una cita pendiente', (
     tester,
   ) async {

@@ -39,6 +39,12 @@ class TimeStepper extends StatelessWidget {
   static String formato(int minutos) =>
       hora12(DateTime.utc(2000, 1, 1, minutos ~/ 60, minutos % 60));
 
+  /// Texto para [fin] con [minutos] desde la medianoche del día de la cita;
+  /// de 24 h en adelante aclara que ya es el día siguiente.
+  static String textoFin(int minutos) =>
+      'Termina a las ${formato(minutos)}'
+      '${minutos >= 24 * 60 ? ' del día siguiente' : ''}';
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;

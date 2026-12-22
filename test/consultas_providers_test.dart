@@ -40,6 +40,9 @@ ProviderContainer _containerWith({
 }
 
 void main() {
+  // citaProvider escucha el regreso a primer plano ([AlReanudar]).
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('consultasProvider', () {
     test('devuelve solo las consultas de la mascota pedida', () async {
       final repo = FakeConsultaRepository(

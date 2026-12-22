@@ -13,6 +13,7 @@ import '../../../billing/presentation/widgets/cobrar_boton.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
 import '../../../plan/presentation/widgets/control_escritura.dart';
+import '../../../vaccination/domain/fecha_bd.dart';
 import '../../../vaccination/presentation/providers/dosis_cita_providers.dart';
 import '../../../vaccination/presentation/vacunacion_routes.dart';
 import '../../../vaccination/presentation/widgets/dosis_registrada_snackbar.dart';
@@ -20,6 +21,7 @@ import '../../../vaccination/presentation/providers/registrar_dosis_providers.da
 import '../../domain/entities/cita.dart';
 import '../providers/citas_providers.dart';
 import '../widgets/cita_acciones.dart';
+import '../widgets/cita_con_aviso.dart';
 
 /// "Completar cita" (D-17, D-18): lista cada mascota de la cita con
 /// "Registrar consulta" u "Omitir". Completar NO es una transacción con las
@@ -78,11 +80,7 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
       return;
     }
     setState(() => _finalizando = boton);
-    final dia = diaBogota(cita.fechaHora);
-    final destino =
-        '/agenda?dia=${dia.year.toString().padLeft(4, '0')}-'
-        '${dia.month.toString().padLeft(2, '0')}-'
-        '${dia.day.toString().padLeft(2, '0')}';
+    final destino = '/agenda?dia=${fechaABd(diaBogota(cita.fechaHora))}';
     final ok = await cambiarEstadoConDeshacer(
       context,
       ref,
@@ -107,6 +105,7 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
     return Scaffold(
       appBar: const AppTopBar(title: 'Completar cita'),
       body: async.when(
+        skipError: !citaYaNoExiste(async.error),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
           child: Padding(
@@ -130,7 +129,11 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
             ),
           ),
         ),
-        data: _contenido,
+        data: (cita) => CitaConAviso(
+          lectura: async,
+          onReintentar: () => ref.invalidate(citaProvider(widget.citaId)),
+          child: _contenido(cita),
+        ),
       ),
     );
   }

@@ -306,6 +306,22 @@ class FakeCitaRepository implements SupabaseCitaRepository {
   }
 }
 
+/// Lectura de una cita que cambia entre llamadas: con [fallo], [obtener]
+/// falla.
+class FakeCitaRelectura extends FakeCitaRepository {
+  FakeCitaRelectura({super.citas});
+
+  Object? fallo;
+  int lecturas = 0;
+
+  @override
+  Future<Cita> obtener(String id) async {
+    lecturas++;
+    if (fallo != null) throw fallo!;
+    return super.obtener(id);
+  }
+}
+
 const _luna = MascotaDeCita(id: 'm-luna', nombre: 'Luna', especie: 'perro');
 const _rocky = MascotaDeCita(id: 'm-rocky', nombre: 'Rocky', especie: 'perro');
 const _max = MascotaDeCita(id: 'm-max', nombre: 'Max', especie: 'gato');

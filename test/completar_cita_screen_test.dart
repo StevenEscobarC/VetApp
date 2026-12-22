@@ -119,7 +119,43 @@ Future<void> _abrirCon(
 AppButton _boton(WidgetTester tester, String label) =>
     tester.widget<AppButton>(find.widgetWithText(AppButton, label));
 
+/// La app se va a segundo plano y vuelve.
+Future<void> _volverALaApp(WidgetTester tester) async {
+  for (final estado in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(estado);
+  }
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('volver a la app sin señal avisa sin quitar la pantalla', (
+    tester,
+  ) async {
+    const aviso = 'No pudimos cargar la cita. Intenta de nuevo.';
+    final repo = FakeCitaRelectura(citas: [citaRockyLunaHoy]);
+    await _abrir(tester, repo, 'cita-2');
+    await tester.tap(find.text('Omitir').first);
+    await tester.pumpAndSettle();
+
+    repo.fallo = const CitaFailure(aviso);
+    await _volverALaApp(tester);
+    expect(find.text(aviso), findsOneWidget);
+    expect(find.text('Omitida'), findsOneWidget);
+
+    repo.fallo = null;
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+    expect(find.text(aviso), findsNothing);
+    expect(find.text('Omitida'), findsOneWidget);
+  });
+
   for (final estado in [EstadoCita.cancelada, EstadoCita.noAsistio]) {
     testWidgets('una cita ${estado.name} no se puede completar', (
       tester,

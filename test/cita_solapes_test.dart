@@ -35,6 +35,9 @@ void main() {
     test('parcial se cruza', () {
       expect(solapa(_t(10, 0), 30, _t(10, 15), 30), isTrue);
     });
+    test('misma hora de inicio se cruza', () {
+      expect(solapa(_t(10, 0), 30, _t(10, 0), 30), isTrue);
+    });
     test('contenida se cruza', () {
       expect(solapa(_t(10, 0), 60, _t(10, 15), 15), isTrue);
     });

@@ -263,6 +263,20 @@ void main() {
       expect(find.textContaining('Se cruza con'), findsOneWidget);
     });
 
+    testWidgets('dos citas a la misma hora se avisan entre sí (VET-7)', (
+      tester,
+    ) async {
+      _pantallaGrande(tester);
+      final colega = citaColegaFixture.copyWith(
+        veterinarioId: 'vet-1',
+        fechaHora: citaLunaHoy.fechaHora,
+      );
+      await tester.pumpWidget(_agendaEquipo([citaLunaHoy, colega]));
+      await tester.pumpAndSettle();
+      expect(find.text('Se cruza con Luna'), findsOneWidget);
+      expect(find.text('Se cruza con Max'), findsOneWidget);
+    });
+
     testWidgets('vet retirado: marcador y Sin atender', (tester) async {
       _pantallaGrande(tester);
       final huerfana = citaColegaFixture.copyWith(

@@ -19,6 +19,7 @@ import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
 import '../../../plan/presentation/widgets/control_escritura.dart';
 import '../../../team/presentation/providers/team_providers.dart';
+import '../../../vaccination/domain/fecha_bd.dart';
 import '../../../vaccination/presentation/widgets/mascota_search_sheet.dart';
 
 import '../../domain/cita_solapes.dart';
@@ -135,7 +136,7 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     ref,
     Uri(
       path: '/agenda/nueva',
-      queryParameters: {'fecha': _yyyyMmDd(_dia)},
+      queryParameters: {'fecha': fechaABd(_dia)},
     ).toString(),
   );
 
@@ -421,19 +422,15 @@ class _AgendaScreenState extends ConsumerState<AgendaScreen> {
     return mapa;
   }
 
-  static String _yyyyMmDd(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
-
-  /// Nombre(s) de la cita activa anterior con la que [c] se cruza (D-09).
+  /// Nombre(s) de la cita activa anterior con la que [c] se cruza (D-09). Si
+  /// empiezan a la misma hora ninguna es anterior: se avisa en las dos.
   String? _cruceCon(Cita c, List<Cita> delDia) {
     if (!ocupaHorario(c.estado)) return null;
     for (final o in delDia) {
       if (o.id == c.id || !ocupaHorario(o.estado)) continue;
       // Solo se comparan citas del mismo veterinario asignado (D-09).
       if (o.veterinarioId != c.veterinarioId) continue;
-      if (o.fechaHora.isBefore(c.fechaHora) &&
+      if (!o.fechaHora.isAfter(c.fechaHora) &&
           solapa(c.fechaHora, c.duracionMin, o.fechaHora, o.duracionMin)) {
         return o.nombresMascotasCorto;
       }
