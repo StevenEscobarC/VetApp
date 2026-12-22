@@ -31,27 +31,34 @@ class AppFilterChip extends StatelessWidget {
     // same AppColors constants (surface/border/foreground), in dark to the
     // dark twins, so the label never renders cream-on-cream (QA F9).
     final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primary : colorScheme.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(
-            color: selected ? AppColors.primary : colorScheme.outline,
+    // Announced as a button with its selected state. No explicit label: the
+    // Text below already provides it and a second one would be read twice.
+    return Semantics(
+      button: true,
+      selected: selected,
+      container: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
           ),
-        ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: selected ? AppColors.onPrimary : colorScheme.onSurface,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            border: Border.all(
+              color: selected ? AppColors.primary : colorScheme.outline,
+            ),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: selected ? AppColors.onPrimary : colorScheme.onSurface,
+            ),
           ),
         ),
       ),

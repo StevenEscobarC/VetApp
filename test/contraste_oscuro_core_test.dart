@@ -112,7 +112,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.text('Bogotá')),
-        containsSemantics(
+        isSemantics(
           label: 'Bogotá',
           isButton: true,
           hasSelectedState: true,
@@ -122,7 +122,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.text('Cali')),
-        containsSemantics(
+        isSemantics(
           label: 'Cali',
           isButton: true,
           hasSelectedState: true,

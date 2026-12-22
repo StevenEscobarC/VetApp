@@ -65,17 +65,23 @@ class AppStatusChip extends StatelessWidget {
     ),
   };
 
-  /// Label and icon tones per status. Light keeps [_spec]'s color for both
-  /// (unchanged). Dark swaps the light-only text constants for existing dark
-  /// twins so the label reaches 4.5:1 and the icon 3:1 on the tinted chip
-  /// over `surfaceDark`/`backgroundDark` (QA F9, UI-SPEC SW-07, D-18). The
-  /// tint and border always keep the status color, and status is still icon
-  /// + label, never color alone.
+  /// Label and icon tones per status. Light keeps [_spec]'s color for both,
+  /// except cancelled/rejected: destructive stays on the icon in both modes
+  /// and the label uses `onSurface`, since destructive text on its tint only
+  /// reaches ~3.7:1 (brand audit W-10). Dark swaps the light-only text
+  /// constants for existing dark twins so the label reaches 4.5:1 and the
+  /// icon 3:1 on the tinted chip over `surfaceDark`/`backgroundDark` (QA F9,
+  /// UI-SPEC SW-07, D-18). The tint and border always keep the status color,
+  /// and status is still icon + label, never color alone.
   ({Color icono, Color texto}) _tonos(BuildContext context, Color color) {
-    if (Theme.of(context).brightness != Brightness.dark) {
-      return (icono: color, texto: color);
-    }
     final colorScheme = Theme.of(context).colorScheme;
+    if (Theme.of(context).brightness != Brightness.dark) {
+      return switch (status) {
+        AppStatus.cancelled ||
+        AppStatus.rejected => (icono: color, texto: colorScheme.onSurface),
+        _ => (icono: color, texto: color),
+      };
+    }
     return switch (status) {
       AppStatus.confirmed => (
         icono: ColoresTema.textoExito(context),
