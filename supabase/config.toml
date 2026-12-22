@@ -417,3 +417,7 @@ enabled = true
 # La funcion valida el token por si misma y usa la service role solo como secreto de runtime.
 [functions.carne]
 verify_jwt = false
+
+# Eliminar cuenta: exige JWT. No recibe datos; la lista de cuentas sale de la base (cuentas_por_borrar).
+[functions.borrar-acceso]
+verify_jwt = true

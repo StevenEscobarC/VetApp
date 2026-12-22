@@ -116,6 +116,16 @@ El dueño de la mascota abre un enlace y ve el carné de vacunación y desparasi
 
 **FALLBACK (no habilitado; brecha futura):** si el despliegue de la Edge Function quedara bloqueado, se otorgaría a `anon` una RPC pública sin foto (variante de `carne_publico` sin `foto_path`, con el token validado por regex) y la página apuntaría a `/rest/v1/rpc/<rpc>` con la clave anon. Debe planificarse con `/gsd:plan-phase 5 --gaps`; hoy no está activo.
 
+## Eliminar cuenta
+
+La app llama la RPC `eliminar_mi_cuenta` y, si responde `pendiente`, la Edge Function `borrar-acceso`. La función no recibe datos: quita el correo, la contraseña y las sesiones de las cuentas que la base ya cerró.
+
+1. Aplicar `supabase/schema.sql` y correr el smoke **antes** de desplegar la función: la función usa `cuentas_por_borrar`.
+2. Desplegar `supabase/functions/borrar-acceso/index.ts` **con** verificación de JWT: `supabase functions deploy borrar-acceso` (sin `--no-verify-jwt`; `config.toml` ya trae `verify_jwt = true`). `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta el runtime.
+3. Una llamada `POST` sin cabecera `Authorization` debe responder `401`.
+
+Una clínica sin veterinarios queda congelada 30 días. Para reabrirla o purgarla: [`SOPORTE.md`](.planning/quick/261222-z9j-eliminar-cuenta/SOPORTE.md).
+
 ## Ejecutar Flutter
 
 No se guardan claves en el código fuente. Crea un archivo `dart_define.json` en la raíz del repo (ya está en `.gitignore`, nunca se sube) con este contenido:
