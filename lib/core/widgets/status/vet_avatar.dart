@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
+import '../../theme/colores_tema.dart';
 
 /// Iniciales de [nombre] (máximo dos); '?' si está vacío.
 String inicialesDe(String nombre) {
@@ -48,12 +49,14 @@ class VetAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: retirado ? Colors.transparent : color,
-        border: retirado ? Border.all(color: AppColors.border) : null,
+        border: retirado ? Border.all(color: ColoresTema.borde(context)) : null,
       ),
       child: Text(
         inicialesDe(nombre),
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: retirado ? AppColors.textMuted : AppColors.onPrimary,
+          color: retirado
+              ? ColoresTema.textoTenue(context)
+              : AppColors.onPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
