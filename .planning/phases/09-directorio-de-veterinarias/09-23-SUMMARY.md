@@ -1,7 +1,7 @@
 ---
 phase: 09-directorio-de-veterinarias
 plan: 23
-status: checkpoint
+status: complete
 subsystem: supabase-schema
 tags: [gap-closure, rls-smoke, delta, wr-02, wr-03, wr-04, wr-05, wr-06, in-05]
 requires: ["09-16"]
@@ -33,7 +33,7 @@ metrics:
 
 # Phase 9 Plan 23: Phase 9 server gaps (schema + smoke) Summary (CHECKPOINT)
 
-The server half of the Phase 9 review fixes is in place. A rejection now gets an explicit timestamp, so a request the clinic accepted and later cancelled no longer looks rejected. Expired requests stop counting toward the 3-request cap. Mis mascotas lists upcoming items before cancelled ones. A global cap on wrong linking codes was added, and the 1-hour lockout no longer slides. Five new smoke checks bring the total to 332. Nothing has been applied live yet: Task 3 is a blocking checkpoint where the user pastes the delta and then the smoke.
+The server half of the Phase 9 review fixes is in place. A rejection now gets an explicit timestamp, so a request the clinic accepted and later cancelled no longer looks rejected. Expired requests stop counting toward the 3-request cap. Mis mascotas lists upcoming items before cancelled ones. A global cap on wrong linking codes was added, and the 1-hour lockout no longer slides. Five new smoke checks bring the total to 332. Applied live by the user on 2026-12-21: delta, then smoke PASS (332 checks).
 
 ## Status
 
@@ -41,7 +41,7 @@ The server half of the Phase 9 review fixes is in place. A rejection now gets an
 |------|--------|--------|
 | 1. Smoke first: T55 updated, T67..T71 added (332 checks) | `SMOKE_332_RED_OK` | 709c7f8 |
 | 2. Schema fixes in the Fase 9 block + `09-23-DELTA.sql` | `SCHEMA_DELTA_F9_GAPS_OK` | 3a3de9e |
-| 3. [BLOCKING] User pastes the delta, then the smoke | pending (checkpoint) | - |
+| 3. [BLOCKING] User pastes the delta, then the smoke | done (2026-12-21) | live PASS 332 + LIVE_SCHEMA_OK |
 
 All verifies ran from the worktree root with `set -o pipefail`. The plan's `cd /c/Trabajo/VetApp` prefix was dropped because of worktree isolation. Flutter was not run.
 
@@ -97,14 +97,14 @@ Only the Fase 9 block of `supabase/schema.sql` changed. No function signature, `
 
 It has no `drop function` and no secrets, URLs, refs or phone numbers (leak grep clean).
 
-## Task 3 (pending): checkpoint
+## Task 3 (done): checkpoint
 
-Nothing was applied live and the smoke was not run anywhere. The orchestrator runs the read-only pre-flight and then hands the user the delta and the smoke.
+The orchestrator ran the read-only pre-flight via MCP; the user pasted the delta and then the smoke in the SQL Editor.
 
-Pre-flight to record here (counts only): (a) rechazada_at column count = sin dato; (b) missing signatures = sin dato; (c) failed attempts in the last hour = sin dato.
-Delta paste result: pending.
-RLS SMOKE line: pending (expected `RLS SMOKE: PASS (332 checks) - cambios revertidos`).
-`verify_live_schema.sh` last line: pending (expected `LIVE_SCHEMA_OK`).
+Pre-flight to record here (counts only): (a) rechazada_at column count = 0 (not live yet); (b) missing signatures = only the two intentionally absent old `actualizar_clinica` signatures (5 and 6 args); (c) failed attempts in the last hour = 0.
+Delta paste result: `Success. No rows returned` (user, 2026-12-21).
+RLS SMOKE line (pasted by the user): `RLS SMOKE: PASS (332 checks) - cambios revertidos`.
+`verify_live_schema.sh` last line: `LIVE_SCHEMA_OK`.
 
 ## Deviations from Plan
 
