@@ -11,6 +11,7 @@ import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
+import '../../../clients/presentation/providers/refrescar_fichas.dart';
 import '../../../clinical_history/data/services/historia_clinica_pdf_service.dart';
 import '../../../clinical_history/domain/consulta_failure.dart';
 import '../../../clinical_history/presentation/providers/consultas_providers.dart';
@@ -123,6 +124,7 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
     final bytes = await capturador(context, fuente);
     if (bytes == null || !mounted) return;
 
+    final refrescar = ref.read(refrescarFichasProvider);
     setState(() => _subiendoFoto = true);
     try {
       final path = await ref
@@ -146,8 +148,7 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
         }
       }
 
-      ref.invalidate(mascotaProvider(widget.mascotaId));
-      ref.read(mascotasProvider.notifier).refrescar();
+      refrescar.trasEditarMascota(mascota);
     } on MascotaFailure catch (e) {
       if (mounted && await manejarLimitePlan(context, ref, e)) return;
       if (mounted) {

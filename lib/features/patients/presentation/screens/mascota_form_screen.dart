@@ -16,7 +16,7 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
 import '../../../clients/presentation/providers/clientes_providers.dart';
-import '../../../vaccination/presentation/providers/vacuna_providers.dart';
+import '../../../clients/presentation/providers/refrescar_fichas.dart';
 import '../../domain/entities/mascota.dart';
 import '../../domain/mascota_failure.dart';
 import '../providers/mascota_foto_providers.dart';
@@ -228,8 +228,13 @@ class _MascotaFormScreenState extends ConsumerState<MascotaFormScreen> {
       duenoNombre: original.duenoNombre,
     );
 
+    // Leídos antes de guardar: si se sale del formulario mientras sube la
+    // foto, `ref` ya no sirve y aun así hay que terminar y refrescar.
+    final repo = ref.read(mascotaRepositoryProvider);
+    final fotos = ref.read(mascotaFotoDatasourceProvider);
+    final refrescar = ref.read(refrescarFichasProvider);
     try {
-      await ref.read(mascotaRepositoryProvider).actualizar(actualizada);
+      await repo.actualizar(actualizada);
 
       // Reemplazo de foto (si el vet tomó una nueva): sube, actualiza
       // foto_path y solo entonces intenta borrar la anterior en su propio
@@ -238,23 +243,17 @@ class _MascotaFormScreenState extends ConsumerState<MascotaFormScreen> {
       final foto = _fotoBytes;
       if (foto != null) {
         try {
-          final path = await ref
-              .read(mascotaFotoDatasourceProvider)
-              .upload(
-                clinicaId: original.clinicaId,
-                mascotaId: original.id,
-                bytes: foto,
-              );
-          await ref
-              .read(mascotaRepositoryProvider)
-              .actualizarFotoPath(original.id, path);
+          final path = await fotos.upload(
+            clinicaId: original.clinicaId,
+            mascotaId: original.id,
+            bytes: foto,
+          );
+          await repo.actualizarFotoPath(original.id, path);
 
           final fotoAnterior = original.fotoPath;
           if (fotoAnterior != null) {
             try {
-              await ref
-                  .read(mascotaFotoDatasourceProvider)
-                  .eliminar(fotoAnterior);
+              await fotos.eliminar(fotoAnterior);
             } catch (_) {
               // Best-effort (T-02-32): perder el objeto viejo nunca bloquea
               // el flujo ni se le reporta al vet.
@@ -271,13 +270,8 @@ class _MascotaFormScreenState extends ConsumerState<MascotaFormScreen> {
         }
       }
 
+      refrescar.trasEditarMascota(original);
       if (!mounted) return;
-      ref.invalidate(mascotaProvider(original.id));
-      ref.read(mascotasProvider.notifier).refrescar();
-      ref.invalidate(mascotasDeClienteProvider(original.duenoId));
-      // El carné trae su propia copia de nombre/especie/raza y la ficha lo
-      // mantiene vivo: sin esto el estado vacío muestra el nombre anterior.
-      ref.invalidate(carneProvider(original.id));
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Cambios guardados')));
