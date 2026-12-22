@@ -77,4 +77,5 @@ Siempre es una cuenta nueva, sin acceso a lo anterior.
 
 - Dueño o veterinario sin registros: ninguno en las tablas de la app. La ficha de cliente que escribió cada clínica pertenece a la clínica.
 - Veterinario con registros: nombre, matrícula y la constancia de términos (versión y fecha). Pendiente de confirmar con un abogado.
+- Dueño retenido por una tabla futura (hoy no ocurre): su cuenta queda cerrada y en la lista del paso 1, sin teléfono, vínculos ni reseñas. Se conservan su nombre y la constancia de términos hasta la siguiente purga en la que ya nada la retenga.
 - El registro de auditoría de Supabase Auth puede conservar el correo en los dos casos.

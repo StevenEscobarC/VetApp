@@ -42,7 +42,7 @@
 -- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
 -- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
 -- Backend de lanzamiento (bloque T75..T92): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro); reseñas solo tras una visita, moderación, reportes, bloqueo de autores y reseñas de la propia clínica; solicitudes del dueño vinculado a una clínica oculta.
--- Eliminar cuenta (bloque T93..T107): contraseña reciente, dueño en varias clínicas, colega, único administrador, clínica congelada 30 días y todos sus caminos cerrados, constancias, reportes y bloqueos, purga de soporte. Total esperado: 368.
+-- Eliminar cuenta (bloque T93..T108): contraseña reciente, dueño en varias clínicas, colega, único administrador, clínica congelada 30 días y todos sus caminos cerrados, constancias, reportes y bloqueos, purga de soporte, dueño retenido por una tabla. Total esperado: 369.
 
 do $$
 declare
@@ -9911,6 +9911,121 @@ begin
     perform set_config('request.jwt.claims', '', true);
   exception when others then
     failures := failures || ('T107 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T108 Dueño cuyo borrado total lo impide una tabla (hoy ninguna; aquí una de prueba con FK restrict): 'pendiente'
+  -- siempre significa cerrada y en la lista de borrar-acceso. Sin teléfono, vínculos, reseñas, reportes ni bloqueos; la
+  -- clínica conserva su ficha. Con la sesión aún abierta no lee nada, no se vincula, no solicita, no reseña ni reporta.
+  -- Va de último: crear la tabla bloquea auth.users hasta el rollback.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    delete from public.vinculacion_intentos;
+    update public.clinicas set visible_en_directorio = true where id = f_c2;
+    update public.perfiles set telefono = 'Smoke F tel' where id = f_own3;
+    insert into public.clientes (clinica_id, nombre, perfiles_id) values (f_c2, 'Smoke F Cliente Tres', f_own3) returning id into f_cl;
+    insert into public.clientes (clinica_id, nombre, perfiles_id) values (f_c2, 'Smoke F Cliente Cuatro', f_own2) returning id into f_cl2;
+    insert into public.clientes (clinica_id, nombre, codigo_vinculacion, codigo_expira_en)
+      values (f_c2, 'Smoke F Cliente Cinco', '827364', now() + interval '1 hour') returning id into f_cl_libre;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (f_cl, f_c2, 'Smoke F Tango', 'perro') returning id into f_m;
+    insert into public.mascotas (dueno_id, clinica_id, nombre, especie) values (f_cl2, f_c2, 'Smoke F Vals', 'perro') returning id into f_m2;
+    insert into public.consultas (mascota_id, veterinario_id, diagnostico, tratamiento)
+      select x.id, f_vet2, 'Smoke F dx', 'Smoke F tto' from (values (f_m), (f_m2)) x(id);
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    f_res2 := public.guardar_resena(f_c2, 4, 'Smoke F cuatro');
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own3, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.vincular_cliente('000000');
+    f_res := public.guardar_resena(f_c2, 5, 'Smoke F tres');
+    perform public.reportar_resena(f_res2, 'falsa');
+    perform public.bloquear_autor_resena(f_res2);
+    f_sol := public.solicitar_cita(f_m, public._hoy_bogota() + 3, 'manana', null);
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.bloquear_autor_resena(f_res);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    create table public.smoke_f_retiene (usuario_id uuid not null references auth.users(id) on delete restrict);
+    insert into public.smoke_f_retiene values (f_own3);
+
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own3, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.eliminar_mi_cuenta();
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if e_json->>'resultado' is distinct from 'pendiente' or not exists (select 1 from auth.users where id = f_own3) then
+      failures := failures || ('T108 esperaba pendiente: ' || e_json::text);
+    end if;
+    if not exists (select 1 from public.perfiles where id = f_own3 and cerrada_at is not null and not activo and telefono = '') then
+      failures := failures || 'T108 respondió pendiente con el perfil abierto'::text;
+    end if;
+    if not exists (select 1 from public.cuentas_por_borrar() x(id) where x.id = f_own3) then
+      failures := failures || 'T108 la cuenta pendiente no está en cuentas_por_borrar'::text;
+    end if;
+    if exists (select 1 from public.clientes where perfiles_id = f_own3) or exists (select 1 from public.resenas where autor_id = f_own3)
+       or exists (select 1 from public.resena_reportes where reportante_id = f_own3)
+       or exists (select 1 from public.resena_bloqueos where f_own3 in (usuario_id, autor_id))
+       or exists (select 1 from public.vinculacion_intentos where perfil_id = f_own3) then
+      failures := failures || 'T108 quedaron vínculos, reseñas, reportes o bloqueos del dueño'::text;
+    end if;
+    if not exists (select 1 from public.clientes where id = f_cl and nombre = 'Smoke F Cliente Tres') or not exists (select 1 from public.mascotas where id = f_m)
+       or not exists (select 1 from public.citas where id = f_sol and estado = 'cancelada')
+       or not exists (select 1 from public.resenas where id = f_res2) or not exists (select 1 from public.clientes where id = f_cl2 and perfiles_id = f_own2) then
+      failures := failures || 'T108 la clínica perdió su ficha, la solicitud sigue abierta o se tocó a otro dueño'::text;
+    end if;
+
+    -- El vínculo se repone a mano: cada negativa debe venir de la cuenta cerrada, no de que falte el vínculo.
+    update public.clientes set perfiles_id = f_own3 where id = f_cl;
+    perform set_config('request.jwt.claims', json_build_object('sub', f_own3, 'role', 'authenticated', 'amr', json_build_array(json_build_object('method', 'password', 'timestamp', extract(epoch from now())::bigint)))::text, true);
+    perform set_config('role', 'authenticated', true);
+    if public.es_cliente() then failures := failures || 'T108 es_cliente() acepta una cuenta cerrada'::text; end if;
+    begin
+      perform public.mis_mascotas();
+      failures := failures || 'T108 la cuenta cerrada leyó mis_mascotas'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.carne_de_mascota(f_m);
+      failures := failures || 'T108 la cuenta cerrada leyó un carné'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.vincular_cliente('827364');
+      failures := failures || 'T108 la cuenta cerrada usó un código de vínculo'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.solicitar_cita(f_m, public._hoy_bogota() + 5, 'tarde', null);
+      failures := failures || 'T108 la cuenta cerrada solicitó una cita'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.guardar_resena(f_c2, 1, 'Smoke F regreso');
+      failures := failures || 'T108 la cuenta cerrada reseñó'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.reportar_resena(f_res2, 'spam');
+      failures := failures || 'T108 la cuenta cerrada reportó'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      perform public.bloquear_autor_resena(f_res2);
+      failures := failures || 'T108 la cuenta cerrada bloqueó a un autor'::text;
+    exception when insufficient_privilege then null; end;
+    begin
+      update public.perfiles set nombre = 'x' where id = f_own3;
+      failures := failures || 'T108 la cuenta cerrada editó su perfil'::text;
+    exception when sqlstate 'CU004' then null; end;
+    select (select count(*) from public.mascotas) + (select count(*) from public.clientes) + (select count(*) from public.citas)
+         + (select count(*) from public.consultas) + (select count(*) from public.resenas) into e_n;
+    if e_n <> 0 then failures := failures || format('T108 la cuenta cerrada leyó %s registros', e_n); end if;
+    if public.mi_cuenta_resumen()->>'caso' is distinct from 'cerrada' or public.eliminar_mi_cuenta()->>'resultado' is distinct from 'pendiente' then
+      failures := failures || 'T108 la cuenta no se ve cerrada o repetir falló'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.clientes where id = f_cl_libre and perfiles_id is null and codigo_vinculacion = '827364') then
+      failures := failures || 'T108 el código de vínculo se gastó'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T108 error inesperado: ' || sqlstate || ' ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------

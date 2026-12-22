@@ -281,7 +281,7 @@ for rpc in registrar_cliente_con_mascota registrar_mascota generar_codigo_vincul
     # Fase 9: anon sin execute; 401/403/404 es protegido, 200 es FAIL. La existencia la prueba el smoke (T41).
     echo "OK rpc $rpc protegida 404 (Fase 9, anon sin execute)"
   elif [ "$rpc_code" = "404" ] && case "$rpc" in fui_atendido|aceptar_terminos|reportar_resena|bloquear_autor_resena|autores_bloqueados|desbloquear_autor|resenas_reportadas|moderar_resena|mi_cuenta_resumen|eliminar_mi_cuenta|cuentas_por_borrar|purgar_clinica) true ;; *) false ;; esac; then
-    # Backend de lanzamiento: anon sin execute; la existencia la prueba el smoke (T76..T107).
+    # Backend de lanzamiento: anon sin execute; la existencia la prueba el smoke (T76..T108).
     echo "OK rpc $rpc protegida 404 (backend de lanzamiento, anon sin execute)"
   elif [ "$rpc_code" = "404" ]; then
     echo "FAIL rpc $rpc 404 (no aplicada)"

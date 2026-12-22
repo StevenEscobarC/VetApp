@@ -7379,12 +7379,20 @@ notify pgrst, 'reload schema';
 --  * la clínica que se queda sin veterinarios se congela 30 días y después la purga soporte (SOPORTE.md).
 -- Datos de la cuenta que se conservan en ese segundo caso, y ninguno más: nombre, matrícula y la constancia de
 -- términos (versión y fecha), porque la constancia respalda los datos que se siguen tratando. Teléfono, reportes y
--- bloqueos de reseñas se borran. En el primer caso no queda nada de la persona, tampoco la constancia (cascada).
+-- bloqueos de reseñas se borran (y, si alguna vez se retiene a un dueño, sus vínculos y reseñas). En el primer caso no queda nada de la persona, tampoco la constancia (cascada).
 -- Códigos: CU001 contraseña reciente, CU002 último admin con equipo, CU003 confirmar cierre, CU004 cuenta cerrada.
 
 -- 1. Marcas de cierre. authenticated no puede escribirlas (perfiles tiene update por columna; clinicas no tiene policy).
 alter table public.perfiles add column if not exists cerrada_at timestamptz;
 alter table public.clinicas add column if not exists cerrada_at timestamptz;
+
+-- es_cliente es la entrada de todas las funciones y políticas del dueño: una cuenta cerrada deja de ser dueño.
+create or replace function public.es_cliente()
+returns boolean language sql stable security definer set search_path = public
+as $$ select exists (
+  select 1 from public.perfiles
+  where id = auth.uid() and rol = 'CLIENTE' and cerrada_at is null
+) $$;
 
 -- Un veterinario sin acceso puede quedar sin clínica (al purgar la suya). El activo sigue obligado a tener una.
 alter table public.perfiles drop constraint if exists veterinario_requiere_clinica;
@@ -7908,6 +7916,16 @@ begin
     delete from auth.users where id = v_uid;
     v_resultado := 'eliminada';
   exception when foreign_key_violation or restrict_violation then
+    -- 'pendiente' siempre significa cerrada y en cuentas_por_borrar. El veterinario ya quedó cerrado arriba; el dueño
+    -- solo llega aquí si una tabla futura lo retiene, y entonces se quita a mano lo que la cascada habría borrado.
+    if v_caso = 'dueno' then
+      update public.perfiles set activo = false, telefono = '', cerrada_at = now() where id = v_uid;
+      update public.clientes set perfiles_id = null where perfiles_id = v_uid;
+      delete from public.resenas where autor_id = v_uid;
+      delete from public.resena_reportes where reportante_id = v_uid;
+      delete from public.resena_bloqueos where v_uid in (usuario_id, autor_id);
+      delete from public.vinculacion_intentos where perfil_id = v_uid;
+    end if;
     v_resultado := 'pendiente';
   end;
 
