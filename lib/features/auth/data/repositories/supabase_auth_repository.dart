@@ -112,12 +112,93 @@ class SupabaseAuthRepository {
     try {
       await _client.auth.resetPasswordForEmail(email.trim());
     } on AuthException catch (error) {
-      throw AuthFailure(_messageFor(error));
+      throw AuthFailure(
+        _messageFor(error),
+        codigoReciente: _segundosDeEspera(error) != null,
+      );
     } catch (_) {
       throw const AuthFailure(
         'No fue posible enviar el correo de recuperación.',
       );
     }
+  }
+
+  bool _recuperando = false;
+
+  /// Hay un cambio de contraseña con código en curso en esta ejecución.
+  bool get recuperando => _recuperando;
+
+  /// La sesión actual la abrió un código de recuperación y no una contraseña.
+  /// Lo dice el propio token (`amr`), así que sigue siendo cierto si la app se
+  /// cierra a medias y restaura la sesión guardada. Un token ilegible cuenta
+  /// como sesión normal: esto se consulta en cada arranque y no puede dejar a
+  /// nadie por fuera.
+  bool get codigoVerificado {
+    try {
+      return _client.auth.mfa
+          .getAuthenticatorAssuranceLevel()
+          .currentAuthenticationMethods
+          .any(
+            (m) => m.method == AMRMethod.otp || m.method == AMRMethod.recovery,
+          );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Verifica el [codigo] del correo y pone la contraseña nueva. El código
+  /// sirve una sola vez: si falla el cambio (clave débil, repetida, sin red),
+  /// [codigoVerificado] queda en true y el siguiente intento reutiliza la
+  /// sesión. Al terminar bien no queda sesión: hay que llamar [signIn].
+  Future<void> cambiarContrasenaConCodigo({
+    required String email,
+    required String codigo,
+    required String password,
+  }) async {
+    _recuperando = true;
+    try {
+      if (!codigoVerificado) {
+        await _client.auth.verifyOTP(
+          email: email.trim(),
+          token: codigo,
+          type: OtpType.recovery,
+        );
+        // Abandonó mientras se verificaba: la sesión recién creada sobra.
+        if (!_recuperando) {
+          await cancelarRecuperacion();
+          throw const AuthFailure('Cancelaste el cambio de contraseña.');
+        }
+      }
+      await _client.auth.updateUser(UserAttributes(password: password));
+      await cancelarRecuperacion();
+    } on AuthFailure {
+      rethrow;
+    } on AuthException catch (error) {
+      // 401/403: el código no vale o la sesión que abrió ya no existe.
+      if (error is AuthSessionMissingException ||
+          error.statusCode == '401' ||
+          error.statusCode == '403') {
+        await cancelarRecuperacion();
+      }
+      if (!codigoVerificado) _recuperando = false;
+      throw AuthFailure(_messageFor(error));
+    } catch (_) {
+      if (!codigoVerificado) _recuperando = false;
+      throw const AuthFailure(
+        'No fue posible cambiar la contraseña. Intenta de nuevo.',
+      );
+    }
+  }
+
+  /// Cierra la sesión abierta por el código, si la hay; una sesión iniciada
+  /// con contraseña no se toca. No falla sin red: gotrue borra la sesión local
+  /// antes de avisar al servidor.
+  Future<void> cancelarRecuperacion() async {
+    _recuperando = false;
+    if (!codigoVerificado) return;
+    try {
+      await signOut();
+    } catch (_) {}
   }
 
   Future<AuthProfile> profileForCurrentUser() async {
@@ -202,6 +283,12 @@ Map<String, dynamic> datosRegistro({
   };
 }
 
+/// Segundos que pide esperar el servidor cuando acaba de mandar un correo a
+/// esa cuenta; null si el error es otro.
+String? _segundosDeEspera(AuthException error) => RegExp(
+  r'only request this after (\d+) second',
+).firstMatch(error.message)?.group(1);
+
 /// Traduce errores de Supabase Auth a mensajes en español. Con [conCodigo] el
 /// 500 genérico del trigger de signup se interpreta como código inválido (el
 /// mensaje SQL real no llega al cliente).
@@ -209,6 +296,38 @@ String mensajeErrorAuth(AuthException error, {bool conCodigo = false}) {
   final message = error.message.toLowerCase();
   if (conCodigo && message.contains('database error saving new user')) {
     return 'Ese código no es válido o ya venció. Pídele al administrador uno nuevo.';
+  }
+  // Sin respuesta del servidor (sin red) o 5xx: el texto es de la excepción o
+  // del servidor y no debe caer en las búsquedas por palabra de abajo.
+  if (error is AuthRetryableFetchException) {
+    return error.statusCode == null
+        ? 'Sin conexión. Inténtalo de nuevo cuando tengas señal.'
+        : _errorGenerico;
+  }
+  final segundos = _segundosDeEspera(error);
+  if (segundos != null) {
+    return 'Espera $segundos segundos antes de pedir otro correo.';
+  }
+  if (error is AuthSessionMissingException) return _verificacionVencida;
+  if (error is AuthWeakPasswordException) {
+    if (error.reasons.contains('pwned')) {
+      return 'Esa contraseña es fácil de adivinar. Elige otra.';
+    }
+    if (error.reasons.contains('characters')) {
+      return 'Combina mayúsculas, minúsculas, números y símbolos en la contraseña.';
+    }
+  }
+  switch (error.code) {
+    case 'otp_expired':
+      return 'El código no es válido o ya venció. Revísalo o pide otro.';
+    case 'over_request_rate_limit':
+      return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+    case 'same_password':
+      return 'Elige una contraseña distinta de la anterior.';
+    case 'session_not_found' || 'session_expired' || 'bad_jwt':
+      return _verificacionVencida;
+    case 'email_address_not_authorized':
+      return _errorGenerico;
   }
   if (message.contains('invalid login credentials')) {
     return 'Correo o contraseña incorrectos.';
@@ -226,9 +345,16 @@ String mensajeErrorAuth(AuthException error, {bool conCodigo = false}) {
   if (message.contains('rate limit')) {
     return 'Se alcanzó el límite de correos por ahora. Intenta de nuevo en unos minutos.';
   }
+  if (message.contains('longer than 72')) {
+    return 'La contraseña puede tener máximo 72 caracteres.';
+  }
   if (message.contains('password')) {
     return 'La contraseña debe tener al menos 8 caracteres.';
   }
   if (message.contains('email')) return 'Ingresa un correo válido.';
-  return 'No fue posible completar la solicitud. Intenta de nuevo.';
+  return _errorGenerico;
 }
+
+const _errorGenerico =
+    'No fue posible completar la solicitud. Intenta de nuevo.';
+const _verificacionVencida = 'La verificación venció. Pide un código nuevo.';

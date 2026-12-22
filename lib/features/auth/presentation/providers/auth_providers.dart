@@ -52,6 +52,14 @@ class AuthProfileNotifier extends AsyncNotifier<AuthProfile?> {
     AlReanudar.enRef(ref, ref.invalidateSelf);
 
     if (repo.currentSession == null) return null;
+    // La sesión que abre el código de recuperación solo sirve para poner la
+    // contraseña nueva: nunca cuenta como sesión iniciada (el router no se
+    // mueve de /reset-password). Si no hay un cambio en curso es que la app se
+    // cerró a medias, y se descarta.
+    if (repo.codigoVerificado) {
+      if (!repo.recuperando) await repo.cancelarRecuperacion();
+      return null;
+    }
     try {
       return await repo.profileForCurrentUser();
     } on AuthFailure {
