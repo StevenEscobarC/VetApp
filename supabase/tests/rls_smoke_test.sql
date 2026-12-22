@@ -38,7 +38,8 @@
 -- Fase 7 (bloque T, 32 checks): facturación — numeración por clínica sin huecos, idempotencia, descuento y devolución de stock, anular solo admin/autor, pagos, cotizaciones y conversión, visita ya cobrada, solo lectura, autoría; parte B: editar cotización, resumen de Cobros, datos del PDF, servicios guardados, NIT de la clínica, cédula; 07-17: reintento con la misma clave antes de BC002/BC003 y NIT conservado con la firma de 5 argumentos.
 -- Fase 8 (bloque T33..T40, 8 checks): Inicio — inicio_resumen con mes de Bogotá (borde 00:00), consultas por mascotas.clinica_id, ingresos con la regla de cobros_resumen (paridad), pacientes nuevos, clínica vacía en ceros, aislamiento, privilegios y colega en solo lectura. 8 checks.
 -- Fase 9 (bloque T41..T66, 26 checks): directorio público por RPC en lista blanca, visibilidad, logo por plan y política de Storage, reseñas (unicidad, propiedad, promedio), vinculación de un solo uso con límite de intentos, Mis mascotas y carné del dueño, solicitudes de cita, aceptar/rechazar solo por veterinario de la clínica, retirar_miembro, actualizar_clinica.
--- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante. Total esperado: 332.
+-- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
+-- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 334.
 
 do $$
 declare
@@ -299,6 +300,8 @@ declare
   d_ids2 uuid[];
   d_n3 int;
   d_nueva uuid;
+  d_vieja uuid;
+  d_h bigint;
 begin
   -------------------------------------------------------------------------
   -- Setup (como postgres, sin RLS): 3 cuentas via insert directo en
@@ -8307,6 +8310,97 @@ begin
     end if;
   exception when others then
     failures := failures || ('T71 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T72 Candado global en vincular_cliente (09-24): el texto de la función toma el candado global después del
+  -- bloqueo por perfil y antes del conteo de 20 fallos, y la transacción tiene ese candado (lo tomaron las
+  -- llamadas no bloqueadas de T67/T68). La concurrencia real no se puede probar dentro de una sola transacción.
+  -- No llama vincular_cliente (el límite global quedó saturado en T68).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    d_txt := pg_get_functiondef('public.vincular_cliente(text)'::regprocedure);
+    d_n := strpos(d_txt, 'if v_fallos >= 5 then');
+    d_n2 := strpos(d_txt, 'hashtextextended(''vincular:global'', 0)');
+    d_n3 := strpos(d_txt, '>= 20 then');
+    if not (d_n > 0 and d_n2 > d_n and d_n3 > d_n2) then
+      failures := failures || format('T72 vincular_cliente no toma el candado global antes del conteo (posiciones %s, %s, %s)',
+        d_n, d_n2, d_n3);
+    end if;
+    d_h := hashtextextended('vincular:global', 0);
+    if not exists (select 1 from pg_locks l
+                    where l.locktype = 'advisory' and l.pid = pg_backend_pid() and l.objsubid = 1
+                      and l.classid::bigint = ((d_h >> 32) & 4294967295)
+                      and l.objid::bigint = (d_h & 4294967295)) then
+      failures := failures || 'T72 el candado global no quedó tomado en la transacción'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T72 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T73 Solicitudes vencidas en Mis mascotas (09-24), en Beta para A: las 3 solicitudes de T69 cuyo día
+  -- preferido fue ayer salen 7 días con 'vencida' = true y van con el grupo de cerradas, detrás de la
+  -- solicitud viva de T69 (d_nueva); una solicitud de hace 8 días ya no sale. Las demás citas vivas de A en
+  -- Beta se cancelan antes como el veterinario de la clínica (patrón de T69).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if d_nueva is null then
+      failures := failures || 'T73 fixture: T69 no dejó solicitud nueva'::text;
+    else
+      insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+        values (d_c_beta, d_cl_beta_a, d_vet_beta, ((d_hoy - 8) + time '09:00') at time zone 'America/Bogota',
+                'solicitada', d_cli_a, 'manana')
+        returning id into d_vieja;
+      d_ts := (d_hoy::timestamp) at time zone 'America/Bogota';
+      perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      update public.citas ci set estado = 'cancelada'
+       where ci.clinica_id = d_c_beta
+         and ci.cliente_id in (select cl.id from public.clientes cl where cl.clinica_id = d_c_beta and cl.perfiles_id = d_cli_a)
+         and ((ci.estado = 'solicitada' and ci.fecha_hora >= d_ts and ci.id <> d_nueva)
+              or (ci.estado in ('pendiente', 'confirmada') and ci.fecha_hora >= now()));
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      d_json := public.mis_mascotas();
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      d_json2 := null;
+      select g->'citas' into d_json2 from jsonb_array_elements(d_json) g where (g->'clinica'->>'id')::uuid = d_c_beta;
+      d_json2 := coalesce(d_json2, '[]'::jsonb);
+      if (d_json2->0->>'id')::uuid is distinct from d_nueva
+         or (d_json2->0->>'vencida')::boolean is distinct from false then
+        failures := failures || ('T73 la solicitud viva no encabeza Mis mascotas con vencida = false: ' || d_json2::text);
+      end if;
+      select count(*) into d_n
+        from jsonb_array_elements(d_json2) with ordinality x(e, i)
+       where x.i between 2 and 4
+         and (x.e->>'id')::uuid = any(d_ids2)
+         and (x.e->>'estado') = 'solicitada'
+         and (x.e->>'vencida')::boolean is true
+         and (x.e->>'rechazada')::boolean is false;
+      if d_n <> 3 or (select count(distinct (x.e->>'id')) from jsonb_array_elements(d_json2) with ordinality x(e, i)
+                       where x.i between 2 and 4 and (x.e->>'id')::uuid = any(d_ids2)) <> 3 then
+        failures := failures || ('T73 las 3 solicitudes vencidas no salen detrás de la viva con vencida = true: ' || d_json2::text);
+      end if;
+      if exists (select 1 from jsonb_array_elements(d_json2) x where (x->>'id')::uuid = d_vieja) then
+        failures := failures || 'T73 una solicitud de hace 8 días sigue en Mis mascotas'::text;
+      end if;
+      if exists (select 1 from jsonb_array_elements(d_json2) x
+                  where (x->>'estado') is distinct from 'solicitada'
+                    and (x->>'vencida')::boolean is distinct from false) then
+        failures := failures || ('T73 una cita que no es solicitud salió con vencida distinta de false: ' || d_json2::text);
+      end if;
+      if jsonb_array_length(d_json2) > 5 then
+        failures := failures || format('T73 Mis mascotas devolvió %s citas en Beta (máximo 5)', jsonb_array_length(d_json2));
+      end if;
+    end if;
+  exception when others then
+    failures := failures || ('T73 error inesperado: ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
