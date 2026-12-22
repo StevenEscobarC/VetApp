@@ -24,8 +24,7 @@ import '../estado_cita_ui.dart';
 import '../providers/citas_providers.dart';
 import '../widgets/asignar_veterinario_sheet.dart';
 import '../widgets/cita_acciones.dart';
-
-const _yaNoExiste = 'Esta cita ya no existe.';
+import '../widgets/cita_con_aviso.dart';
 
 /// Detalle de una cita: cuándo, cliente, motivo, dónde, notas, recordatorio,
 /// mascotas y las acciones de estado que corresponden. Las acciones de
@@ -38,7 +37,8 @@ class CitaDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(citaProvider(citaId));
-    final cita = async.asData?.value;
+    final yaNoExiste = citaYaNoExiste(async.error);
+    final cita = yaNoExiste ? null : async.value;
     final editable = cita != null && !cita.estado.esTerminal;
     final puede = ref.watch(puedeEscribirProvider);
 
@@ -66,12 +66,17 @@ class CitaDetailScreen extends ConsumerWidget {
             : null,
       ),
       body: async.when(
+        skipError: !yaNoExiste,
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => _Error(
-          yaNoExiste: error is CitaFailure && error.message == _yaNoExiste,
+        error: (_, _) => _Error(
+          yaNoExiste: yaNoExiste,
           onReintentar: () => ref.invalidate(citaProvider(citaId)),
         ),
-        data: (c) => _Contenido(cita: c),
+        data: (c) => CitaConAviso(
+          lectura: async,
+          onReintentar: () => ref.invalidate(citaProvider(citaId)),
+          child: _Contenido(cita: c),
+        ),
       ),
     );
   }
@@ -93,7 +98,7 @@ class _Error extends StatelessWidget {
           children: [
             Text(
               yaNoExiste
-                  ? _yaNoExiste
+                  ? textoCitaYaNoExiste
                   : 'No pudimos cargar la cita. Intenta de nuevo.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyLarge,

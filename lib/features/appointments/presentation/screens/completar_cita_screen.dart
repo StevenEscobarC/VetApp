@@ -21,6 +21,7 @@ import '../../../vaccination/presentation/providers/registrar_dosis_providers.da
 import '../../domain/entities/cita.dart';
 import '../providers/citas_providers.dart';
 import '../widgets/cita_acciones.dart';
+import '../widgets/cita_con_aviso.dart';
 
 /// "Completar cita" (D-17, D-18): lista cada mascota de la cita con
 /// "Registrar consulta" u "Omitir". Completar NO es una transacción con las
@@ -104,6 +105,7 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
     return Scaffold(
       appBar: const AppTopBar(title: 'Completar cita'),
       body: async.when(
+        skipError: !citaYaNoExiste(async.error),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
           child: Padding(
@@ -127,7 +129,11 @@ class _CompletarCitaScreenState extends ConsumerState<CompletarCitaScreen> {
             ),
           ),
         ),
-        data: _contenido,
+        data: (cita) => CitaConAviso(
+          lectura: async,
+          onReintentar: () => ref.invalidate(citaProvider(widget.citaId)),
+          child: _contenido(cita),
+        ),
       ),
     );
   }

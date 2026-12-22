@@ -34,8 +34,10 @@ final agendaSemanaProvider = FutureProvider.autoDispose
       return [...citas]..sort((a, b) => a.fechaHora.compareTo(b.fechaHora));
     });
 
-/// Una cita por id (detalle de cita).
+/// Una cita por id (detalle de cita). Se relee al volver a primer plano, como
+/// [agendaSemanaProvider].
 final citaProvider = FutureProvider.autoDispose.family<Cita, String>((ref, id) {
+  AlReanudar.enRef(ref, ref.invalidateSelf);
   return ref.watch(citaRepositoryProvider).obtener(id);
 });
 
