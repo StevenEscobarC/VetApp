@@ -162,6 +162,13 @@ void main() {
       expect(repo.currentSession, isNotNull);
     });
 
+    test('un token que no se puede leer cuenta como sesión normal', () async {
+      final sesion = FakeGotrue.sesionJson('password')
+        ..['access_token'] = 'token-opaco';
+      await servidor.cliente.auth.setInitialSession(jsonEncode(sesion));
+      expect(repo.codigoVerificado, isFalse);
+    });
+
     test('con el cambio en curso no entrega perfil ni cierra la sesión '
         '(p. ej. al volver a la app)', () async {
       servidor.fallar('/user', http.ClientException('sin red'));

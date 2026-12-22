@@ -330,6 +330,21 @@ void main() {
     expect(_boton('Enviar código'), findsOneWidget);
   });
 
+  testWidgets('abrir la pantalla y volver sin tocar nada no falla', (
+    tester,
+  ) async {
+    final servidor = FakeGotrue();
+    _pantalla(tester, const Size(500, 1600));
+    await tester.pumpWidget(_app(servidor));
+    await tester.pumpAndSettle();
+    await _tocar(tester, 'Olvidé mi contraseña');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(servidor.peticiones, isEmpty);
+  });
+
   testWidgets('Usar otro correo tras verificar cierra la sesión y vuelve al '
       'paso 1', (tester) async {
     final servidor = FakeGotrue()
