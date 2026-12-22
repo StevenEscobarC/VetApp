@@ -15,6 +15,7 @@ import '../../features/appointments/presentation/screens/recordatorios_screen.da
 import '../../features/home/presentation/app_shell.dart';
 import '../../features/home/presentation/screens/inicio_screen.dart';
 import '../../features/home/presentation/screens/mas_screen.dart';
+import '../../features/home/presentation/screens/sin_perfil_screen.dart';
 import '../../features/patients/presentation/pacientes_routes.dart';
 import '../../features/plan/presentation/plan_routes.dart';
 import '../../features/team/presentation/equipo_routes.dart';
@@ -47,12 +48,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.matchedLocation;
 
       // Only network errors escape AuthProfileNotifier.build (see its doc):
-      // the session is kept and Inicio's profile error card offers
+      // the session is kept and /sin-perfil (no bar: the role is unknown) offers
       // 'Reintentar'. Checked before the loading branch because a retry
       // alternates loading/error. Once the profile loads, the redirect
       // re-routes normally (e.g. a cliente to /cliente). QA F6.
       if (auth.hasError && !auth.hasValue) {
-        return location == '/inicio' ? null : '/inicio';
+        return location == '/sin-perfil' ? null : '/sin-perfil';
       }
 
       if (auth.isLoading && !auth.hasValue) {
@@ -80,6 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       const vetExitPaths = {
         '/splash',
+        '/sin-perfil',
         '/login',
         '/register',
         '/reset-password',
@@ -95,6 +97,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) =>
             const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
+      GoRoute(path: '/sin-perfil', builder: (_, _) => const SinPerfilScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(

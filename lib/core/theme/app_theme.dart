@@ -120,6 +120,9 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colorScheme.surfaceContainerHighest,
+        // Sin tope explícito Flutter corta el texto en una línea con '…'.
+        errorMaxLines: 5,
+        helperMaxLines: 5,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.sm + 4,

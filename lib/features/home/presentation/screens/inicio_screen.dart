@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../auth/data/repositories/supabase_auth_repository.dart'
     show AuthProfile;
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -24,7 +23,7 @@ import '../../data/supabase_inicio_repository.dart'
 import '../../domain/inicio_failure.dart';
 import '../providers/inicio_providers.dart';
 import '../widgets/accesos_rapidos.dart';
-import '../widgets/inicio_colores.dart';
+import '../widgets/error_perfil.dart';
 import '../widgets/inicio_encabezado.dart';
 import '../widgets/metricas_mes.dart';
 import '../widgets/proximas_citas.dart';
@@ -119,11 +118,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
 
     final Widget cuerpo;
     if (profileAsync.hasError && !profileAsync.hasValue) {
-      cuerpo = _ErrorPerfil(
-        sinConexion: esErrorDeRed(profileAsync.error!),
-        cargando: profileAsync.isLoading,
-        onReintentar: () => ref.invalidate(authProfileProvider),
-      );
+      cuerpo = const ErrorPerfil();
     } else if (profileAsync.hasValue && profileAsync.value == null) {
       cuerpo = Center(
         child: Padding(
@@ -203,52 +198,6 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
             const StockBajoCard(),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _ErrorPerfil extends StatelessWidget {
-  const _ErrorPerfil({
-    required this.sinConexion,
-    required this.cargando,
-    required this.onReintentar,
-  });
-
-  final bool sinConexion;
-  final bool cargando;
-  final VoidCallback onReintentar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                sinConexion
-                    ? kMensajeSinConexionLectura
-                    : 'No pudimos cargar tu perfil.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: InicioColores.secundario(context),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            AppButton(
-              label: 'Reintentar',
-              variant: AppButtonVariant.text,
-              expand: false,
-              isLoading: cargando,
-              onPressed: onReintentar,
-            ),
-          ],
-        ),
       ),
     );
   }

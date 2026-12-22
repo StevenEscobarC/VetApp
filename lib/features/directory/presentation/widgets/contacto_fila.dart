@@ -60,6 +60,7 @@ class ContactoFila extends StatelessWidget {
                 child: SelectableText(
                   texto,
                   style: estiloTexto,
+                  minLines: 1,
                   maxLines: maxLines,
                 ),
               ),
