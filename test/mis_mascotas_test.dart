@@ -168,11 +168,12 @@ void main() {
           nombresMascotas: const ['Luna'],
         );
 
-    test('solo es_solicitud + cancelada', () {
-      expect(c(esSolicitud: true, estado: 'cancelada').rechazada, isTrue);
+    test('el constructor no deduce rechazada: por defecto false (09-24)', () {
+      expect(c(esSolicitud: true, estado: 'cancelada').rechazada, isFalse);
       expect(c(esSolicitud: false, estado: 'cancelada').rechazada, isFalse);
       expect(c(esSolicitud: true, estado: 'solicitada').rechazada, isFalse);
       expect(c(esSolicitud: true, estado: 'confirmada').rechazada, isFalse);
+      expect(c(esSolicitud: true, estado: 'solicitada').vencida, isFalse);
     });
 
     Map<String, dynamic> json({Object? rechazada, bool conClave = true}) => {
@@ -201,16 +202,26 @@ void main() {
       expect(CitaCliente.desdeJson(json(rechazada: true)).rechazada, isTrue);
     });
 
-    test("sin la clave 'rechazada' se mantiene la regla anterior", () {
-      expect(CitaCliente.desdeJson(json(conClave: false)).rechazada, isTrue);
-      expect(CitaCliente.desdeJson(json(rechazada: null)).rechazada, isTrue);
+    test("sin la clave 'rechazada' o con null: false, sin regla del cliente "
+        '(09-24)', () {
+      expect(CitaCliente.desdeJson(json(conClave: false)).rechazada, isFalse);
+      expect(CitaCliente.desdeJson(json(rechazada: null)).rechazada, isFalse);
       final confirmada = Map<String, dynamic>.from(json(conClave: false))
         ..['estado'] = 'confirmada';
       expect(CitaCliente.desdeJson(confirmada).rechazada, isFalse);
     });
 
-    test('el constructor sin rechazada mantiene la regla anterior', () {
-      expect(c(esSolicitud: true, estado: 'cancelada').rechazada, isTrue);
+    test('el constructor respeta rechazada explícita', () {
+      final rechazo = CitaCliente(
+        id: 'c',
+        fechaHora: DateTime.utc(2026, 12, 1, 14),
+        estado: 'cancelada',
+        motivo: 'Control',
+        esSolicitud: true,
+        rechazada: true,
+        nombresMascotas: const ['Luna'],
+      );
+      expect(rechazo.rechazada, isTrue);
       final explicita = CitaCliente(
         id: 'c',
         fechaHora: DateTime.utc(2026, 12, 1, 14),
@@ -221,6 +232,45 @@ void main() {
         nombresMascotas: const ['Luna'],
       );
       expect(explicita.rechazada, isFalse);
+    });
+  });
+
+  group('CitaCliente.vencida (09-24)', () {
+    Map<String, dynamic> json({Object? vencida, bool conClave = true}) => {
+      'id': 'v',
+      'fecha_hora': '2026-12-01T14:00:00+00:00',
+      'estado': 'solicitada',
+      'franja_preferida': 'manana',
+      'motivo': 'Control',
+      'motivo_rechazo': null,
+      'rechazada': false,
+      'es_solicitud': true,
+      'mascotas': ['Luna'],
+      if (conClave) 'vencida': vencida,
+    };
+
+    test("'vencida' true del servidor", () {
+      expect(CitaCliente.desdeJson(json(vencida: true)).vencida, isTrue);
+    });
+
+    test("'vencida' false, null o sin la clave -> false", () {
+      expect(CitaCliente.desdeJson(json(vencida: false)).vencida, isFalse);
+      expect(CitaCliente.desdeJson(json(vencida: null)).vencida, isFalse);
+      expect(CitaCliente.desdeJson(json(conClave: false)).vencida, isFalse);
+    });
+
+    test('el constructor respeta vencida explícita', () {
+      final c = CitaCliente(
+        id: 'v',
+        fechaHora: DateTime.utc(2026, 12, 1, 14),
+        estado: 'solicitada',
+        motivo: 'Control',
+        esSolicitud: true,
+        vencida: true,
+        nombresMascotas: const ['Luna'],
+      );
+      expect(c.vencida, isTrue);
+      expect(c.rechazada, isFalse);
     });
   });
 

@@ -208,14 +208,24 @@ void main() {
       expect(p, hasLength(1), reason: 'sin reintentos (T-09-02)');
     });
 
-    test('motivo desconocido -> copia de inválido', () async {
+    // 09-24: un motivo desconocido es un desfase de contrato, nunca "código
+    // no válido" (el dueño pediría otro código para nada).
+    test('motivo desconocido -> kErrorVincular / otro', () async {
       final p = <({http.BaseRequest req, String body})>[];
       await expectLater(
         _repo(
           p,
-          cuerpo: '{"ok": false, "motivo": "vencido"}',
+          cuerpo: '{"ok": false, "motivo": "algo_nuevo"}',
         ).vincular('123456'),
-        throwsA(_vinculacion(kCodigoInvalido, TipoVinculacion.invalido)),
+        throwsA(_vinculacion(kErrorVincular, TipoVinculacion.otro)),
+      );
+    });
+
+    test('sin motivo -> kErrorVincular / otro', () async {
+      final p = <({http.BaseRequest req, String body})>[];
+      await expectLater(
+        _repo(p, cuerpo: '{"ok": false}').vincular('123456'),
+        throwsA(_vinculacion(kErrorVincular, TipoVinculacion.otro)),
       );
     });
 
