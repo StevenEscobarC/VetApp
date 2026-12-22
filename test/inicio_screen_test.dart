@@ -12,6 +12,9 @@ import 'package:vetapp/core/theme/app_colors.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
 import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
+import 'package:vetapp/features/appointments/domain/cita_failure.dart';
+import 'package:vetapp/features/appointments/domain/entities/solicitud_cita.dart';
+import 'package:vetapp/features/appointments/presentation/widgets/solicitudes_aviso.dart';
 import 'package:vetapp/features/home/presentation/widgets/accesos_rapidos.dart';
 import 'package:vetapp/features/home/presentation/widgets/proximas_citas.dart';
 import 'package:vetapp/features/team/domain/miembro.dart';
@@ -36,6 +39,8 @@ import 'package:vetapp/features/home/presentation/widgets/inicio_encabezado.dart
 import 'package:vetapp/features/home/presentation/widgets/metricas_mes.dart';
 import 'package:vetapp/core/theme/app_spacing.dart';
 import 'package:vetapp/core/widgets/app_bar/app_top_bar.dart';
+import 'package:vetapp/features/plan/presentation/widgets/plan_banner.dart';
+import 'package:vetapp/core/widgets/cards/app_card.dart';
 import 'package:vetapp/features/patients/presentation/providers/mascota_foto_providers.dart';
 import 'package:vetapp/features/patients/presentation/providers/mascotas_providers.dart';
 import 'package:vetapp/features/vaccination/domain/entities/carne.dart';
@@ -153,6 +158,19 @@ FakeCitaRepository _unaProxima({Object? error}) => FakeCitaRepository(
   ],
 );
 
+final _solicitud = SolicitudCita(
+  id: 's-1',
+  fechaPreferida: deBogota(2026, 11, 20, 14),
+  franja: FranjaSolicitud.tarde,
+  motivo: 'Control',
+  recibidaEn: deBogota(2026, 11, 15, 10),
+  clienteNombre: 'Rita Gómez',
+  mascotas: const [
+    MascotaDeCita(id: 'm-luna', nombre: 'Luna', especie: 'perro'),
+  ],
+  veterinarioId: 'vet-1',
+);
+
 void _alto(WidgetTester tester) {
   tester.view.physicalSize = const Size(400, 2400);
   tester.view.devicePixelRatio = 1.0;
@@ -202,6 +220,78 @@ void main() {
       _top(tester, find.text(titulo)),
       greaterThan(_top(tester, find.text('Vacunas pendientes'))),
     );
+  });
+
+  group('solicitudes de cita en Inicio (I-4)', () {
+    testWidgets('el aviso va tras el del plan y antes de las cifras, con el '
+        'ancho de los demás bloques', (tester) async {
+      _alto(tester);
+      await tester.pumpWidget(
+        _appUnderTest(
+          profile: vetProfile,
+          plan: planGratis,
+          citas: FakeCitaRepository(solicitudesData: [_solicitud]),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final aviso = find.descendant(
+        of: find.byType(SolicitudesAviso),
+        matching: find.byType(AppCard),
+      );
+      expect(find.text('1 solicitud de cita'), findsOneWidget);
+      expect(
+        _top(tester, aviso),
+        greaterThan(tester.getBottomLeft(find.byType(PlanBanner)).dy),
+      );
+      expect(
+        _top(tester, find.byType(MetricasMes)) -
+            tester.getBottomLeft(aviso).dy,
+        AppSpacing.lg,
+      );
+      expect(tester.getTopLeft(aviso).dx, AppSpacing.md);
+      expect(tester.getSize(aviso).width, 400 - 2 * AppSpacing.md);
+    });
+
+    testWidgets('sin solicitudes, o si fallan, no deja hueco', (tester) async {
+      _alto(tester);
+      for (final citas in [
+        FakeCitaRepository(),
+        FakeCitaRepository(
+          solicitudesData: [_solicitud],
+          errorSolicitudes: const CitaFailure('x'),
+        ),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _appUnderTest(profile: vetProfile, citas: citas),
+        );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('solicitud'), findsNothing);
+        expect(
+          _top(tester, find.byType(MetricasMes)) -
+              tester.getBottomLeft(find.byType(InicioEncabezado)).dy,
+          AppSpacing.lg,
+        );
+      }
+    });
+
+    testWidgets('deslizar Inicio relee las solicitudes', (tester) async {
+      _alto(tester);
+      final citas = FakeCitaRepository();
+      await tester.pumpWidget(_appUnderTest(profile: vetProfile, citas: citas));
+      await tester.pumpAndSettle();
+      expect(find.text('1 solicitud de cita'), findsNothing);
+
+      citas.solicitudesData.add(_solicitud);
+      unawaited(
+        tester
+            .state<RefreshIndicatorState>(find.byType(RefreshIndicator))
+            .show(),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 solicitud de cita'), findsOneWidget);
+    });
   });
 
   testWidgets('muestra nombre y clínica cuando hay perfil', (

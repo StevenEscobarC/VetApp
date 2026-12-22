@@ -63,6 +63,15 @@ void main() {
       await c.read(solicitudesProvider.future);
       expect(fake.lecturasSolicitudes, 2);
     });
+
+    test('se vuelve a leer con los demás bloques de Inicio (I-4)', () async {
+      final fake = FakeCitaRepository(solicitudesData: [_solicitud('s1')]);
+      final c = _contenedor(fake);
+      await c.read(solicitudesProvider.future);
+      c.read(inicioRevisionProvider.notifier).incrementar();
+      await c.read(solicitudesProvider.future);
+      expect(fake.lecturasSolicitudes, 2);
+    });
   });
 
   group('CitaActions.aceptarSolicitud', () {

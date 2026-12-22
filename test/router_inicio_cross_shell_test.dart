@@ -7,7 +7,9 @@ import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/router/app_router.dart';
 import 'package:vetapp/core/utils/zona_bogota.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
+import 'package:vetapp/features/appointments/domain/entities/solicitud_cita.dart';
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
+import 'package:vetapp/features/appointments/presentation/screens/solicitudes_screen.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
 import 'package:vetapp/features/billing/presentation/providers/cobros_providers.dart';
 import 'package:vetapp/features/clients/presentation/providers/clientes_providers.dart';
@@ -55,13 +57,31 @@ final _proxima = Cita(
   ],
 );
 
+final _solicitud = SolicitudCita(
+  id: 's-1',
+  fechaPreferida: deBogota(2026, 11, 20, 14),
+  franja: FranjaSolicitud.tarde,
+  motivo: 'Control',
+  recibidaEn: deBogota(2026, 11, 15, 10),
+  clienteNombre: 'Rita Gómez',
+  mascotas: const [
+    MascotaDeCita(id: 'm-luna', nombre: 'Luna', especie: 'perro'),
+  ],
+  veterinarioId: 'vet-1',
+);
+
 Widget _app() {
   SharedPreferences.setMockInitialValues({});
   return ProviderScope(
     retry: (retryCount, error) => null,
     overrides: [
       ...planOverrides(),
-      ...inicioOverrides(citas: FakeCitaRepository(citas: [_proxima])),
+      ...inicioOverrides(
+        citas: FakeCitaRepository(
+          citas: [_proxima],
+          solicitudesData: [_solicitud],
+        ),
+      ),
       authProfileProvider.overrideWith(
         () => FakeAuthProfileNotifier(profile: vetProfile),
       ),
@@ -165,5 +185,18 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(_ubicacion(tester), '/agenda');
     expect(find.byType(AppShell, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('el aviso de solicitudes abre la lista y Atrás vuelve a Inicio', (
+    tester,
+  ) async {
+    await _abrirInicio(tester);
+    await tester.tap(find.text('1 solicitud de cita'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_ubicacion(tester), '/agenda/solicitudes');
+    expect(find.byType(SolicitudesScreen), findsOneWidget);
+    expect(find.byType(AppShell, skipOffstage: false), findsOneWidget);
+    await _volver(tester);
   });
 }
