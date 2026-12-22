@@ -495,12 +495,17 @@ void main() {
     testWidgets('el horario va entre Teléfono y NIT con ayuda y contador', (
       tester,
     ) async {
-      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      await _abrir(
+        tester,
+        FakeClinicaRepository(),
+        FakeClinicaLogoDatasource(),
+      );
       expect(find.text(etiquetaHorario), findsOneWidget);
       expect(find.text(ayudaHorario), findsOneWidget);
       expect(find.text('0/200'), findsOneWidget);
       expect(
-        y(tester, find.text('Teléfono')) < y(tester, find.text(etiquetaHorario)),
+        y(tester, find.text('Teléfono')) <
+            y(tester, find.text(etiquetaHorario)),
         isTrue,
       );
       expect(
@@ -523,7 +528,11 @@ void main() {
     testWidgets('escribir más de 200 caracteres se detiene en 200', (
       tester,
     ) async {
-      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      await _abrir(
+        tester,
+        FakeClinicaRepository(),
+        FakeClinicaLogoDatasource(),
+      );
       await tester.enterText(campoHorario(), 'a' * 230);
       await tester.pump();
       expect(
@@ -550,7 +559,11 @@ void main() {
     testWidgets('bloque Directorio después del NIT y antes de Guardar', (
       tester,
     ) async {
-      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      await _abrir(
+        tester,
+        FakeClinicaRepository(),
+        FakeClinicaLogoDatasource(),
+      );
       expect(find.text('Directorio'), findsOneWidget);
       expect(find.text(etiquetaSwitch), findsOneWidget);
       expect(find.text(subSwitch), findsOneWidget);
@@ -583,9 +596,7 @@ void main() {
       expect(llamada['horario'], ' Lun a vie 8 a. m. – 6 p. m. ');
     });
 
-    testWidgets('encender de nuevo oculta la ayuda de apagado', (
-      tester,
-    ) async {
+    testWidgets('encender de nuevo oculta la ayuda de apagado', (tester) async {
       await _abrir(
         tester,
         FakeClinicaRepository(
@@ -603,7 +614,11 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await _abrir(tester, FakeClinicaRepository(), FakeClinicaLogoDatasource());
+      await _abrir(
+        tester,
+        FakeClinicaRepository(),
+        FakeClinicaLogoDatasource(),
+      );
       final fila = find.ancestor(
         of: find.text(etiquetaSwitch),
         matching: find.byType(MergeSemantics),
@@ -693,5 +708,133 @@ void main() {
         expect(color, isNot(AppColors.textMuted));
       }
     });
+  });
+
+  // W-09: every secondary/muted text of the screen (including the lines
+  // older than Phase 9) follows the theme instead of light-only constants.
+  group('W-09: textos secundarios y tenues según el tema', () {
+    const etiquetasLectura = [
+      'Nombre de la clínica',
+      'Ciudad',
+      'Dirección',
+      'Teléfono',
+      'Horario de atención',
+    ];
+    const ayudaLogo =
+        'Aparece en el carné de vacunación que compartes con los dueños.';
+    const guardadoOculto =
+        'Guardado. Se mostrará cuando actives Pro o Clínica.';
+    const pistaPlan = 'El logo se muestra en Pro y Clínica.';
+
+    Future<void> abrirConTema(
+      WidgetTester tester,
+      ThemeData tema, {
+      AuthProfile perfil = vetProfile,
+      MiPlan? plan,
+      String? logoPath,
+    }) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          retry: (retryCount, error) => null,
+          overrides: _overrides(
+            FakeClinicaRepository(
+              clinica: clinicaDePrueba.copyWith(
+                horario: 'Lun a vie 8 a. m. – 6 p. m.',
+                logoPath: logoPath,
+              ),
+            ),
+            FakeClinicaLogoDatasource(),
+            perfil,
+            plan: plan,
+          ),
+          child: MaterialApp(theme: tema, home: const DatosClinicaScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    Color? colorDe(WidgetTester tester, String texto) {
+      final f = find.text(texto);
+      expect(f, findsOneWidget, reason: texto);
+      return tester.widget<Text>(f).style?.color;
+    }
+
+    Color? iconoDePista(WidgetTester tester) {
+      final fila = find
+          .ancestor(of: find.text(pistaPlan), matching: find.byType(Row))
+          .first;
+      return tester
+          .widget<Icon>(
+            find.descendant(
+              of: fila,
+              matching: find.byIcon(Icons.lock_outline),
+            ),
+          )
+          .color;
+    }
+
+    // The theme is built inside each test: google_fonts must load within a
+    // test zone, never at declaration time.
+    for (final oscuro in [true, false]) {
+      final nombre = oscuro ? 'oscuro' : 'claro';
+      ThemeData tema() => oscuro ? AppTheme.dark : AppTheme.light;
+
+      testWidgets('$nombre: solo lectura usa textoSecundario y textoTenue', (
+        tester,
+      ) async {
+        await abrirConTema(tester, tema(), perfil: vetColegaProfile);
+        final contexto = tester.element(find.text(_textoSoloAdmin));
+        for (final etiqueta in etiquetasLectura) {
+          final color = colorDe(tester, etiqueta);
+          expect(
+            color,
+            ColoresTema.textoSecundario(contexto),
+            reason: etiqueta,
+          );
+          expect(
+            color,
+            oscuro ? isNot(AppColors.textSecondary) : AppColors.textSecondary,
+            reason: etiqueta,
+          );
+        }
+        final soloAdmin = colorDe(tester, _textoSoloAdmin);
+        expect(soloAdmin, ColoresTema.textoTenue(contexto));
+        expect(
+          soloAdmin,
+          oscuro ? isNot(AppColors.textMuted) : AppColors.textMuted,
+        );
+      });
+
+      testWidgets('$nombre: ayuda del logo, guardado y pista usan textoTenue', (
+        tester,
+      ) async {
+        await abrirConTema(
+          tester,
+          tema(),
+          plan: planGratis.copyWith(logoGuardado: true),
+          logoPath: 'cli-1/logo-1.jpg',
+        );
+        final contexto = tester.element(find.text(ayudaLogo));
+        final tenue = ColoresTema.textoTenue(contexto);
+        for (final texto in [ayudaLogo, guardadoOculto, pistaPlan]) {
+          final color = colorDe(tester, texto);
+          expect(color, tenue, reason: texto);
+          expect(
+            color,
+            oscuro ? isNot(AppColors.textMuted) : AppColors.textMuted,
+            reason: texto,
+          );
+        }
+        expect(iconoDePista(tester), tenue);
+        expect(
+          iconoDePista(tester),
+          oscuro ? isNot(AppColors.textMuted) : AppColors.textMuted,
+        );
+      });
+    }
   });
 }
