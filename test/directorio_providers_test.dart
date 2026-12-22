@@ -130,6 +130,40 @@ void main() {
       expect(p.hayMas, isFalse);
     });
 
+    test('cargarMas usa actualizadaEn (columna del ORDER BY del servidor) '
+        'cuando la reseña del borde fue editada (CR-01)', () async {
+      final t0 = DateTime.utc(2026, 10, 1);
+      final editadaEn = t0.add(const Duration(days: 3));
+      final fake = _fake();
+      final todas = fake.resenasPorClinica['c']!;
+      final borde = Resena(
+        id: 'r19',
+        autor: 'Ana P.',
+        estrellas: 4,
+        creadaEn: t0,
+        actualizadaEn: editadaEn,
+      );
+      todas[kResenasPorPagina - 1] = borde;
+      final c = _contenedor(fake);
+      await c.read(resenasClinicaProvider('c').future);
+      await c.read(resenasClinicaProvider('c').notifier).cargarMas();
+      final segunda = fake.paginas[1];
+      expect(segunda.antes, editadaEn);
+      expect(segunda.antes, isNot(t0));
+      expect(segunda.antesId, 'r19');
+    });
+
+    test('una reseña del borde sin editar envía esa misma fecha', () async {
+      final fake = _fake();
+      final c = _contenedor(fake);
+      await c.read(resenasClinicaProvider('c').future);
+      await c.read(resenasClinicaProvider('c').notifier).cargarMas();
+      final borde = _r(kResenasPorPagina - 1);
+      expect(borde.creadaEn, borde.actualizadaEn);
+      expect(fake.paginas[1].antes, borde.actualizadaEn);
+      expect(fake.paginas[1].antesId, borde.id);
+    });
+
     test('una página corta deja hayMas en false y cargarMas no pide', () async {
       final fake = _fake(resenas: 3);
       final c = _contenedor(fake);
