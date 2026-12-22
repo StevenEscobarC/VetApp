@@ -71,6 +71,27 @@ void main() {
       expect(planes.first.citaId, 'c1');
       expect(planes.last.citaId, 'c60');
     });
+
+    test('dos citas cuyo id coincide conservan cada una su alarma (VET-8)', () {
+      // Par real de uuid v4 que choca en FNV-1a de 31 bits.
+      const a = '1c9f770d-f05f-4a3b-8cdc-abcc8cdb6c4e';
+      const b = '6bc6968c-25ea-4f29-a237-7e746ef074eb';
+      expect(idNotificacion(a), idNotificacion(b));
+      final planes = planificar(
+        [
+          _cita(a, deBogota(2026, 9, 30, 15)),
+          _cita(b, deBogota(2026, 9, 30, 16)),
+        ],
+        60,
+        ahora,
+      );
+      expect(planes.map((p) => p.citaId), [a, b]);
+      expect(planes.map((p) => p.id).toSet(), hasLength(2));
+      expect(
+        planes.map((p) => p.id),
+        everyElement(inInclusiveRange(0, 0x7fffffff)),
+      );
+    });
   });
 
   group('idNotificacion', () {
