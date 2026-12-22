@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
@@ -38,7 +38,9 @@ class ServiciosScreen extends ConsumerWidget {
     final admin = ref.watch(puedeAdministrarServiciosProvider);
     final puedeEscribir = ref.watch(puedeEscribirProvider);
     final textTheme = Theme.of(context).textTheme;
-    final muted = textTheme.labelLarge?.copyWith(color: AppColors.textMuted);
+    final muted = textTheme.labelLarge?.copyWith(
+      color: ColoresTema.textoTenue(context),
+    );
 
     return Scaffold(
       appBar: const AppTopBar(title: 'Servicios'),
@@ -227,7 +229,7 @@ class _ServicioFila extends StatelessWidget {
             Text(formatearCop(servicio.precioCop), style: textTheme.labelLarge),
             if (onTap != null) ...[
               const SizedBox(width: AppSpacing.sm),
-              const Icon(Icons.chevron_right, color: AppColors.textMuted),
+              Icon(Icons.chevron_right, color: ColoresTema.textoTenue(context)),
             ],
           ],
         ),
@@ -255,14 +257,14 @@ class _Vacio extends StatelessWidget {
             Container(
               width: 64,
               height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceMuted,
+              decoration: BoxDecoration(
+                color: ColoresTema.superficieSuave(context),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.medical_services_outlined,
                 size: 32,
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -275,7 +277,7 @@ class _Vacio extends StatelessWidget {
             Text(
               mensaje,
               style: textTheme.bodyLarge?.copyWith(
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -336,7 +338,7 @@ class _Esqueleto extends StatelessWidget {
         child: Container(
           height: 24,
           decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
+            color: ColoresTema.superficieSuave(context),
             borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
           ),
         ),

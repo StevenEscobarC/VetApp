@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/formato.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
@@ -217,7 +218,7 @@ class _LineaCobroTileState extends State<LineaCobroTile> {
                   child: IconButton(
                     onPressed: habilitado ? widget.onQuitar : null,
                     icon: const Icon(Icons.close),
-                    color: AppColors.foreground,
+                    color: Theme.of(context).colorScheme.onSurface,
                     constraints: const BoxConstraints(
                       minWidth: AppSpacing.touchTarget,
                       minHeight: AppSpacing.touchTarget,
@@ -229,7 +230,9 @@ class _LineaCobroTileState extends State<LineaCobroTile> {
             if (widget.notaStock != null)
               Text(
                 widget.notaStock!,
-                style: t.labelLarge?.copyWith(color: AppColors.textMuted),
+                style: t.labelLarge?.copyWith(
+                  color: ColoresTema.textoTenue(context),
+                ),
               ),
             const SizedBox(height: AppSpacing.sm),
             Row(
@@ -317,17 +320,17 @@ class _LineaCobroTileState extends State<LineaCobroTile> {
               const SizedBox(height: AppSpacing.xs),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.info_outline,
                     size: 16,
-                    color: AppColors.primaryText,
+                    color: ColoresTema.textoAviso(context),
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       widget.avisoStock!,
                       style: t.labelLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ),
@@ -338,17 +341,17 @@ class _LineaCobroTileState extends State<LineaCobroTile> {
               const SizedBox(height: AppSpacing.xs),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.error_outline,
                     size: 16,
-                    color: AppColors.destructive,
+                    color: Theme.of(context).colorScheme.error,
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       widget.errorStock!,
                       style: t.labelLarge?.copyWith(
-                        color: AppColors.destructive,
+                        color: Theme.of(context).colorScheme.error,
                       ),
                     ),
                   ),
@@ -399,13 +402,17 @@ class _BotonPaso extends StatelessWidget {
           width: AppSpacing.touchTarget,
           height: AppSpacing.touchTarget,
           decoration: BoxDecoration(
-            color: activo ? AppColors.surface : AppColors.surfaceMuted,
+            color: activo
+                ? Theme.of(context).colorScheme.surface
+                : ColoresTema.superficieSuave(context),
             borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: ColoresTema.borde(context)),
           ),
           child: Icon(
             icono,
-            color: activo ? AppColors.foreground : AppColors.placeholder,
+            color: activo
+                ? Theme.of(context).colorScheme.onSurface
+                : AppColors.placeholder,
           ),
         ),
       ),

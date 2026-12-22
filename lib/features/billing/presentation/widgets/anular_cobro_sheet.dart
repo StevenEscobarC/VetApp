@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
@@ -106,7 +106,9 @@ class _AnularCobroSheetState extends ConsumerState<_AnularCobroSheet> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = widget.cobro;
-    final cuerpo = t.bodyLarge?.copyWith(color: AppColors.textSecondary);
+    final cuerpo = t.bodyLarge?.copyWith(
+      color: ColoresTema.textoSecundario(context),
+    );
     final frases = [
       'Queda anulada con su número y no se puede deshacer.',
       if (_devuelveProductos) 'Los productos vuelven al inventario.',
@@ -153,7 +155,9 @@ class _AnularCobroSheetState extends ConsumerState<_AnularCobroSheet> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _error!,
-                style: t.labelLarge?.copyWith(color: AppColors.destructive),
+                style: t.labelLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ],
             const SizedBox(height: AppSpacing.md),

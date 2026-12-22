@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../domain/entities/cobro.dart';
 
 /// Control segmentado Cotización | Cuenta de cobro (UI-SPEC §2). Siempre hay
@@ -58,7 +59,9 @@ class TipoCobroToggle extends StatelessWidget {
                 etiqueta,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: sel ? AppColors.onPrimary : AppColors.foreground,
+                  color: sel
+                      ? AppColors.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -74,18 +77,14 @@ class TipoCobroToggle extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: ColoresTema.borde(context)),
         ),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               opcion(TipoCobro.cotizacion, etiquetaCot),
-              const VerticalDivider(
-                width: 1,
-                thickness: 1,
-                color: AppColors.border,
-              ),
+              const VerticalDivider(width: 1, thickness: 1),
               opcion(TipoCobro.cuentaCobro, etiquetaCc),
             ],
           ),

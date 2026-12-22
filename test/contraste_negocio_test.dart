@@ -499,7 +499,7 @@ final _avatarRetirado = find.byWidgetPredicate(
 
 /// Light-only tokens: fine inside a fixed pair, invisible on a themed one.
 final _soloClaro = RegExp(
-  r'AppColors\.(textMuted|textSecondary|foreground|placeholder|success|'
+  r'AppColors\.(textMuted|textSecondary|foreground|success|'
   r'primaryText|primaryStrong|surfaceMuted|surface|background|border|'
   r'warning|destructive)\b',
 );

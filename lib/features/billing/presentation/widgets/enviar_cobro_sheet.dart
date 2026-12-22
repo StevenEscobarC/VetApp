@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/lanzador_externo.dart';
 import '../../../../core/utils/telefono_co.dart';
 import '../../../../core/utils/whatsapp_uri.dart';
@@ -179,7 +179,9 @@ class _EnviarCobroSheetState extends ConsumerState<_EnviarCobroSheet> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Para ${c.clienteNombre}',
-              style: t.bodyLarge?.copyWith(color: AppColors.textSecondary),
+              style: t.bodyLarge?.copyWith(
+                color: ColoresTema.textoSecundario(context),
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             _Fila(
@@ -215,7 +217,9 @@ class _EnviarCobroSheetState extends ConsumerState<_EnviarCobroSheet> {
                 liveRegion: true,
                 child: Text(
                   _avisoTexto!,
-                  style: t.bodyMedium?.copyWith(color: AppColors.destructive),
+                  style: t.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                 ),
               ),
             ],
@@ -246,7 +250,9 @@ class _Fila extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final habilitada = onTap != null;
-    final color = habilitada ? AppColors.foreground : AppColors.textMuted;
+    final color = habilitada
+        ? Theme.of(context).colorScheme.onSurface
+        : ColoresTema.textoTenue(context);
     return Semantics(
       enabled: habilitada,
       child: InkWell(
@@ -267,7 +273,7 @@ class _Fila extends StatelessWidget {
                       Text(
                         detalle!,
                         style: t.labelLarge?.copyWith(
-                          color: AppColors.textMuted,
+                          color: ColoresTema.textoTenue(context),
                         ),
                       ),
                   ],
@@ -280,7 +286,10 @@ class _Fila extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               else
-                const Icon(Icons.chevron_right, color: AppColors.textMuted),
+                Icon(
+                  Icons.chevron_right,
+                  color: ColoresTema.textoTenue(context),
+                ),
             ],
           ),
         ),
