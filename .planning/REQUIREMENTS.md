@@ -97,22 +97,22 @@ Requisitos para el primer release real (reemplazo del UI mockeado por datos real
 
 <!-- Agregado 2026-09-24 — el cliente deja de estar atado a una sola clínica y puede explorar el directorio de veterinarias de la plataforma. Programado como Fase 9 (al final), después del núcleo de gestión de clínica, porque "Agendar cita" depende de Agenda (Fase 4) y la futura restricción de reseñas a citas reales también. -->
 
-- [ ] **DIR-01**: El cliente puede ver un listado de las clínicas activas en la plataforma (nombre, ciudad, dirección, foto/logo si existe, calificación promedio)
-- [ ] **DIR-02**: El cliente puede buscar veterinarias por nombre o ciudad, con resultados instantáneos mientras escribe
-- [ ] **DIR-03**: El cliente puede filtrar el listado de veterinarias por ciudad
-- [ ] **DIR-04**: El cliente puede ver el detalle de una veterinaria (contacto, horario si existe, calificación promedio, reseñas recientes)
-- [ ] **DIR-05**: Desde el detalle de una veterinaria, el cliente puede iniciar el flujo de "Agendar cita"
-- [ ] **DIR-06**: El cliente puede vincular su cuenta a un registro de cliente existente usando el código/enlace generado por el veterinario (CLI-05), para ver en "Mis mascotas" las mascotas que el veterinario ya le había registrado
+- [x] **DIR-01**: El cliente puede ver un listado de las clínicas activas en la plataforma (nombre, ciudad, dirección, foto/logo si existe, calificación promedio)
+- [x] **DIR-02**: El cliente puede buscar veterinarias por nombre o ciudad, con resultados instantáneos mientras escribe
+- [x] **DIR-03**: El cliente puede filtrar el listado de veterinarias por ciudad
+- [x] **DIR-04**: El cliente puede ver el detalle de una veterinaria (contacto, horario si existe, calificación promedio, reseñas recientes)
+- [x] **DIR-05**: Desde el detalle de una veterinaria, el cliente puede iniciar el flujo de "Agendar cita"
+- [x] **DIR-06**: El cliente puede vincular su cuenta a un registro de cliente existente usando el código/enlace generado por el veterinario (CLI-05), para ver en "Mis mascotas" las mascotas que el veterinario ya le había registrado
 
 ### Reseñas de veterinarias (REV)
 
 <!-- Agregado 2026-09-24 -->
 
-- [ ] **REV-01**: El cliente puede dejar una reseña de una clínica (calificación de 1 a 5 estrellas + comentario opcional)
-- [ ] **REV-02**: Si el cliente ya calificó una clínica, volver a calificarla edita su reseña existente en vez de crear una duplicada (una reseña por cliente por clínica)
-- [ ] **REV-03**: Cualquier persona autenticada puede leer las reseñas públicas de cualquier clínica
-- [ ] **REV-04**: Un cliente no puede editar ni borrar la reseña de otro cliente
-- [ ] **REV-05**: La calificación promedio mostrada en el listado y el detalle coincide con el promedio real de las reseñas de esa clínica
+- [x] **REV-01**: El cliente puede dejar una reseña de una clínica (calificación de 1 a 5 estrellas + comentario opcional)
+- [x] **REV-02**: Si el cliente ya calificó una clínica, volver a calificarla edita su reseña existente en vez de crear una duplicada (una reseña por cliente por clínica)
+- [x] **REV-03**: Cualquier persona autenticada puede leer las reseñas públicas de cualquier clínica
+- [x] **REV-04**: Un cliente no puede editar ni borrar la reseña de otro cliente
+- [x] **REV-05**: La calificación promedio mostrada en el listado y el detalle coincide con el promedio real de las reseñas de esa clínica
 
 ## v2 Requirements
 
@@ -161,8 +161,8 @@ Exclusiones explícitas. Documentadas para prevenir scope creep.
 | INV-01..03 | Phase 6 — Inventario | Complete |
 | BILL-01..04 | Phase 7 — Facturación | Complete |
 | DASH-01..04 | Phase 8 — Dashboard y Diseño Visual | Complete |
-| DIR-01..06 | Phase 9 — Directorio de Veterinarias | Pending |
-| REV-01..05 | Phase 9 — Directorio de Veterinarias | Pending |
+| DIR-01..06 | Phase 9 — Directorio de Veterinarias | Complete |
+| REV-01..05 | Phase 9 — Directorio de Veterinarias | Complete |
 
 **Coverage:**
 - v1 requirements: 64 total (41 originales + 10 de DIR/REV + CLI-05/DIR-06 de vinculación de cuenta, agregadas 2026-09-24 + TEAM-01..05, agregadas 2026-10-01)

@@ -1,7 +1,7 @@
 ---
 phase: 9
 slug: directorio-de-veterinarias
-status: draft
+status: complete
 nyquist_compliant: true
 wave_0_complete: true
 created: 2026-12-01
@@ -122,7 +122,7 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 9-25-04 | 25 | 8 | DIR-04, DIR-06 | — | Ayuda y "Termina a las ..." del selector de hora con contraste AA en oscuro | widget + emulador | flutter test contraste_oscuro_features_test + `09-25-termina-a-las-oscuro.png` | ✅ | ✅ green (b62f9c2; suite 2232) |
 | 9-17-01 | 17 | 7 | all | T-09-01..05, T-09-40, T-09-41 | QA en emulador SC1..SC6, V1, V2 en claro y oscuro con cuentas QA | manual (vetapp-qa) | report checks -> QA_F9_FLOWS_OK | ✅ | ✅ green (2026-12-22; SC6 y F-OFF corregidos en 09-25; F-VENC y F-LOCK sin comprobar en emulador) |
 | 9-17-02 | 17 | 7 | DIR-05, DIR-06, REV-01 | T-09-40, T-09-41 | Cuenta real del dueño: vincular, reseña, aceptar y rechazar | manual (BLOCKING) | report checks -> QA_R1_OK | ✅ | ⚠️ omitida (2026-12-22, decisión del usuario: "Cerrar sin R1"; QA_R1_OK no se cumple; cubierto solo con cuentas QA en SC4, SC5, SC6 y V1) |
-| 9-17-03 | 17 | 7 | all | T-09-42 | Aprobación con las palabras literales del usuario | manual (BLOCKING) | grep -> SIGNOFF_F9_RECORDED | ✅ | ⬜ pending |
+| 9-17-03 | 17 | 7 | all | T-09-42 | Aprobación con las palabras literales del usuario | manual (BLOCKING) | grep -> SIGNOFF_F9_RECORDED | ✅ | ✅ green (2026-12-22) |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -168,4 +168,4 @@ Each plan writes its red tests first (TDD), so Wave 0 is distributed per plan:
 - [x] Feedback latency < 60s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved (2026-12-22, "Apruebo la Fase 9"; R1 omitida por decisión del usuario)

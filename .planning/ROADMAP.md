@@ -30,7 +30,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 6: Inventario** - Control de stock de medicamentos/insumos con alertas de mínimo (completed 2026-11-13)
 - [x] **Phase 7: Facturación** - Cotizaciones/facturas en PDF con descuento automático de inventario (completed 2026-11-16)
 - [x] **Phase 8: Dashboard y Diseño Visual** - Resumen operativo real y diseño terracota/crema aplicado a toda la app
-- [ ] **Phase 9: Directorio de Veterinarias** - El cliente explora, busca y califica las clínicas de la plataforma, con reseñas públicas
+- [x] **Phase 9: Directorio de Veterinarias** - El cliente explora, busca y califica las clínicas de la plataforma, con reseñas públicas (completed 2026-12-22)
 
 ## Phase Details
 
@@ -435,26 +435,26 @@ Plans:
 **Plans**: 20 plans (incl. 08-17..08-20 gap closure)
 
 Plans:
-- [ ] 08-01-PLAN.md — RPC inicio_resumen (mes de Bogotá, consultas por mascotas, ingresos = regla de cobros_resumen) + smoke T33..T40 (total 301) + sonda
-- [ ] 08-02-PLAN.md — Core: temas de componente (switch, checkbox, FAB, diálogo, snackbar, date picker, bottom sheet), botón de texto AA, AppButton cuadrado, tokens en core, borrar ComingSoonScreen, script de compuertas DASH-04
-- [ ] 08-03-PLAN.md — Datos de Inicio: formatearCopCorto, repositorio + fake, proximas() en el repositorio de citas y su fake, providers, contador inicioRevisionProvider
-- [ ] 08-04-PLAN.md — [BLOCKING] Aplicar el delta Fase 8 en vivo (MCP o portapapeles) y pegar el smoke (301 checks) + sonda
-- [ ] 08-05-PLAN.md — Refresco de Inicio tras citas, consultas, cobros y altas de mascota, y al volver a la pestaña
-- [ ] 08-06-PLAN.md — Inicio: encabezado, 3 métricas del mes, errores por bloque, pull-to-refresh y reanudación
-- [ ] 08-07-PLAN.md — Barrido de diseño: agenda (AppButton, DayStrip 48 dp, tokens)
-- [ ] 08-08-PLAN.md — Barrido de diseño: cobros (AppButton en formulario y hojas, tokens; VET-78)
-- [ ] 08-09-PLAN.md — Barrido de diseño: inventario y plan (AppButton, insignia, cabecera al cargar; VET-57)
-- [ ] 08-10-PLAN.md — Barrido de diseño: equipo y vacunación
-- [ ] 08-11-PLAN.md — Barrido de diseño: auth (login, CTAs muertos del cliente) y main
-- [ ] 08-12-PLAN.md — Inicio: accesos rápidos (Paciente, Cita, Cobro, Vacunar) y próximas citas
-- [ ] 08-13-PLAN.md — Cierre automático: gate, compuertas DASH-04 sobre lib, re-auditoría de marca, Linear, code review, docs
-- [ ] 08-14-PLAN.md — Harness de pruebas: override compartido del repositorio de Inicio en los tests del router real
-- [ ] 08-15-PLAN.md — VacunasPendientesCard(mostrarSiVacia) y avisoPlanVisibleProvider
-- [ ] 08-16-PLAN.md — QA vetapp-qa claro/oscuro, solo lectura en la clínica QA (checkpoint) y aprobación
-- [ ] 08-17-PLAN.md — (gap F6) perfil sin red no cierra sesión: pull, reanudar y arranque en frío
-- [ ] 08-18-PLAN.md — (gap F9) core: ColoresTema, helper de contraste, AppFilterChip y AppStatusChip en oscuro
-- [ ] 08-19-PLAN.md — (gap F9) invitación de Equipo, carné y Pacientes legibles en oscuro
-- [ ] 08-20-PLAN.md — (gap) re-QA F6/F9 claro y oscuro con vetapp-qa; decisión del Atrás entre ramas
+- [x] 08-01-PLAN.md — RPC inicio_resumen (mes de Bogotá, consultas por mascotas, ingresos = regla de cobros_resumen) + smoke T33..T40 (total 301) + sonda
+- [x] 08-02-PLAN.md — Core: temas de componente (switch, checkbox, FAB, diálogo, snackbar, date picker, bottom sheet), botón de texto AA, AppButton cuadrado, tokens en core, borrar ComingSoonScreen, script de compuertas DASH-04
+- [x] 08-03-PLAN.md — Datos de Inicio: formatearCopCorto, repositorio + fake, proximas() en el repositorio de citas y su fake, providers, contador inicioRevisionProvider
+- [x] 08-04-PLAN.md — [BLOCKING] Aplicar el delta Fase 8 en vivo (MCP o portapapeles) y pegar el smoke (301 checks) + sonda
+- [x] 08-05-PLAN.md — Refresco de Inicio tras citas, consultas, cobros y altas de mascota, y al volver a la pestaña
+- [x] 08-06-PLAN.md — Inicio: encabezado, 3 métricas del mes, errores por bloque, pull-to-refresh y reanudación
+- [x] 08-07-PLAN.md — Barrido de diseño: agenda (AppButton, DayStrip 48 dp, tokens)
+- [x] 08-08-PLAN.md — Barrido de diseño: cobros (AppButton en formulario y hojas, tokens; VET-78)
+- [x] 08-09-PLAN.md — Barrido de diseño: inventario y plan (AppButton, insignia, cabecera al cargar; VET-57)
+- [x] 08-10-PLAN.md — Barrido de diseño: equipo y vacunación
+- [x] 08-11-PLAN.md — Barrido de diseño: auth (login, CTAs muertos del cliente) y main
+- [x] 08-12-PLAN.md — Inicio: accesos rápidos (Paciente, Cita, Cobro, Vacunar) y próximas citas
+- [x] 08-13-PLAN.md — Cierre automático: gate, compuertas DASH-04 sobre lib, re-auditoría de marca, Linear, code review, docs
+- [x] 08-14-PLAN.md — Harness de pruebas: override compartido del repositorio de Inicio en los tests del router real
+- [x] 08-15-PLAN.md — VacunasPendientesCard(mostrarSiVacia) y avisoPlanVisibleProvider
+- [x] 08-16-PLAN.md — QA vetapp-qa claro/oscuro, solo lectura en la clínica QA (checkpoint) y aprobación
+- [x] 08-17-PLAN.md — (gap F6) perfil sin red no cierra sesión: pull, reanudar y arranque en frío
+- [x] 08-18-PLAN.md — (gap F9) core: ColoresTema, helper de contraste, AppFilterChip y AppStatusChip en oscuro
+- [x] 08-19-PLAN.md — (gap F9) invitación de Equipo, carné y Pacientes legibles en oscuro
+- [x] 08-20-PLAN.md — (gap) re-QA F6/F9 claro y oscuro con vetapp-qa; decisión del Atrás entre ramas
 **UI hint**: yes
 
 ## Progress
@@ -471,8 +471,8 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 5. Vacunación y Desparasitación | 17/17 | Complete    | 2026-10-03 |
 | 6. Inventario | 10/10 | Complete    | 2026-11-13 |
 | 7. Facturación | 17/17 | Complete    | 2026-11-16 |
-| 8. Dashboard y Diseño Visual | 0/TBD | Not started | - |
-| 9. Directorio de Veterinarias | 0/17 | Planned | - |
+| 8. Dashboard y Diseño Visual | 21/21 | Complete    | 2026-11-30 |
+| 9. Directorio de Veterinarias | 25/25 | Complete    | 2026-12-22 |
 
 ### Phase 9: Directorio de Veterinarias
 
@@ -489,26 +489,34 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
   5. Cualquier persona autenticada puede leer las reseñas públicas de una clínica, pero solo el autor puede editar/borrar la suya, y la calificación promedio mostrada coincide con el promedio real
   6. El cliente puede vincular su cuenta a un registro de cliente existente usando el código/enlace generado por el veterinario (Fase 2), y a partir de ahí ve en "Mis mascotas" las mascotas que el veterinario ya le había registrado
 
-**Plans**: 17 plans (7 waves)
+**Plans**: 25 plans (17 originales en 7 olas + 8 de corrección, 09-18..09-25)
 
 Plans:
-- [ ] 09-01-PLAN.md — Core (ola 1): AppStatus requested/rejected, parámetros de AppTextField (contador), AppBloqueError, AppInicial, ColoresTema.acentoFuerte, vinculacionRevisionProvider, contraste oscuro
-- [ ] 09-02-PLAN.md — Core (ola 1): formatearCalificacion, conteoResenas, normalizarBusqueda, enlaceLlamada, uriWhatsApp en core/utils con sus llamadas
-- [ ] 09-03-PLAN.md — SQL (único dueño de schema/smoke/verify): directorio en lista blanca, reseñas con RLS, política de logos, vincular_cliente con límite, mis_mascotas, carné del dueño, solicitar_cita, trigger, retirar_miembro, actualizar_clinica, clínicas QA ocultas; smoke T41..T66 (total 327)
-- [ ] 09-04-PLAN.md — Datos del directorio: entidades, filtro sin tildes, repositorio, providers (reseñas paginadas, ResenaActions), fake
-- [ ] 09-05-PLAN.md — Datos del portal del cliente: Mis mascotas, vinculación, solicitud, providers, fake
-- [ ] 09-06-PLAN.md — Solicitudes (veterinario, datos): entre() sin 'solicitada', SolicitudCita, aceptar/rechazar con guarda, fake_citas, invalidación de Inicio
-- [ ] 09-07-PLAN.md — Datos de la clínica: horario y "Mostrar mi clínica en el directorio" (formulario y solo lectura)
-- [ ] 09-08-PLAN.md — Aplicar en vivo (BLOCKING): MCP o 09-08-DELTA.sql pegado por el usuario, smoke 327, LIVE_SCHEMA_OK
-- [ ] 09-09-PLAN.md — Lista del directorio: búsqueda instantánea, chips de ciudad, estados, tarjeta y logo con inicial
-- [ ] 09-10-PLAN.md — Hojas del directorio: reseña (crear, editar, borrar, selector de estrellas) y contacto sin vincular (WhatsApp, Llamar)
-- [ ] 09-11-PLAN.md — Mis mascotas por clínica con estado de solicitudes + carné soloLectura con PDF directo
-- [ ] 09-12-PLAN.md — Solicitudes en Agenda: aviso, pantalla, hojas de aceptar/rechazar con candado
-- [ ] 09-13-PLAN.md — Detalle de la veterinaria (contacto, horario, calificación, reseñas, "Agendar cita") + lista completa de reseñas
-- [ ] 09-14-PLAN.md — Formularios del cliente: vincular con código y solicitud de cita
-- [ ] 09-15-PLAN.md — Shell del cliente (3 pestañas), Cuenta, rutas /cliente, redirect en ambas direcciones, borrar ClientHomeScreen
-- [ ] 09-16-PLAN.md — Cierre automático: gate, compuertas DASH-04, re-auditoría de marca, Linear (INFO), revisión de código, docs
-- [ ] 09-17-PLAN.md — QA en emulador claro/oscuro con cuentas QA, flujo real del dueño (BLOCKING) y aprobación
+- [x] 09-01-PLAN.md — Core (ola 1): AppStatus requested/rejected, parámetros de AppTextField (contador), AppBloqueError, AppInicial, ColoresTema.acentoFuerte, vinculacionRevisionProvider, contraste oscuro
+- [x] 09-02-PLAN.md — Core (ola 1): formatearCalificacion, conteoResenas, normalizarBusqueda, enlaceLlamada, uriWhatsApp en core/utils con sus llamadas
+- [x] 09-03-PLAN.md — SQL (único dueño de schema/smoke/verify): directorio en lista blanca, reseñas con RLS, política de logos, vincular_cliente con límite, mis_mascotas, carné del dueño, solicitar_cita, trigger, retirar_miembro, actualizar_clinica, clínicas QA ocultas; smoke T41..T66 (total 327)
+- [x] 09-04-PLAN.md — Datos del directorio: entidades, filtro sin tildes, repositorio, providers (reseñas paginadas, ResenaActions), fake
+- [x] 09-05-PLAN.md — Datos del portal del cliente: Mis mascotas, vinculación, solicitud, providers, fake
+- [x] 09-06-PLAN.md — Solicitudes (veterinario, datos): entre() sin 'solicitada', SolicitudCita, aceptar/rechazar con guarda, fake_citas, invalidación de Inicio
+- [x] 09-07-PLAN.md — Datos de la clínica: horario y "Mostrar mi clínica en el directorio" (formulario y solo lectura)
+- [x] 09-08-PLAN.md — Aplicar en vivo (BLOCKING): MCP o 09-08-DELTA.sql pegado por el usuario, smoke 327, LIVE_SCHEMA_OK
+- [x] 09-09-PLAN.md — Lista del directorio: búsqueda instantánea, chips de ciudad, estados, tarjeta y logo con inicial
+- [x] 09-10-PLAN.md — Hojas del directorio: reseña (crear, editar, borrar, selector de estrellas) y contacto sin vincular (WhatsApp, Llamar)
+- [x] 09-11-PLAN.md — Mis mascotas por clínica con estado de solicitudes + carné soloLectura con PDF directo
+- [x] 09-12-PLAN.md — Solicitudes en Agenda: aviso, pantalla, hojas de aceptar/rechazar con candado
+- [x] 09-13-PLAN.md — Detalle de la veterinaria (contacto, horario, calificación, reseñas, "Agendar cita") + lista completa de reseñas
+- [x] 09-14-PLAN.md — Formularios del cliente: vincular con código y solicitud de cita
+- [x] 09-15-PLAN.md — Shell del cliente (3 pestañas), Cuenta, rutas /cliente, redirect en ambas direcciones, borrar ClientHomeScreen
+- [x] 09-16-PLAN.md — Cierre automático: gate, compuertas DASH-04, re-auditoría de marca, Linear (INFO), revisión de código, docs
+- [x] 09-17-PLAN.md — QA en emulador claro/oscuro con cuentas QA, flujo real del dueño (BLOCKING) y aprobación (R1 omitido por decisión del usuario)
+- [x] 09-18-PLAN.md — Corrección: paginación de reseñas, límite de 500 caracteres y error aislado en el detalle
+- [x] 09-19-PLAN.md — Corrección: solicitudes del veterinario (errores de red, solo desde hoy, conteo al retirar miembro)
+- [x] 09-20-PLAN.md — Corrección: hora confirmada en Mis mascotas, rechazo según el servidor y vinculación saturada
+- [x] 09-21-PLAN.md — Corrección: subrutas del cliente a pantalla completa y semántica de Cuenta
+- [x] 09-22-PLAN.md — Corrección: chips y contraste de Datos de la clínica
+- [x] 09-23-PLAN.md — Corrección: huecos del servidor (schema y smoke)
+- [x] 09-24-PLAN.md — Corrección: hallazgos de la revisión posterior al merge (smoke 334)
+- [x] 09-25-PLAN.md — Corrección: fallos de la QA en emulador (errores completos, arranque sin conexión, contacto, contraste)
 **UI hint**: yes
 
 **Nota de alcance:** agregada el 2026-09-24 a partir de una propuesta del usuario. Deliberadamente al final del roadmap porque depende de Agenda (Fase 4) para el flujo "Agendar cita", y porque la regla de negocio "solo puede reseñar quien tuvo una cita real" (aún no exigible sin Agenda) debe revisarse una vez ese módulo exista — por ahora las reseñas quedan abiertas a cualquier cliente registrado, con esa restricción futura documentada en el research/plan de esta fase.

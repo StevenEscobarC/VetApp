@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: completed
-stopped_at: "Phase 8 complete (21/21 plans, smoke 301 PASS, QA re-test PASS, signed off 2026-11-30) — next: Phase 9"
-last_updated: "2026-11-16T00:00:00.000Z"
-last_activity: "2026-11-16 -- Phase 7 closed (smoke 293 PASS, +1468 tests, VERIFICATION 4/4, usuario: Aprobado)"
+stopped_at: "Phase 9 complete (25/25 plans, smoke 334 PASS, QA en emulador PASS, R1 omitido, signed off 2026-12-22) — next: auditar el milestone v1.0"
+last_updated: "2026-12-22T00:00:00.000Z"
+last_activity: "2026-12-22 -- Phase 9 closed (smoke 334 PASS, +2232 tests, usuario: Apruebo la Fase 9; R1 omitido)"
 progress:
   total_phases: 11
-  completed_phases: 9
-  total_plans: 97
-  completed_plans: 82
-  percent: 73
+  completed_phases: 11
+  total_plans: 143
+  completed_plans: 143
+  percent: 100
 ---
 
 # Project State
@@ -21,22 +21,22 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-24)
 
 **Core value:** El veterinario puede llevar toda su consulta — pacientes, historia clínica, agenda — desde el celular, sin depender de un computador ni de una recepcionista.
-**Current focus:** Phase 8 complete — next phase per ROADMAP
+**Current focus:** Phase 9 complete — todas las fases del roadmap v1.0 cerradas; siguiente: auditoría del milestone
 
 ## Current Position
 
-Phase: 07 (facturación) — COMPLETE
-Plan: 17 of 17 (07-16 cierre + 07-17 gap closure)
-Status: Fase 7 cerrada y verificada (VERIFICATION passed 4/4); siguiente: discutir/planear la Fase 8
-Last activity: 2026-11-13 -- Phase 6 closed (smoke 261 PASS, +1045 tests, usuario: "Aprobado")
+Phase: 09 (directorio de veterinarias) — COMPLETE
+Plan: 25 of 25 (17 originales + 8 de corrección)
+Status: Fase 9 cerrada y aprobada; el flujo con cuenta real de dueño (R1) se omitió por decisión del usuario
+Last activity: 2026-12-22 -- Phase 9 closed (smoke 334 PASS, +2232 tests, usuario: "Apruebo la Fase 9")
 
-Progress: [████░░░░░] 44% (4 de 9 fases completas; Fase 5 sin discutir)
+Progress: [██████████] 100% (11 de 11 fases completas)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 89
+- Total plans completed: 143
 - Average duration: - min
 - Total execution time: 0 hours
 
@@ -83,6 +83,7 @@ Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del m�
 
 ### Blockers/Concerns
 
+- [Phase 9]: el recorrido del dueño (vincular, reseñar, pedir cita, aceptar y rechazar) no se ha probado con una cuenta y una clínica reales, solo con cuentas QA. Hacerlo antes del lanzamiento público (pasos en `09-17-PLAN.md`, Task 2).
 - [Marca]: nombre comercial elegido (ver todo de marca + `.planning/business/BRAND.md` local). El cambio de nombre en la app espera 3 compuertas: dominios comprados, SIPI limpio y solicitud ante la SIC. Debe ejecutarse antes del registro público, la ficha en Play, la landing o el dominio del carné; si alguna de esas tareas llega a planificación sin las compuertas, frenar y avisar al usuario.
 
 - [Phase 3]: `03-REVIEW.md` WR-04 — `consultas.veterinario_id references auth.users(id) on delete cascade` (`supabase/schema.sql`) means deleting a vet's `auth.users` row would silently delete every consulta they ever authored, for every patient — legally-relevant clinical records destroyed as a side effect of an unrelated account-lifecycle action, the opposite of HIST-04's append-only guarantee. Accepted as theoretical risk for now (no account-deletion feature exists yet, already flagged in a schema comment citing 03-RESEARCH.md A2) — but must be revisited (`on delete restrict` or a placeholder-user pattern) before any account-deletion feature ships. Not fixed this session because it requires another live SQL Editor paste, and the user was on their phone, away from the PC.
@@ -135,6 +136,6 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-11-13T21:10:09.882Z
-Stopped at: Phase 7 planned (16 plans, 6 waves, checker passed after 2 revisions)
-Resume file: .planning/phases/07-facturaci-n/07-01-PLAN.md
+Last session: 2026-12-22
+Stopped at: Phase 9 closed
+Resume file: .planning/phases/09-directorio-de-veterinarias/09-17-SUMMARY.md
