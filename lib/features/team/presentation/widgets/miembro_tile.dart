@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/cards/app_card.dart';
 import '../../../../core/widgets/status/vet_avatar.dart';
 import '../../domain/miembro.dart';
@@ -52,14 +52,14 @@ class MiembroTile extends StatelessWidget {
                           TextSpan(
                             text: ' (Tú)',
                             style: textTheme.labelLarge?.copyWith(
-                              color: AppColors.textSecondary,
+                              color: ColoresTema.textoSecundario(context),
                             ),
                           ),
                       ],
                     ),
                     style: apagado
                         ? textTheme.bodyLarge?.copyWith(
-                            color: AppColors.textMuted,
+                            color: ColoresTema.textoTenue(context),
                           )
                         : textTheme.bodyLarge,
                   ),
@@ -68,8 +68,8 @@ class MiembroTile extends StatelessWidget {
                       'Mat. $matricula',
                       style: textTheme.labelLarge?.copyWith(
                         color: apagado
-                            ? AppColors.textMuted
-                            : AppColors.textSecondary,
+                            ? ColoresTema.textoTenue(context)
+                            : ColoresTema.textoSecundario(context),
                       ),
                     ),
                 ],

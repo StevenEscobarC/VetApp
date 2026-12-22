@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/colores_tema.dart';
 import '../buttons/app_button.dart';
 
 /// Avatar circular camera-first para la foto de una mascota (D-05, PAT-03).
@@ -60,25 +61,29 @@ class AppPhotoPicker extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        placeholder: (_, _) => _placeholder(size),
-        errorWidget: (_, _, _) => _placeholder(size),
+        placeholder: (context, _) => _placeholder(context, size),
+        errorWidget: (context, _, _) => _placeholder(context, size),
       ),
     );
   }
 
-  static Widget _placeholder(double size) {
+  static Widget _placeholder(BuildContext context, double size) {
     return Container(
       width: size,
       height: size,
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceMuted,
+      decoration: BoxDecoration(
+        color: ColoresTema.superficieSuave(context),
         shape: BoxShape.circle,
       ),
-      child: Icon(Icons.pets, color: AppColors.textMuted, size: size * 0.5),
+      child: Icon(
+        Icons.pets,
+        color: ColoresTema.textoTenue(context),
+        size: size * 0.5,
+      ),
     );
   }
 
-  Widget _contenido() {
+  Widget _contenido(BuildContext context) {
     if (localBytes != null) {
       return ClipOval(
         child: Image.memory(
@@ -92,7 +97,7 @@ class AppPhotoPicker extends StatelessWidget {
     if (fotoPath != null && signedUrl != null) {
       return imagenRed(url: signedUrl!, cacheKey: fotoPath!, size: size);
     }
-    return _placeholder(size);
+    return _placeholder(context, size);
   }
 
   @override
@@ -100,7 +105,7 @@ class AppPhotoPicker extends StatelessWidget {
     final avatar = Stack(
       clipBehavior: Clip.none,
       children: [
-        Opacity(opacity: isUploading ? 0.5 : 1, child: _contenido()),
+        Opacity(opacity: isUploading ? 0.5 : 1, child: _contenido(context)),
         if (isUploading)
           Positioned.fill(
             child: Center(

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/clock_provider.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/compartir.dart';
@@ -95,7 +94,7 @@ class InvitacionCard extends ConsumerWidget {
     final restante = invitacion.expiraEn.difference(ahora);
     final porVencer = restante <= const Duration(hours: 6);
     final colorVigencia = porVencer
-        ? AppColors.warning
+        ? ColoresTema.iconoAviso(context)
         : ColoresTema.textoExito(context);
     final codigo = formatearCodigoInvitacion(invitacion.codigo);
     final letras = invitacion.codigo.split('');

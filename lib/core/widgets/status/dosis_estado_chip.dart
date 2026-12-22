@@ -54,8 +54,10 @@ class DosisEstadoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = _spec;
-    // El icono del chip "Próxima" usa el color de advertencia.
-    final iconColor = estado == DosisEstado.proxima ? AppColors.warning : s.fg;
+    // El icono de "Próxima" usa un tono de advertencia que llega a 3:1.
+    final iconColor = estado == DosisEstado.proxima
+        ? AppColors.primaryStrong
+        : s.fg;
     return Semantics(
       label: s.label,
       excludeSemantics: true,

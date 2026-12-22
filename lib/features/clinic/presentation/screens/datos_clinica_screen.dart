@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/captura_foto.dart';
@@ -439,7 +438,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
         if (_error != null) ...[
           Text(
             _error!,
-            style: textTheme.bodyLarge?.copyWith(color: AppColors.destructive),
+            style: textTheme.bodyLarge?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
@@ -593,7 +594,7 @@ class _Bloque extends StatelessWidget {
     height: height,
     width: double.infinity,
     decoration: BoxDecoration(
-      color: AppColors.surfaceMuted,
+      color: ColoresTema.superficieSuave(context),
       borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
     ),
   );

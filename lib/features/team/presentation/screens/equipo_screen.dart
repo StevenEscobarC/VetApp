@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/cards/app_card.dart';
@@ -256,7 +256,7 @@ class _EquipoScreenState extends ConsumerState<EquipoScreen> {
               'Eres el único veterinario de la clínica. Invita a un colega '
               'para compartir pacientes y agenda.',
               style: textTheme.bodyLarge?.copyWith(
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
             ),
           ],
@@ -291,7 +291,7 @@ class _EquipoScreenState extends ConsumerState<EquipoScreen> {
                     child: Text(
                       'No pudimos cargar el código.',
                       style: textTheme.bodyLarge?.copyWith(
-                        color: AppColors.textSecondary,
+                        color: ColoresTema.textoSecundario(context),
                       ),
                     ),
                   ),
@@ -308,7 +308,7 @@ class _EquipoScreenState extends ConsumerState<EquipoScreen> {
                 'No hay códigos activos. Genera uno para invitar a un '
                 'colega.',
                 style: textTheme.bodyLarge?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: ColoresTema.textoSecundario(context),
                 ),
               ),
           ],
@@ -322,7 +322,7 @@ class _EquipoScreenState extends ConsumerState<EquipoScreen> {
               'Solo los administradores pueden invitar o retirar '
               'veterinarios.',
               style: textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
+                color: ColoresTema.textoSecundario(context),
               ),
             ),
           ],
@@ -361,7 +361,7 @@ class _EquipoScreenState extends ConsumerState<EquipoScreen> {
                       Text(
                         '${plan.veterinariosActivos} de $cupos veterinarios',
                         style: textTheme.labelMedium?.copyWith(
-                          color: AppColors.textSecondary,
+                          color: ColoresTema.textoSecundario(context),
                         ),
                       ),
                     ],
@@ -403,13 +403,13 @@ class _RetiradosSectionState extends State<_RetiradosSection> {
                   child: Text(
                     'Retirados (${widget.retirados.length})',
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.textMuted,
+                      color: ColoresTema.textoTenue(context),
                     ),
                   ),
                 ),
                 Icon(
                   _abierto ? Icons.expand_less : Icons.expand_more,
-                  color: AppColors.textMuted,
+                  color: ColoresTema.textoTenue(context),
                 ),
               ],
             ),
@@ -430,17 +430,17 @@ class _SkeletonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const AppCard(
+    return AppCard(
       child: SizedBox(
         height: 56,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.all(
+            color: ColoresTema.superficieSuave(context),
+            borderRadius: const BorderRadius.all(
               Radius.circular(AppSpacing.radiusMd),
             ),
           ),
-          child: SizedBox.expand(),
+          child: const SizedBox.expand(),
         ),
       ),
     );
