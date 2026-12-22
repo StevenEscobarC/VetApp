@@ -126,6 +126,7 @@ Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del m�
 | fast | 05.1-11 cerrado: el usuario aprobó (T3), VALIDATION `status: approved` sin filas pendientes, plan `[x]` en ROADMAP (VET-38/VET-40 Done); falta `/gsd-verify-work 05.1` | 2026-10-31 | cfda0f8 | — |
 | 261031-et0 | VET-43 punto 1: el plan se relee al volver a primer plano, al enfocar Inicio/Más y al abrir Mi plan (sin relanzar); +7 pruebas (856), QA en emulador PASS C1..C5 | 2026-10-31 | bf9c523 | [261031-et0-refrescar-el-plan-sin-relanzar-la-app-ve](./quick/261031-et0-refrescar-el-plan-sin-relanzar-la-app-ve/) |
 | 261222-vod | Las clínicas nuevas nacen ocultas en el directorio (`visible_en_directorio default false`), smoke T74 (335), delta aplicado en vivo, smoke 335 PASS | 2026-12-22 | (this commit) | [261222-vod-clinicas-nuevas-nacen-ocultas](./quick/261222-vod-clinicas-nuevas-nacen-ocultas/) |
+| 261222-w1k | Aviso en Inicio para que el administrador decida si su clínica aparece en el directorio (VET-124) | 2026-12-22 | (this commit) | [261222-w1k-aviso-directorio-en-inicio](./quick/261222-w1k-aviso-directorio-en-inicio/) |
 
 ## Deferred Items
 
