@@ -1,7 +1,7 @@
 ---
 phase: 09-directorio-de-veterinarias
 plan: 24
-status: checkpoint
+status: complete
 subsystem: supabase-schema + client-portal
 tags: [gap-closure, rls-smoke, delta, post-merge-review, dir-05, dir-06]
 requires: ["09-23"]
@@ -46,7 +46,7 @@ metrics:
   tasks_total: 5
 ---
 
-# Phase 9 Plan 24: Post-merge review fixes Summary (CHECKPOINT)
+# Phase 9 Plan 24: Post-merge review fixes Summary
 
 This plan fixes the four findings from the post-merge review of master after 09-23:
 
@@ -65,7 +65,7 @@ Two new smoke checks bring the total to 334. The schema change and the delta are
 | 2. Schema fixes in the Fase 9 block + `09-24-DELTA.sql` | `SCHEMA_DELTA_0924_OK` | a57fcc3 |
 | 3. Client data: vencida, rechazada without fallback, explicit motivo | `CLIENTE_DATOS_0924_OK` (RED 35b47b9, GREEN 387a0b7) | 387a0b7 |
 | 4. Owner UI: 'Vencida' chip and row, light and dark | `CLIENTE_UI_0924_OK` (RED f4199bb, GREEN 235db88) | 235db88 |
-| 5. [BLOCKING] User pastes the delta, then the smoke | pending | — |
+| 5. [BLOCKING] User pastes the delta, then the smoke | done (2026-12-22) | live PASS 334 + LIVE_SCHEMA_OK |
 
 Gates run from the worktree root:
 - `flutter analyze lib test`: No issues found.
@@ -132,9 +132,9 @@ Gates run from the worktree root:
 **3. Delta built by script, not the Write tool**
 - The plan asked for the Write tool. A script extracted the two functions from the edited Fase 9 block instead, as 09-23 did. This keeps byte identity by construction; it still never touches the clipboard. Task 2's verify checks the result.
 
-## Task 5 checkpoint (pending, blocking)
+## Task 5 checkpoint (done, 2026-12-22)
 
-- **Pre-flight:** sin dato. This executor was told not to touch the live database, so it ran no read-only MCP queries (lock_vivo / vencida_viva, missing signatures, recent global failure count). The orchestrator must run them before handing over the paste, following the supabase-sql-editor procedure.
+- **Pre-flight (orchestrator, read-only via MCP):** lock_vivo = 0 and vencida_viva = 0 (delta not live yet); live signatures `vincular_cliente(text)` and `mis_mascotas()` match the delta; failed attempts in the last hour = 0. The full smoke signature list was not re-run: this delta changes no signature and 09-23 checked that list.
 - **Step 1 (delta):**
   - File: `.planning/phases/09-directorio-de-veterinarias/09-24-DELTA.sql`.
   - First line: `-- 09-24 delta (brechas Fase 9, revisión post-merge): candado global en vincular_cliente y solicitudes vencidas en mis_mascotas. Idempotente; pegar en SQL Editor -> New query.`
@@ -143,7 +143,10 @@ Gates run from the worktree root:
   - Paste the ENTIRE `supabase/tests/rls_smoke_test.sql` into a new empty query.
   - Expected: an intentional red error that starts with `RLS SMOKE: PASS (334 checks) - cambios revertidos`.
 - **Step 3:** run `bash supabase/tests/verify_live_schema.sh`. The last line must be `LIVE_SCHEMA_OK`.
-- **Results to record here once known:** delta paste result, the literal RLS SMOKE line, and the last line of the probe.
+- **Results:**
+  - Delta: the first confirmation did not reach the database (read-only check still showed the 09-23 functions). After a second paste, `Success. No rows returned` and lock_vivo = 1, vencida_viva = 1.
+  - Smoke (pasted by the user): `RLS SMOKE: PASS (334 checks) - cambios revertidos`.
+  - `verify_live_schema.sh` last line: `LIVE_SCHEMA_OK`.
 
 ## Out of scope (Linear only, Fase 9 project, low)
 
