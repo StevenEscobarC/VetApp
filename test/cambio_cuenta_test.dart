@@ -54,6 +54,14 @@ Future<void> _cambiarCuenta(ProviderContainer c, FakeAuthRepository a) async {
   await c.read(authProfileProvider.future);
 }
 
+/// Espera el resultado de la búsqueda (con debounce real) sin fijar cuánto
+/// tarda: con la máquina cargada una espera fija se queda corta.
+Future<void> _hasta(bool Function() listo) async {
+  for (var i = 0; i < 100 && !listo(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -79,7 +87,7 @@ void main() {
     final pantalla = c.listen(clientesProvider, (_, _) {});
     await c.read(clientesProvider.future);
     c.read(clientesProvider.notifier).search('rita');
-    await Future<void>.delayed(ClientesNotifier.debounce * 2);
+    await _hasta(() => c.read(clientesProvider).value?.length == 1);
     expect(c.read(clientesProvider).value, [clienteRita]);
     pantalla.close();
 
@@ -101,7 +109,7 @@ void main() {
     final pantalla = c.listen(mascotasProvider, (_, _) {});
     await c.read(mascotasProvider.future);
     c.read(mascotasProvider.notifier).search('rocky');
-    await Future<void>.delayed(MascotasNotifier.debounce * 2);
+    await _hasta(() => c.read(mascotasProvider).value?.length == 1);
     expect(c.read(mascotasProvider).value, [mascotaRocky]);
     pantalla.close();
 
