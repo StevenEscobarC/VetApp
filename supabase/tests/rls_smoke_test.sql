@@ -41,7 +41,7 @@
 -- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante.
 -- Fase 9 brechas 2 (bloque T72..T73, 2 checks): candado global en vincular_cliente antes del conteo de fallos, solicitudes vencidas sin respuesta visibles 7 días en Mis mascotas ('vencida'). Total esperado: 335.
 -- Visibilidad por elección (T74, 1 check): una clínica recién registrada nace oculta en el directorio; los fixtures Beta, Gratis y Retirada se encienden de forma explícita.
--- Backend de lanzamiento (bloque T75..T77): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro). Total esperado: 338.
+-- Backend de lanzamiento (bloque T75..T90): VET-131: clientes y mascotas sin DELETE; constancia de términos (RPC y registro); reseñas solo tras una visita, moderación, reportes, bloqueo de autores y reseñas de la propia clínica. Total esperado: 351.
 
 do $$
 declare
@@ -7315,6 +7315,11 @@ begin
   begin
     perform set_config('role', 'postgres', true);
     perform set_config('request.jwt.claims', '', true);
+    -- A tiene una visita completada en Gratis (regla de T79); el registro se borra al final de T51.
+    insert into public.clientes (clinica_id, nombre, perfiles_id) values (d_c_gratis, 'Smoke D Alfa Gratis', d_cli_a)
+      returning id into e_cl_gratis_a;
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+      values (d_c_gratis, e_cl_gratis_a, d_vet_gratis, now() - interval '3 days', 'completada');
     perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
     d_res_ag := public.guardar_resena(d_c_gratis, 5, 'Smoke D bien');
@@ -7373,7 +7378,8 @@ begin
     failures := failures || ('T47 error inesperado: ' || sqlerrm);
   end;
 
-  -- T48 SELECT de resenas (REV-03): el CLIENTE B y un veterinario de otra clínica ven las 3 de Beta; anon no.
+  -- T48 Lectura de reseñas (REV-03): el CLIENTE B y un veterinario de otra clínica ven las 3 de Beta por la RPC; la
+  -- tabla solo entrega la propia (nadie lee autor_id ajenos); anon no lee nada.
   checks := checks + 1;
   begin
     perform set_config('role', 'postgres', true);
@@ -7383,12 +7389,19 @@ begin
     end if;
     perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
-    select count(*) into d_n from public.resenas where clinica_id = d_c_beta;
+    select count(*) into d_n from public.resenas_clinica(d_c_beta);
+    select count(*) into d_n3 from public.resenas where clinica_id = d_c_beta and autor_id <> d_cli_b;
+    if d_n3 <> 0 or (select count(*) from public.resenas where clinica_id = d_c_beta) <> 1 then
+      failures := failures || format('T48 la tabla entregó %s reseñas ajenas o no la propia', d_n3);
+    end if;
     perform set_config('role', 'postgres', true);
     perform set_config('request.jwt.claims', '', true);
     perform set_config('request.jwt.claims', json_build_object('sub', d_vet_gratis, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
-    select count(*) into d_n2 from public.resenas where clinica_id = d_c_beta;
+    select count(*) into d_n2 from public.resenas_clinica(d_c_beta);
+    if exists (select 1 from public.resenas) then
+      failures := failures || 'T48 un veterinario leyó la tabla de reseñas'::text;
+    end if;
     if d_n <> 3 or d_n2 <> 3 then
       failures := failures || format('T48 esperaba 3 reseñas de Beta, CLIENTE B vio %s y el veterinario %s', d_n, d_n2);
     end if;
@@ -7533,6 +7546,7 @@ begin
     end if;
     perform set_config('role', 'postgres', true);
     perform set_config('request.jwt.claims', '', true);
+    delete from public.clientes where id = e_cl_gratis_a;
   exception when others then
     failures := failures || ('T51 error inesperado: ' || sqlerrm);
   end;
@@ -8628,6 +8642,488 @@ begin
     end loop;
   exception when others then
     failures := failures || ('T77 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T78 Privilegios de reseñas: fui_atendido solo authenticated; _cliente_atendido de nadie; authenticated no
+  -- escribe updated_at, created_at ni las columnas de ocultamiento.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not has_function_privilege('authenticated', 'public.fui_atendido(uuid)', 'execute')
+       or has_function_privilege('anon', 'public.fui_atendido(uuid)', 'execute')
+       or has_function_privilege('authenticated', 'public._cliente_atendido(uuid, uuid)', 'execute') then
+      failures := failures || 'T78 grants inesperados en los helpers de atención'::text;
+    end if;
+    if has_column_privilege('authenticated', 'public.resenas', 'updated_at', 'insert')
+       or has_column_privilege('authenticated', 'public.resenas', 'created_at', 'insert')
+       or has_column_privilege('authenticated', 'public.resenas', 'oculta_at', 'insert')
+       or has_column_privilege('authenticated', 'public.resenas', 'oculta_at', 'update')
+       or has_column_privilege('authenticated', 'public.resenas', 'oculta_motivo', 'update')
+       or not has_column_privilege('authenticated', 'public.resenas', 'estrellas', 'insert') then
+      failures := failures || 'T78 privilegios por columna inesperados en resenas'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T78 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T79 Sin visita no hay reseña: sin vínculo; vinculado sin citas; vinculado con citas pendiente, cancelada y
+  -- no_asistio -> RE001 por la RPC y 42501 por insert directo; una visita de OTRO dueño tampoco sirve.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+      values (e_c, e_cl2, e_vet, now() - interval '5 days', 'completada');
+    for e_n in 1..3 loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      if e_n = 2 then update public.clientes set perfiles_id = e_own where id = e_cl; end if;
+      if e_n = 3 then
+        insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+          select e_c, e_cl, e_vet, now() - interval '2 days', x.est from unnest(array['pendiente', 'cancelada', 'no_asistio']) x(est);
+      end if;
+      perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      if (public.directorio_clinica(e_c)->>'puede_resenar')::boolean is distinct from false then
+        failures := failures || format('T79 paso %s: puede_resenar debía ser false', e_n);
+      end if;
+      begin
+        perform public.guardar_resena(e_c, 1, 'Smoke E sin visita');
+        failures := failures || format('T79 paso %s: reseñó sin haber sido atendido', e_n);
+      exception
+        when sqlstate 'RE001' then null;
+        when others then failures := failures || format('T79 paso %s esperaba RE001 y llegó %s: %s', e_n, sqlstate, sqlerrm);
+      end;
+      begin
+        insert into public.resenas (clinica_id, autor_id, estrellas) values (e_c, e_own, 1);
+        failures := failures || format('T79 paso %s: insert directo sin haber sido atendido', e_n);
+      exception
+        when sqlstate '42501' then null;
+        when others then failures := failures || format('T79 paso %s insert directo esperaba 42501 y llegó %s', e_n, sqlstate);
+      end;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T79 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T80 Las tres formas de visita habilitan: cita completada, consulta y dosis; una dosis externa o anulada no.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.dosis_aplicadas (mascota_id, clinica_id, veterinario_id, codigo_protocolo, biologico_nombre, tipo, fecha_aplicacion, externa)
+      values (e_m, e_c, e_vet, 'smoke_e', 'Smoke E', 'vacuna', current_date, true) returning id into e_dosis;
+    if public._cliente_atendido(e_c, e_own) then failures := failures || 'T80 una dosis externa contó como visita'::text; end if;
+    update public.dosis_aplicadas set externa = false where id = e_dosis;
+    if not public._cliente_atendido(e_c, e_own) then failures := failures || 'T80 una dosis de la clínica no contó'::text; end if;
+    update public.dosis_aplicadas set anulada = true, motivo_anulacion = 'Smoke E' where id = e_dosis;
+    if public._cliente_atendido(e_c, e_own) then failures := failures || 'T80 una dosis anulada contó como visita'::text; end if;
+    insert into public.consultas (mascota_id, veterinario_id, diagnostico, tratamiento)
+      values (e_m, e_col, 'Smoke E', 'Smoke E') returning id into e_consulta;
+    if not public._cliente_atendido(e_c, e_own) then failures := failures || 'T80 una consulta no contó'::text; end if;
+    if public._cliente_atendido(e_c_otro, e_own) then failures := failures || 'T80 la visita contó para otra clínica'::text; end if;
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+      values (e_c_otro, e_cl_otro, e_vet_otro, now() - interval '1 day', 'completada');
+    update public.clientes set perfiles_id = e_own2 where id = e_cl_otro;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_res := public.guardar_resena(e_c, 5, 'Smoke E atendida');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_res2 := public.guardar_resena(e_c_otro, 4, 'Smoke E cita');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if e_res is null or e_res2 is null then failures := failures || 'T80 un dueño atendido no pudo reseñar'::text; end if;
+  exception when others then
+    failures := failures || ('T80 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T81 La clínica no quita una reseña desvinculando al dueño (el veterinario sí puede quitar perfiles_id): la reseña
+  -- sigue y su autor la edita; si el autor la borra, no puede crear otra sin vínculo.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', e_vet_otro, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.clientes set perfiles_id = null where id = e_cl_otro;
+    get diagnostics e_n = row_count;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_res3 := public.guardar_resena(e_c_otro, 2, 'Smoke E editada');
+    if e_n <> 1 or e_res3 is distinct from e_res2 then
+      failures := failures || 'T81 la reseña no sobrevivió a la desvinculación o no se pudo editar'::text;
+    end if;
+    delete from public.resenas where id = e_res2;
+    get diagnostics e_n = row_count;
+    if e_n <> 1 then failures := failures || 'T81 el autor no pudo borrar su reseña'::text; end if;
+    begin
+      perform public.guardar_resena(e_c_otro, 1, null);
+      failures := failures || 'T81 reseñó de nuevo sin vínculo'::text;
+    exception
+      when sqlstate 'RE001' then null;
+      when others then failures := failures || format('T81 esperaba RE001 y llegó %s', sqlstate);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T81 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T82 Reseña anterior a la regla ('sin_atencion'): no sale en lista, detalle, promedio ni en la tabla;
+  -- su autor la ve como oculta; al ser atendido guarda una nueva y vuelve a contar.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.resenas (clinica_id, autor_id, estrellas, oculta_at, oculta_motivo)
+      values (e_c, e_own2, 1, now(), 'sin_atencion') returning id into e_res2;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select * into e_row from public.directorio_clinicas() x where x.id = e_c;
+    select count(*) into e_n from public.resenas_clinica(e_c);
+    select count(*) into e_n2 from public.resenas where id = e_res2;
+    e_json := public.directorio_clinica(e_c);
+    if e_row.num_resenas is distinct from 1 or e_row.calificacion is distinct from 5.0 or e_n <> 1 or e_n2 <> 0
+       or (e_json->>'num_resenas')::int is distinct from 1 or jsonb_array_length(e_json->'resenas_recientes') <> 0 then
+      failures := failures || format('T82 una reseña oculta cuenta o se ve (lista %s, rpc %s, select %s)', e_row.num_resenas, e_n, e_n2);
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.directorio_clinica(e_c);
+    if (e_json->'mi_resena'->>'oculta')::boolean is distinct from true or (e_json->>'puede_resenar')::boolean is distinct from false then
+      failures := failures || 'T82 el autor no ve su reseña como oculta'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clientes set perfiles_id = e_own2 where id = e_cl2;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_res2 := public.guardar_resena(e_c, 4, null);
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if (select count(*) from public.resenas where clinica_id = e_c and autor_id = e_own2 and oculta_at is null) <> 1 then
+      failures := failures || 'T82 el autor ya atendido no pudo reemplazar su reseña'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T82 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T83 Reportes, privilegios: la tabla no tiene grants ni políticas; las funciones de soporte no se ejecutan con
+  -- una cuenta de la app.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if exists (select 1 from information_schema.role_table_grants
+                where table_schema = 'public' and table_name = 'resena_reportes' and grantee in ('anon', 'authenticated', 'PUBLIC'))
+       or exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'resena_reportes')
+       or not (select relrowsecurity from pg_class where oid = 'public.resena_reportes'::regclass) then
+      failures := failures || 'T83 resena_reportes tiene grants, políticas o RLS apagada'::text;
+    end if;
+    if has_function_privilege('anon', 'public.reportar_resena(uuid, text, text)', 'execute')
+       or has_function_privilege('authenticated', 'public.resenas_reportadas()', 'execute')
+       or has_function_privilege('anon', 'public.resenas_reportadas()', 'execute')
+       or has_function_privilege('authenticated', 'public.moderar_resena(uuid, boolean, text)', 'execute')
+       or has_function_privilege('anon', 'public.moderar_resena(uuid, boolean, text)', 'execute') then
+      failures := failures || 'T83 grants inesperados en las funciones de reportes'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T83 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T84 Reportar: un dueño y el veterinario de la clínica reportan la reseña de Elena; repetir no crea otra fila;
+  -- la propia, una inexistente y una oculta dan el mismo RE003; motivo inválido 23514; veterinario retirado 42501.
+  checks := checks + 1;
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    e_json := public.reportar_resena(e_res, 'falsa', 'Smoke E detalle secreto');
+    if (e_json->>'ya_reportada')::boolean is distinct from false then failures := failures || 'T84 el primer reporte no quedó'::text; end if;
+    e_json := public.reportar_resena(e_res, 'spam', null);
+    if (e_json->>'ya_reportada')::boolean is distinct from true then failures := failures || 'T84 repetir no avisó ya_reportada'::text; end if;
+    begin
+      perform public.reportar_resena(e_res2, 'falsa');
+      failures := failures || 'T84 reportó su propia reseña'::text;
+    exception when sqlstate 'RE003' then null; end;
+    begin
+      perform public.reportar_resena(gen_random_uuid(), 'falsa');
+      failures := failures || 'T84 reportó una reseña inexistente'::text;
+    exception when sqlstate 'RE003' then null; end;
+    begin
+      perform public.reportar_resena(e_res, 'no_me_gusta');
+      failures := failures || 'T84 aceptó un motivo inválido'::text;
+    exception when check_violation then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.reportar_resena(e_res, 'ofensiva');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_ret, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.reportar_resena(e_res, 'ofensiva');
+      failures := failures || 'T84 un veterinario retirado reportó'::text;
+    exception when insufficient_privilege then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if (select count(*) from public.resena_reportes where resena_id = e_res) <> 2 then
+      failures := failures || 'T84 esperaba exactamente 2 reportes'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T84 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T85 Tope: con 10 reportes en 24 horas el siguiente da RE004; pasadas 24 horas vuelve a poder.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    with r as (
+      insert into public.resenas (clinica_id, autor_id, estrellas)
+      select c.id, d_cli_c, 3 from public.clinicas c
+       where c.nombre like 'Smoke%' and not exists (select 1 from public.resenas x where x.clinica_id = c.id and x.autor_id = d_cli_c)
+       order by c.id limit 10
+      returning id
+    )
+    insert into public.resena_reportes (resena_id, reportante_id, motivo) select r.id, d_cli_b, 'spam' from r;
+    get diagnostics e_n = row_count;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.reportar_resena(e_res, 'spam');
+      failures := failures || format('T85 aceptó otro reporte tras %s en 24 horas', e_n);
+    exception
+      when sqlstate 'RE004' then null;
+      when others then failures := failures || format('T85 esperaba RE004 y llegó %s (previos %s)', sqlstate, e_n);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.resena_reportes set created_at = now() - interval '25 hours' where reportante_id = d_cli_b;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.reportar_resena(e_res, 'spam');
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    delete from public.resenas where autor_id = d_cli_c and estrellas = 3;
+  exception when others then
+    failures := failures || ('T85 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T86 La identidad no sale: ni el admin de la clínica reseñada ni el autor leen resena_reportes, y ninguna RPC de
+  -- la app menciona reportes, el detalle o el id de quien reportó.
+  checks := checks + 1;
+  begin
+    foreach e_uid in array array[e_vet, e_own] loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      begin
+        execute 'select count(*) from public.resena_reportes' into e_n;
+        failures := failures || 'T86 una cuenta de la app leyó resena_reportes'::text;
+      exception when insufficient_privilege then null; end;
+      e_txt := public.directorio_clinica(e_c)::text
+        || (select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb)::text from public.resenas_clinica(e_c) x);
+      if e_txt ilike '%report%' or strpos(e_txt, 'detalle secreto') > 0 or strpos(e_txt, e_own2::text) > 0 or strpos(e_txt, d_cli_b::text) > 0 then
+        failures := failures || 'T86 una lectura de la app deja ver el reporte'::text;
+      end if;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T86 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T87 Moderar: la lista de soporte cuenta 3 reportes, 1 de la propia clínica; ocultar saca la reseña del directorio
+  -- y del promedio, resuelve los reportes y el autor no puede editarla (RE002) ni borrarla; mostrar la restaura con
+  -- su fecha. Con sesión de la app, moderar_resena da 42501.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    select * into e_row from public.resenas_reportadas() x where x.resena_id = e_res;
+    if e_row.reportes is distinct from 3 or e_row.reportes_de_la_clinica is distinct from 1 then
+      failures := failures || format('T87 lista de soporte: %s reportes, %s de la clínica', e_row.reportes, e_row.reportes_de_la_clinica);
+    end if;
+    select updated_at into d_ts from public.resenas where id = e_res;
+    perform public.moderar_resena(e_res, true, 'ofensiva');
+    if exists (select 1 from public.resenas_reportadas() x where x.resena_id = e_res) then
+      failures := failures || 'T87 los reportes resueltos siguen en la lista'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.guardar_resena(e_c, 5, 'Smoke E otra vez');
+      failures := failures || 'T87 el autor editó una reseña moderada'::text;
+    exception when sqlstate 'RE002' then null; end;
+    delete from public.resenas where id = e_res;
+    get diagnostics e_n = row_count;
+    update public.resenas set comentario = 'x' where id = e_res;
+    get diagnostics e_n2 = row_count;
+    if e_n <> 0 or e_n2 <> 0 then failures := failures || 'T87 el autor borró o editó directo una reseña moderada'::text; end if;
+    begin
+      perform public.moderar_resena(e_res, false);
+      failures := failures || 'T87 una cuenta de la app moderó'::text;
+    exception when insufficient_privilege then null; end;
+    if (select x.num_resenas from public.directorio_clinicas() x where x.id = e_c) is distinct from 1 then
+      failures := failures || 'T87 la reseña moderada sigue contando'::text;
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform public.moderar_resena(e_res, false);
+    if not exists (select 1 from public.resenas where id = e_res and oculta_at is null and updated_at = d_ts) then
+      failures := failures || 'T87 mostrar de nuevo no restauró la reseña con su fecha'::text;
+    end if;
+  exception when others then
+    failures := failures || ('T87 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T88 Bloquear a un autor: su reseña deja de salir en la lista y en el detalle de quien bloquea, también en otra
+  -- clínica; promedio y conteo no cambian; los demás la siguen viendo. Repetir avisa ya_bloqueado; la propia y una
+  -- inexistente dan RE003; un veterinario retirado, 42501.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.resenas (clinica_id, autor_id, estrellas) values (e_c_otro, e_own2, 3) returning id into e_res3;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select * into e_row from public.directorio_clinicas() x where x.id = e_c;
+    e_json := public.bloquear_autor_resena(e_res2);
+    if e_json is distinct from '{"ok": true, "ya_bloqueado": false}'::jsonb then failures := failures || ('T88 respuesta inesperada: ' || e_json::text); end if;
+    if public.bloquear_autor_resena(e_res2)->>'ya_bloqueado' is distinct from 'true' then failures := failures || 'T88 repetir no avisó ya_bloqueado'::text; end if;
+    if exists (select 1 from public.resenas_clinica(e_c) x where x.id = e_res2)
+       or exists (select 1 from public.resenas_clinica(e_c_otro) x where x.id = e_res3)
+       or jsonb_array_length(public.directorio_clinica(e_c)->'resenas_recientes') <> 0 then
+      failures := failures || 'T88 el autor bloqueado sigue en las listas'::text;
+    end if;
+    if (select (x.calificacion, x.num_resenas) from public.directorio_clinicas() x where x.id = e_c) is distinct from (e_row.calificacion, e_row.num_resenas)
+       or (public.directorio_clinica(e_c)->>'num_resenas')::int is distinct from e_row.num_resenas or e_row.num_resenas <> 2 then
+      failures := failures || 'T88 el bloqueo cambió el promedio o el conteo'::text;
+    end if;
+    begin
+      perform public.bloquear_autor_resena(e_res);
+      failures := failures || 'T88 se bloqueó a sí mismo'::text;
+    exception when sqlstate 'RE003' then null; end;
+    begin
+      perform public.bloquear_autor_resena(gen_random_uuid());
+      failures := failures || 'T88 bloqueó con una reseña inexistente'::text;
+    exception when sqlstate 'RE003' then null; end;
+    foreach e_uid in array array[d_cli_b, e_vet, e_own2] loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select count(*) into e_n from public.resenas_clinica(e_c);
+      if e_n <> 2 then failures := failures || format('T88 el bloqueo de otra persona cambió la lista (%s reseñas)', e_n); end if;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_ret, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.bloquear_autor_resena(e_res);
+      failures := failures || 'T88 un veterinario retirado bloqueó'::text;
+    exception when insufficient_privilege then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T88 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T89 Lista de bloqueados: solo la propia, con el nombre corto y sin el id de la persona; la tabla no se lee ni se
+  -- escribe directo; otra persona no desbloquea; al desbloquear, la reseña vuelve.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if has_function_privilege('anon', 'public.bloquear_autor_resena(uuid)', 'execute')
+       or has_function_privilege('anon', 'public.autores_bloqueados()', 'execute')
+       or has_function_privilege('anon', 'public.desbloquear_autor(uuid)', 'execute')
+       or has_function_privilege('authenticated', 'public._autor_resena_visible(uuid)', 'execute')
+       or has_table_privilege('authenticated', 'public.resena_bloqueos', 'select')
+       or has_table_privilege('authenticated', 'public.resena_bloqueos', 'insert')
+       or has_table_privilege('anon', 'public.resena_bloqueos', 'select') then
+      failures := failures || 'T89 grants inesperados en los bloqueos'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) into e_json from public.autores_bloqueados() x;
+    if jsonb_array_length(e_json) <> 1 or e_json->0->>'autor' is distinct from 'Ernesto S.' or strpos(e_json::text, e_own2::text) > 0
+       or (select count(*) from jsonb_object_keys(e_json->0)) <> 3 then
+      failures := failures || ('T89 lista inesperada: ' || e_json::text);
+    end if;
+    e_uid := (e_json->0->>'id')::uuid;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own2, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if exists (select 1 from public.autores_bloqueados()) then failures := failures || 'T89 el bloqueado ve el bloqueo'::text; end if;
+    if public.desbloquear_autor(e_uid) then failures := failures || 'T89 otra persona quitó el bloqueo'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', e_own, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if not public.desbloquear_autor(e_uid) or public.desbloquear_autor(e_uid) then failures := failures || 'T89 desbloquear no devolvió true y después false'::text; end if;
+    if not exists (select 1 from public.resenas_clinica(e_c) x where x.id = e_res2) then failures := failures || 'T89 la reseña no volvió al desbloquear'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    delete from public.resenas where id = e_res3;
+  exception when others then
+    failures := failures || ('T89 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
+  -- T90 Reseñas de la propia clínica fuera del directorio: el admin y el colega las ven y las reportan; una oculta por
+  -- moderación no sale; el veterinario de otra clínica y un dueño ven 0 y no las reportan.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    update public.clinicas set visible_en_directorio = false where id = e_c;
+    delete from public.resena_reportes where resena_id in (e_res, e_res2);
+    foreach e_uid in array array[e_vet, e_col] loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select count(*) into e_n from public.resenas_clinica(e_c);
+      if e_n <> 2 then failures := failures || format('T90 un veterinario ve %s reseñas de su clínica (esperaba 2)', e_n); end if;
+      if public.reportar_resena(e_res, 'falsa')->>'ok' is distinct from 'true' then failures := failures || 'T90 no pudo reportar'::text; end if;
+    end loop;
+    foreach e_uid in array array[e_vet_otro, d_cli_b] loop
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+      perform set_config('request.jwt.claims', json_build_object('sub', e_uid, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      select count(*) into e_n from public.resenas_clinica(e_c);
+      if e_n <> 0 then failures := failures || format('T90 una cuenta ajena ve %s reseñas de una clínica oculta', e_n); end if;
+      begin
+        perform public.reportar_resena(e_res, 'falsa');
+        failures := failures || 'T90 una cuenta ajena reportó una reseña que no ve'::text;
+      exception when sqlstate 'RE003' then null; end;
+    end loop;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform public.moderar_resena(e_res2, true, 'spam');
+    perform set_config('request.jwt.claims', json_build_object('sub', e_vet, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    if exists (select 1 from public.resenas_clinica(e_c) x where x.id = e_res2) then failures := failures || 'T90 salió una reseña moderada'::text; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform public.moderar_resena(e_res2, false);
+    update public.clinicas set visible_en_directorio = true where id = e_c;
+  exception when others then
+    failures := failures || ('T90 error inesperado: ' || sqlstate || ' ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
