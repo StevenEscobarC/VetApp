@@ -128,6 +128,10 @@ Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del m�
 | 261222-vod | Las clínicas nuevas nacen ocultas en el directorio (`visible_en_directorio default false`), smoke T74 (335), delta aplicado en vivo, smoke 335 PASS | 2026-12-22 | (this commit) | [261222-vod-clinicas-nuevas-nacen-ocultas](./quick/261222-vod-clinicas-nuevas-nacen-ocultas/) |
 | 261222-w1k | Aviso en Inicio para que el administrador decida si su clínica aparece en el directorio (VET-124) | 2026-12-22 | (this commit) | [261222-w1k-aviso-directorio-en-inicio](./quick/261222-w1k-aviso-directorio-en-inicio/) |
 | 261222-x2b | El botón de borde alcanza contraste AA en toda la app | 2026-12-22 | (this commit) | [261222-x2b-contraste-boton-de-borde](./quick/261222-x2b-contraste-boton-de-borde/) |
+| 261222-y3c | Recuperar la contraseña con un código de un solo uso (VET-128) | 2026-12-22 | (merge) | [261222-y3c-recuperar-contrasena-con-codigo](./quick/261222-y3c-recuperar-contrasena-con-codigo/) |
+| 261222-y4d | Los cambios se ven en todos los módulos sin reabrir la app (VET-129) | 2026-12-22 | (merge) | [261222-y4d-datos-viejos-entre-modulos](./quick/261222-y4d-datos-viejos-entre-modulos/) |
+| 261222-z5e | Textos e iconos legibles en modo claro y oscuro en toda la app (VET-130) | 2026-12-22 | (merge) | [261222-z5e-contraste-y-modo-oscuro](./quick/261222-z5e-contraste-y-modo-oscuro/) |
+| 261222-y6f | Reseñas confiables, reportes, bloqueos, consentimiento e historia protegida (VET-131, VET-133, VET-134) | 2026-12-22 | (merge) | [261222-y6f-backend-de-lanzamiento](./quick/261222-y6f-backend-de-lanzamiento/) |
 
 ## Deferred Items
 
