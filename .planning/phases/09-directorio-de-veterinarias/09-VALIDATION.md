@@ -20,7 +20,7 @@ created: 2026-12-01
 | **Framework** | `flutter_test` (SDK) + fakes a mano en `test/helpers/` (nuevos: `fake_directorio.dart`, `fake_portal_cliente.dart`; ampliados: `fake_citas.dart`, `fake_clinica.dart`, `fake_auth.dart`) + `MockClient` de `package:http/testing.dart` para la forma de las peticiones + `supabase/tests/rls_smoke_test.sql` (bloque `do $$` que termina en `RAISE EXCEPTION`) + `supabase/tests/verify_live_schema.sh` |
 | **Config file** | `analysis_options.yaml` (flutter_lints); el smoke se pega en el SQL Editor |
 | **Quick run command** | `flutter analyze && flutter test test/<archivos del plan>` |
-| **Full suite command** | `flutter analyze && flutter test`, más el smoke completo pegado por el usuario (**332 checks**: 301 + T41..T66), `bash supabase/tests/verify_live_schema.sh` (`LIVE_SCHEMA_OK`) y `bash tool/dash04_gates.sh <archivos de UI de la Fase 9>` (`DASH04_GATES: PASS`) |
+| **Full suite command** | `flutter analyze && flutter test`, más el smoke completo pegado por el usuario (**334 checks**: 301 + T41..T66), `bash supabase/tests/verify_live_schema.sh` (`LIVE_SCHEMA_OK`) y `bash tool/dash04_gates.sh <archivos de UI de la Fase 9>` (`DASH04_GATES: PASS`) |
 | **Estimated runtime** | ~50 segundos (`flutter test`) |
 
 ---
@@ -32,7 +32,7 @@ created: 2026-12-01
   - `grep -rni "factur" lib/features/directory lib/features/client_portal` vacío;
   - `grep -rn "ClientHomeScreen" lib test` vacío (desde la ola 5);
   - ninguna feature importa `home/`; `client_portal` (salvo `cliente_routes.dart`) no importa `directory/`.
-- **Before `/gsd:verify-work`:** suite verde, analyze limpio, smoke `PASS (332 checks)` pegado por el usuario, `LIVE_SCHEMA_OK`, `DASH04_GATES: PASS` sobre los archivos de la Fase 9, QA en emulador (`vetapp-qa`) en claro y oscuro, flujo real del dueño (R1) y aprobación.
+- **Before `/gsd:verify-work`:** suite verde, analyze limpio, smoke `PASS (334 checks)` pegado por el usuario, `LIVE_SCHEMA_OK`, `DASH04_GATES: PASS` sobre los archivos de la Fase 9, QA en emulador (`vetapp-qa`) en claro y oscuro, flujo real del dueño (R1) y aprobación.
 - **Max feedback latency:** 60 segundos.
 
 ---
@@ -96,8 +96,8 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 9-15-01 | 15 | 5 | DIR-06 | — | Shell sin providers de veterinario | widget | `flutter test test/cuenta_screen_test.dart` -> CUENTA_SHELL_OK | ✅ (71c1a56 RED, 7fb350a GREEN) | ✅ green — 8/8 tests; CUENTA_SHELL_OK impreso; grep sin miPlanProvider/inicioRevisionProvider/AppShell; DASH04_GATES: PASS; analyze sin issues |
 | 9-15-02 | 15 | 5 | DIR-01, DIR-04, DIR-05, DIR-06 | T-09-05, T-09-36, T-09-37 | Redirect en ambas direcciones; '/clientes' rebota al CLIENTE | widget (router) | `flutter test test/router_cliente_shell_test.dart test/widget_test.dart ...` -> CLIENTE_ROUTER_OK | ✅ (b6e09b6 RED, 8da6fa1 GREEN) | ✅ green — 86/86 en el set del plan (16 en router_cliente_shell: CLIENTE se queda en /cliente, /mascotas, /cuenta, /vincular, /clinica/c1; /clientes, /inicio y /agenda/solicitudes rebotan a /cliente; vet en /cliente* -> /inicio y /clientes se queda; carné soloLectura sin 'Registrar dosis'); ClientHomeScreen borrado (grep vacío); CLIENTE_ROUTER_OK impreso; suite completa 2147/2147; analyze sin issues |
 | 9-16-01 | 16 | 6 | all | T-09-01..05 | Suite, analyze, APK, compuertas DASH-04 y de modo oscuro | integrated | gate + greps -> PHASE9_GATE_OK | ✅ | ✅ green — `PHASE9_GATE_OK` impreso (09-16-SUMMARY.md): `LIVE_SCHEMA_OK`, analyze "No issues found!", suite 2147/2147 "All tests passed!", APK debug construido, `DASH04_GATES: PASS` (EXENTOS: 1, SW-01 Switch), 327 checks |
-| 9-16-02 | 16 | 6 | all | T-09-38 | Re-auditoría de marca; INFO en Linear (incl. rojo destructivo) | audit | report checks -> BRAND_AUDIT_F9_OK | ❌ (se crea) | ⬜ pending |
-| 9-16-03 | 16 | 6 | all | T-09-38, T-09-39 | Revisión de código, docs, VALIDATION | review + docs | greps -> REVIEW_DOCS_F9_OK | ❌ (se crea) | ⬜ pending — docs hechos en 09-16 (modelo-dominio.md §12; SKILL.md §1, §3, §5, §7, §11); falta 09-REVIEW.md |
+| 9-16-02 | 16 | 6 | all | T-09-38 | Re-auditoría de marca; INFO en Linear (incl. rojo destructivo) | audit | report checks -> BRAND_AUDIT_F9_OK | ❌ (se crea) | ✅ green (auditoría 0 BLOCKER, 10 WARN; W-01..W-10 corregidos en 09-18, 09-19, 09-21 y 09-22, confirmados en la revisión post-merge) |
+| 9-16-03 | 16 | 6 | all | T-09-38, T-09-39 | Revisión de código, docs, VALIDATION | review + docs | greps -> REVIEW_DOCS_F9_OK | ❌ (se crea) | ✅ green (09-REVIEW.md: 2 critical, 7 warning; corregidos en 09-18..09-24; INFO en Linear) |
 | 9-18-01 | 18 | 7 | REV-01, REV-03 | T-09-43, T-09-44 | Cursor (actualizadaEn, id) igual al ORDER BY del servidor; comentario > 500 runes se detiene en la hoja | unit (providers) + widget | `flutter test test/directorio_providers_test.dart test/resena_sheet_test.dart` -> RESENAS_CURSOR_OK | ✅ ampliado | ✅ green (RED feca38c, GREEN 293ff39; RESENAS_CURSOR_OK printed) |
 | 9-18-02 | 18 | 7 | DIR-04, REV-03 | T-09-03 | Bloque de reseñas falla solo con encabezado visible; mi reseña nunca dos veces; "Ver más" texto + chevron | widget | `flutter test test/clinica_detalle_screen_test.dart test/directorio_providers_test.dart test/resenas_screen_test.dart` -> DETALLE_GAPS_OK | ✅ ampliado | ✅ green (RED 5fae2d8, GREEN 8d07014; DETALLE_GAPS_OK printed, 53 tests in the three files) |
 | 9-19-01 | 19 | 7 | DIR-05 | T-09-45, T-09-46 | Red relanzada en aceptar/rechazar; solicitudes desde el inicio de hoy en Bogotá; conteo de equipo con 'solicitada' | unit (MockClient) | `flutter test test/supabase_cita_repository_test.dart test/supabase_team_repository_test.dart test/solicitudes_providers_test.dart test/team_actions_test.dart` -> CITAS_TEAM_GAPS_OK | ✅ ampliado / ✅ creado (team) | ✅ green (56/56, CITAS_TEAM_GAPS_OK) |
@@ -111,11 +111,18 @@ Each executor runs its plan in its own git worktree and its task verifies only r
 | 9-23-01 | 23 | 7 | DIR-05, DIR-06 | T-09-02, T-09-51..53 | T55 con 5 intentos; T67..T71 (bloqueo sin ventana deslizante, 'saturado', tope solo vivas, rechazada_at, orden); cabecera 332 | SQL smoke (grep) | grep counts -> SMOKE_332_RED_OK | ✅ ampliar | ✅ green (2026-12-21, PASS 332 + LIVE_SCHEMA_OK) |
 | 9-23-02 | 23 | 7 | DIR-05, DIR-06 | T-09-02, T-09-21, T-09-23, T-09-51 | Sin cambios de firma; delta idéntico al bloque Fase 9, idempotente, termina en notify | SQL (awk + grep) | awk + grep -> SCHEMA_DELTA_F9_GAPS_OK | ✅ | ✅ green (2026-12-21, PASS 332 + LIVE_SCHEMA_OK) |
 | 9-23-03 | 23 | 7 | DIR-05, DIR-06 | T-09-21, T-09-22 | Delta y smoke pegados por el usuario; línea literal `RLS SMOKE: PASS (332 checks)`; LIVE_SCHEMA_OK | SQL smoke (manual paste) | SMOKE_332_LIVE_OK | ✅ | ✅ green (2026-12-21, PASS 332 + LIVE_SCHEMA_OK) |
+| 9-24-01 | 24 | 7 | DIR-05, DIR-06 | T-09-54, T-09-55 | T72 (candado global tomado y antes del conteo), T73 (vencida 7 días, orden con cerradas); cabecera 334 | SQL smoke (grep) | grep counts -> SMOKE_334_RED_OK | ✅ ampliar | ✅ green (1df280a; en vivo PASS 334) |
+| 9-24-02 | 24 | 7 | DIR-05, DIR-06 | T-09-54, T-09-21, T-09-23 | Sin cambios de firma; delta CRLF idéntico al bloque Fase 9, idempotente, termina en notify | SQL (awk + grep) | awk + grep -> SCHEMA_DELTA_0924_OK | ✅ | ✅ green (a57fcc3) |
+| 9-24-03 | 24 | 7 | DIR-05, DIR-06 | T-09-57 | vencida y rechazada solo del servidor; 'invalido' explícito, motivo desconocido -> error genérico | unit (flutter test) | flutter test mis_mascotas_test + supabase_portal_cliente_repository_test -> CLIENTE_DATOS_0924_OK | ✅ | ✅ green (35b47b9, 387a0b7) |
+| 9-24-04 | 24 | 7 | DIR-06 | — | Chip 'Vencida' y "Vencida sin respuesta" claro/oscuro con contraste | widget (flutter test) | flutter test + analyze -> CLIENTE_UI_0924_OK | ✅ | ✅ green (f4199bb, 235db88; suite 2225) |
+| 9-24-05 | 24 | 7 | DIR-05, DIR-06 | T-09-21, T-09-22 | Delta y smoke pegados por el usuario; línea literal `RLS SMOKE: PASS (334 checks)`; LIVE_SCHEMA_OK | SQL smoke (manual paste) | SMOKE_334_LIVE_OK | ✅ | ✅ green (2026-12-22, PASS 334 + LIVE_SCHEMA_OK) |
 | 9-17-01 | 17 | 7 | all | T-09-01..05, T-09-40, T-09-41 | QA en emulador SC1..SC6, V1, V2 en claro y oscuro con cuentas QA | manual (vetapp-qa) | report checks -> QA_F9_FLOWS_OK | ❌ (se crea) | ⬜ pending |
 | 9-17-02 | 17 | 7 | DIR-05, DIR-06, REV-01 | T-09-40, T-09-41 | Cuenta real del dueño: vincular, reseña, aceptar y rechazar | manual (BLOCKING) | report checks -> QA_R1_OK | ❌ (se crea) | ⬜ pending |
 | 9-17-03 | 17 | 7 | all | T-09-42 | Aprobación con las palabras literales del usuario | manual (BLOCKING) | grep -> SIGNOFF_F9_RECORDED | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+**Smoke en vivo (2026-12-22, brechas 09-24):** `RLS SMOKE: PASS (334 checks) - cambios revertidos` (pegado por el usuario). `verify_live_schema.sh` -> `LIVE_SCHEMA_OK`.
 
 **Smoke en vivo (2026-12-21, brechas 09-23):** `RLS SMOKE: PASS (332 checks) - cambios revertidos` (pegado por el usuario). `verify_live_schema.sh` -> `LIVE_SCHEMA_OK`.
 
