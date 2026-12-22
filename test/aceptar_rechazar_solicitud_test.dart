@@ -1,3 +1,5 @@
+import 'dart:io' show SocketException;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/errors/limite_plan.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
+import 'package:vetapp/core/theme/colores_tema.dart';
 import 'package:vetapp/core/utils/formato_hora.dart';
 import 'package:vetapp/core/utils/lanzador_externo.dart';
 import 'package:vetapp/core/utils/telefono_co.dart';
@@ -119,6 +122,22 @@ Future<void> _abrir(WidgetTester tester, String boton) async {
 }
 
 Finder _boton(String label) => find.widgetWithText(AppButton, label);
+
+/// El ícono y el texto de [ErrorEnLinea] usan textoSecundario del tema
+/// (W-06): el rojo queda reservado para AppButton.destructive.
+void _errorEnLineaSecundario(WidgetTester tester, String mensaje) {
+  final contexto = tester.element(find.byType(ErrorEnLinea));
+  final secundario = ColoresTema.textoSecundario(contexto);
+  final icono = tester.widget<Icon>(
+    find.descendant(
+      of: find.byType(ErrorEnLinea),
+      matching: find.byIcon(Icons.error_outline),
+    ),
+  );
+  expect(icono.color, secundario);
+  expect(tester.widget<Text>(find.text(mensaje)).style?.color, secundario);
+  expect(secundario, isNot(Theme.of(contexto).colorScheme.error));
+}
 
 void main() {
   group('AceptarSolicitudSheet', () {
@@ -270,6 +289,61 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
+    testWidgets('sin red: muestra el texto de sin conexión (WR-01)', (
+      tester,
+    ) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitud()],
+        errorAceptar: const SocketException('sin red'),
+      );
+      await tester.pumpWidget(_app(repo, _solicitud()));
+      await _abrir(tester, 'abrir aceptar');
+      await tester.tap(_boton('Aceptar y agendar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(textoSinConexionSolicitud), findsOneWidget);
+      expect(
+        find.text('No pudimos aceptar la solicitud. Inténtalo de nuevo.'),
+        findsNothing,
+      );
+    });
+
+    for (final oscuro in [false, true]) {
+      testWidgets(
+        'error en línea con textoSecundario (${oscuro ? 'oscuro' : 'claro'})',
+        (tester) async {
+          _pantallaGrande(tester);
+          const mensaje =
+              'No pudimos aceptar la solicitud. Inténtalo de nuevo.';
+          final repo = FakeCitaRepository(
+            solicitudesData: [_solicitud()],
+            errorAceptar: const CitaFailure(mensaje),
+          );
+          await tester.pumpWidget(_app(repo, _solicitud(), oscuro: oscuro));
+          await _abrir(tester, 'abrir aceptar');
+          await tester.tap(_boton('Aceptar y agendar'));
+          await tester.pumpAndSettle();
+
+          _errorEnLineaSecundario(tester, mensaje);
+        },
+      );
+    }
+
+    testWidgets('el título se anuncia como encabezado (W-07)', (tester) async {
+      _pantallaGrande(tester);
+      final handle = tester.ensureSemantics();
+      final repo = FakeCitaRepository(solicitudesData: [_solicitud()]);
+      await tester.pumpWidget(_app(repo, _solicitud()));
+      await _abrir(tester, 'abrir aceptar');
+
+      expect(
+        tester.getSemantics(find.text('Aceptar solicitud')),
+        isSemantics(isHeader: true, label: 'Aceptar solicitud'),
+      );
+      handle.dispose();
+    });
+
     testWidgets('LP004 abre la hoja del plan', (tester) async {
       _pantallaGrande(tester);
       final repo = FakeCitaRepository(
@@ -368,6 +442,43 @@ void main() {
         findsOneWidget,
       );
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    });
+
+    testWidgets('sin red: muestra el texto de sin conexión (WR-01)', (
+      tester,
+    ) async {
+      _pantallaGrande(tester);
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitud()],
+        errorRechazar: const SocketException('sin red'),
+      );
+      await tester.pumpWidget(_app(repo, _solicitud()));
+      await _abrir(tester, 'abrir rechazar');
+      await tester.tap(_boton('Rechazar solicitud'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(textoSinConexionSolicitud), findsOneWidget);
+      expect(
+        find.text('No pudimos rechazar la solicitud. Inténtalo de nuevo.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('error en línea con textoSecundario en oscuro (W-06)', (
+      tester,
+    ) async {
+      _pantallaGrande(tester);
+      const mensaje = 'No pudimos rechazar la solicitud. Inténtalo de nuevo.';
+      final repo = FakeCitaRepository(
+        solicitudesData: [_solicitud()],
+        errorRechazar: const CitaFailure(mensaje),
+      );
+      await tester.pumpWidget(_app(repo, _solicitud(), oscuro: true));
+      await _abrir(tester, 'abrir rechazar');
+      await tester.tap(_boton('Rechazar solicitud'));
+      await tester.pumpAndSettle();
+
+      _errorEnLineaSecundario(tester, mensaje);
     });
 
     testWidgets('modo oscuro sin excepciones', (tester) async {

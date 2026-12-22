@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vetapp/core/data/clock_provider.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
+import 'package:vetapp/core/theme/colores_tema.dart';
 import 'package:vetapp/core/utils/formato_hora.dart';
 import 'package:vetapp/core/utils/lanzador_externo.dart';
 import 'package:vetapp/core/utils/telefono_co.dart';
@@ -252,6 +253,22 @@ void main() {
     expect(find.text('No tienes solicitudes pendientes.'), findsOneWidget);
     expect(find.byIcon(Icons.inbox_outlined), findsOneWidget);
   });
+
+  for (final oscuro in [false, true]) {
+    testWidgets(
+      'vacío: ícono con textoSecundario (W-08, ${oscuro ? 'oscuro' : 'claro'})',
+      (tester) async {
+        _pantallaGrande(tester);
+        await tester.pumpWidget(_app(FakeCitaRepository(), oscuro: oscuro));
+        await tester.pumpAndSettle();
+        final icono = find.byIcon(Icons.inbox_outlined);
+        expect(
+          tester.widget<Icon>(icono).color,
+          ColoresTema.textoSecundario(tester.element(icono)),
+        );
+      },
+    );
+  }
 
   testWidgets('cargando: dos tarjetas esqueleto', (tester) async {
     _pantallaGrande(tester);

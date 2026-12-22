@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/data/al_reanudar.dart';
+import '../../../../core/data/clock_provider.dart';
 import '../../../../core/data/inicio_revision.dart';
 import '../../../../core/data/supabase_client_provider.dart';
 import '../../../../core/utils/zona_bogota.dart';
@@ -13,7 +14,10 @@ import '../../domain/entities/solicitud_cita.dart';
 import '../../domain/filtro_agenda.dart';
 
 final citaRepositoryProvider = Provider<SupabaseCitaRepository>((ref) {
-  return SupabaseCitaRepository(ref.watch(supabaseClientProvider));
+  return SupabaseCitaRepository(
+    ref.watch(supabaseClientProvider),
+    reloj: ref.watch(clockProvider),
+  );
 });
 
 /// Citas de la semana LUN-DOM que empieza en [lunes] (un `DateTime.utc` de
