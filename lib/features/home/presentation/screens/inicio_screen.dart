@@ -9,6 +9,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../auth/data/repositories/supabase_auth_repository.dart'
     show AuthProfile;
 import '../../../auth/presentation/providers/auth_providers.dart';
+import '../../../clinic/presentation/providers/clinica_providers.dart';
+import '../../../clinic/presentation/widgets/aviso_directorio_card.dart';
 import '../../../inventory/data/repositories/supabase_inventario_repository.dart'
     show esErrorDeRed;
 import '../../../inventory/presentation/providers/inventario_providers.dart';
@@ -62,6 +64,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
     ref.invalidate(resumenVacunasProvider);
     ref.invalidate(vacunasPendientesProvider);
     ref.invalidate(resumenInventarioProvider);
+    ref.invalidate(miClinicaProvider);
   }
 
   Future<void> _refrescar() async {
@@ -197,6 +200,7 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
             if (!verVacunas) const SizedBox(height: AppSpacing.sm),
             const StockBajoCard(),
           ],
+          const AvisoDirectorioCard(),
         ],
       ),
     );
