@@ -121,6 +121,30 @@ void main() {
   });
 
   group('ColoresTema', () {
+    testWidgets('warning notices: text reaches AA and icon 3:1', (
+      tester,
+    ) async {
+      for (final tema in [AppTheme.light, AppTheme.dark]) {
+        final context = await _contexto(tester, tema);
+        await tester.pumpAndSettle(); // MaterialApp anima el cambio de tema
+        final cs = tema.colorScheme;
+        for (final fondo in [
+          tema.scaffoldBackgroundColor,
+          cs.surface,
+          cs.surfaceContainerHighest,
+        ]) {
+          expect(
+            razonContraste(ColoresTema.textoAviso(context), fondo),
+            greaterThanOrEqualTo(4.5),
+          );
+          expect(
+            razonContraste(ColoresTema.iconoAviso(context), fondo),
+            greaterThanOrEqualTo(3),
+          );
+        }
+      }
+    });
+
     testWidgets('light maps to the light tokens', (tester) async {
       final context = await _contexto(tester, AppTheme.light);
       expect(ColoresTema.textoSecundario(context), AppColors.textSecondary);

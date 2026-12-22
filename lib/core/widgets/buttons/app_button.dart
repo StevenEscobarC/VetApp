@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 
 enum AppButtonVariant { primary, outline, text, destructive }
@@ -115,7 +114,7 @@ class AppButton extends StatelessWidget {
       AppButtonVariant.destructive => TextButton(
         key: botonKey,
         onPressed: effectiveOnPressed,
-        style: _destructiveStyle(squareStyle),
+        style: _destructiveStyle(context, squareStyle),
         child: effectiveChild,
       ),
     };
@@ -124,9 +123,12 @@ class AppButton extends StatelessWidget {
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 
-  static ButtonStyle _destructiveStyle(ButtonStyle? squareStyle) {
+  static ButtonStyle _destructiveStyle(
+    BuildContext context,
+    ButtonStyle? squareStyle,
+  ) {
     final base = TextButton.styleFrom(
-      foregroundColor: AppColors.destructive,
+      foregroundColor: Theme.of(context).colorScheme.error,
       minimumSize: const Size(AppSpacing.touchTarget, AppSpacing.touchTarget),
     );
     // El estilo cuadrado (si aplica) gana sobre el tamaño mínimo base.

@@ -44,15 +44,30 @@ void main() {
       },
     );
 
-    testWidgets(
-      'light navigationBarTheme highlights selected icon in terracota',
-      (tester) async {
-        final iconTheme = AppTheme.light.navigationBarTheme.iconTheme?.resolve({
+    testWidgets('navigationBarTheme: selected label reaches AA and icon 3:1', (
+      tester,
+    ) async {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        final nav = theme.navigationBarTheme;
+        final icono = nav.iconTheme!.resolve({WidgetState.selected})!.color!;
+        final texto = nav.labelTextStyle!.resolve({
           WidgetState.selected,
-        });
-        expect(iconTheme?.color, const Color(0xFFC67139));
-      },
-    );
+        })!.color!;
+        final barra = nav.backgroundColor!;
+        expect(razonContraste(texto, barra), greaterThanOrEqualTo(4.5));
+        expect(
+          razonContraste(icono, Color.alphaBlend(nav.indicatorColor!, barra)),
+          greaterThanOrEqualTo(3),
+        );
+      }
+      // Mockup `.tabitem.active`: accent-700.
+      expect(
+        AppTheme.light.navigationBarTheme.iconTheme!.resolve({
+          WidgetState.selected,
+        })!.color,
+        AppColors.primaryStrong,
+      );
+    });
   });
 
   group('AppTypography', () {
@@ -247,6 +262,28 @@ void main() {
         final o = theme.outlinedButtonTheme.style!;
         expect(o.backgroundColor?.resolve(dis), cs.surfaceContainerHighest);
         expect(o.foregroundColor?.resolve(dis), cs.onSurfaceVariant);
+      }
+    });
+
+    testWidgets('error text and today in the date picker reach AA', (
+      tester,
+    ) async {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        final cs = theme.colorScheme;
+        for (final fondo in [
+          theme.scaffoldBackgroundColor,
+          cs.surface,
+          cs.surfaceContainerHighest,
+        ]) {
+          expect(razonContraste(cs.error, fondo), greaterThanOrEqualTo(4.5));
+        }
+        expect(razonContraste(cs.onError, cs.error), greaterThanOrEqualTo(4.5));
+        final hoy = theme.datePickerTheme.todayForegroundColor!;
+        expect(
+          razonContraste(hoy.resolve(none)!, cs.surface),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(hoy.resolve({WidgetState.selected}), cs.onPrimary);
       }
     });
 

@@ -381,7 +381,7 @@ void main() {
             )
             .first,
       );
-      expect(texto.style.color, AppColors.destructive);
+      expect(texto.style.color, AppColors.destructiveText);
 
       await tester.tap(quitar);
       await tester.pumpAndSettle();

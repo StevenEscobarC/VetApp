@@ -163,7 +163,7 @@ void main() {
 
     for (final entrada in _estadosLight.entries) {
       final (color, etiqueta) = entrada.value;
-      testWidgets('light: $etiqueta keeps its label and colors', (
+      testWidgets('light: $etiqueta label reaches AA and icon 3:1', (
         tester,
       ) async {
         await _pump(
@@ -173,17 +173,32 @@ void main() {
           fondo: AppColors.background,
         );
         expect(find.text(etiqueta), findsOneWidget);
-        // W-10: destructive labels use onSurface in light too; the icon
-        // keeps the status color. The rest keep the spec color on both.
-        final destructivo =
-            entrada.key == AppStatus.cancelled ||
-            entrada.key == AppStatus.rejected;
+        // W-10: destructive labels use onSurface; warning and primary are too
+        // light for text (VET-97), so those labels and icons use the darker
+        // terracota tones. The tint always keeps the status color.
         final contexto = tester.element(find.text(etiqueta));
+        final (texto, icono) = switch (entrada.key) {
+          AppStatus.cancelled || AppStatus.rejected => (
+            Theme.of(contexto).colorScheme.onSurface,
+            color,
+          ),
+          AppStatus.pending || AppStatus.completed => (
+            AppColors.primaryText,
+            AppColors.primaryStrong,
+          ),
+          _ => (color, color),
+        };
+        expect(colorDeTexto(tester, find.text(etiqueta)), texto);
+        expect(tester.widget<Icon>(find.byType(Icon)).color, icono);
         expect(
-          colorDeTexto(tester, find.text(etiqueta)),
-          destructivo ? Theme.of(contexto).colorScheme.onSurface : color,
+          _decoracionDe(tester, etiqueta).color,
+          color.withValues(alpha: 0.1),
         );
-        expect(tester.widget<Icon>(find.byType(Icon)).color, color);
+        for (final base in [AppColors.background, AppColors.surface]) {
+          final fondo = fondoDeTexto(tester, find.text(etiqueta), base: base);
+          expect(razonContraste(texto, fondo), greaterThanOrEqualTo(4.5));
+          expect(razonContraste(icono, fondo), greaterThanOrEqualTo(3));
+        }
       });
     }
 

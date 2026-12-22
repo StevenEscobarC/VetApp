@@ -45,4 +45,12 @@ class ColoresTema {
   /// Acento fuerte legible (estrellas, iniciales): primaryStrong en claro, primaryHover en oscuro.
   static Color acentoFuerte(BuildContext context) =>
       _oscuro(context) ? AppColors.primaryHover : AppColors.primaryStrong;
+
+  /// Texto de avisos: `warning` solo es legible sobre fondos oscuros.
+  static Color textoAviso(BuildContext context) =>
+      _oscuro(context) ? AppColors.warning : AppColors.primaryText;
+
+  /// Icono de avisos (mínimo 3:1), pareja de [textoAviso].
+  static Color iconoAviso(BuildContext context) =>
+      _oscuro(context) ? AppColors.warning : AppColors.primaryStrong;
 }

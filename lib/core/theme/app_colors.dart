@@ -34,6 +34,9 @@ class AppColors {
 
   static const Color destructive = Color(0xFFDC2626);
   static const Color onDestructive = Color(0xFFFFFFFF);
+  // `destructive` como texto se queda en ~4:1; estos tonos llegan a AA.
+  static const Color destructiveText = Color(0xFFB91C1C);
+  static const Color destructiveTextDark = Color(0xFFF87171);
   static const Color warning = Color(0xFFD97706); // not in mockup extract
   static const Color success = Color(0xFF56633F);
   static const Color successBg = Color(0xFFF0FAE1);

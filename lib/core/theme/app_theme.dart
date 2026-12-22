@@ -16,7 +16,7 @@ class AppTheme {
       onPrimary: AppColors.onPrimary,
       secondary: AppColors.secondary,
       onSecondary: AppColors.onSecondary,
-      error: AppColors.destructive,
+      error: AppColors.destructiveText,
       onError: AppColors.onDestructive,
       surface: AppColors.surface,
       onSurface: AppColors.foreground,
@@ -37,8 +37,8 @@ class AppTheme {
       onPrimary: AppColors.onPrimary,
       secondary: AppColors.mutedDark,
       onSecondary: AppColors.foregroundDark,
-      error: AppColors.destructive,
-      onError: AppColors.onDestructive,
+      error: AppColors.destructiveTextDark,
+      onError: AppColors.foreground,
       surface: AppColors.surfaceDark,
       onSurface: AppColors.foregroundDark,
       surfaceContainerHighest: AppColors.mutedDark,
@@ -57,6 +57,8 @@ class AppTheme {
     final cornerLg = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
     );
+    // Texto e iconos terracota: `primary` sobre crema se queda en 3:1.
+    final activo = isLight ? AppColors.primaryStrong : colorScheme.primary;
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
@@ -163,18 +165,14 @@ class AppTheme {
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected
-                ? colorScheme.primary
-                : colorScheme.onSurfaceVariant,
+            color: selected ? activo : colorScheme.onSurfaceVariant,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: selected
-                ? colorScheme.primary
-                : colorScheme.onSurfaceVariant,
+            color: selected ? activo : colorScheme.onSurfaceVariant,
           );
         }),
       ),
@@ -240,6 +238,14 @@ class AppTheme {
         dayForegroundColor: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return selected ? colorScheme.onPrimary : colorScheme.onSurface;
+        }),
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return selected
+              ? colorScheme.onPrimary
+              : isLight
+              ? AppColors.primaryStrong
+              : AppColors.primaryHover;
         }),
       ),
       bottomSheetTheme: BottomSheetThemeData(

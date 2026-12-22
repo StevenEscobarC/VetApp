@@ -74,7 +74,8 @@ class AppStatusChip extends StatelessWidget {
   };
 
   /// Label and icon tones per status. Light keeps [_spec]'s color for both,
-  /// except cancelled/rejected: destructive stays on the icon in both modes
+  /// except pending/completed, which use darker terracota tones, and
+  /// cancelled/rejected: destructive stays on the icon in both modes
   /// and the label uses `onSurface`, since destructive text on its tint only
   /// reaches ~3.7:1 (brand audit W-10). Dark swaps the light-only text
   /// constants for existing dark twins so the label reaches 4.5:1 and the
@@ -87,6 +88,11 @@ class AppStatusChip extends StatelessWidget {
       return switch (status) {
         AppStatus.cancelled ||
         AppStatus.rejected => (icono: color, texto: colorScheme.onSurface),
+        // warning y primary no llegan a 3:1 sobre su tinte claro (VET-97).
+        AppStatus.pending || AppStatus.completed => (
+          icono: AppColors.primaryStrong,
+          texto: AppColors.primaryText,
+        ),
         _ => (icono: color, texto: color),
       };
     }
