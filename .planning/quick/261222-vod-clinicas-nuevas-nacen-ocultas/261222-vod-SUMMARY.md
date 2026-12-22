@@ -6,7 +6,7 @@ date: 2026-12-22
 
 # Quick 261222-vod: las clínicas nuevas nacen ocultas en el directorio
 
-El código está listo. Falta que el usuario aplique el delta en la base real; hasta entonces las clínicas nuevas siguen naciendo visibles.
+El cambio está aplicado en la base real: las clínicas nuevas nacen ocultas. Falta correr el smoke completo.
 
 ## Qué cambió
 
@@ -20,12 +20,13 @@ El código está listo. Falta que el usuario aplique el delta en la base real; h
 - Prueba Dart en rojo antes del cambio y en verde después.
 - `flutter analyze` sin hallazgos; `flutter test` completo: 2232 pasan.
 - Schema, smoke y delta pasan el analizador de sintaxis de PostgreSQL (`pglast`), incluido el cuerpo PL/pgSQL del smoke.
-- Base real, solo lectura: valor inicial todavía `true`, firma de `actualizar_clinica` igual a la que usa T74, sin residuos de smoke.
+- Base real, antes de aplicar: valor inicial `true`, firma de `actualizar_clinica` igual a la que usa T74, sin residuos de smoke.
 
 ## Pendiente
 
-- [ ] El usuario pega `261222-vod-DELTA.sql`.
-- [ ] El usuario pega el smoke completo: `RLS SMOKE: PASS (335 checks)`.
+- [x] Delta aplicado el 22/12/2026 por el conector de Supabase, con permiso del usuario. `column_default = false` confirmado.
+- [x] T74 ejecutado solo, por el conector: `T74: PASS - cambios revertidos`, sin residuos.
+- [ ] Smoke completo: `RLS SMOKE: PASS (335 checks)`. Necesita una sesión en el SQL Editor (479 KB, demasiado para el conector). El "PASS 335" que el usuario respondió antes no se contó: en ese momento el valor inicial seguía en `true` y T74 habría fallado.
 
 ## Fuera de alcance
 
