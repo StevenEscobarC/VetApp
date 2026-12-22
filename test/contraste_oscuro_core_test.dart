@@ -91,6 +91,47 @@ void main() {
         base: AppColors.background,
       );
     });
+
+    // W-02: the chip is announced as a button with its selected state, and
+    // the label is read once (no explicit Semantics label duplicating Text).
+    testWidgets('announces button + selected state, label once', (
+      tester,
+    ) async {
+      final semantica = tester.ensureSemantics();
+      await _pump(
+        tester,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppFilterChip(label: 'Bogotá', selected: true, onTap: () {}),
+            AppFilterChip(label: 'Cali', selected: false, onTap: () {}),
+          ],
+        ),
+        tema: AppTheme.light,
+        fondo: AppColors.background,
+      );
+      expect(
+        tester.getSemantics(find.text('Bogotá')),
+        containsSemantics(
+          label: 'Bogotá',
+          isButton: true,
+          hasSelectedState: true,
+          isSelected: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.text('Cali')),
+        containsSemantics(
+          label: 'Cali',
+          isButton: true,
+          hasSelectedState: true,
+          isSelected: false,
+          hasTapAction: true,
+        ),
+      );
+      semantica.dispose();
+    });
   });
 
   group('AppStatusChip', () {
@@ -131,10 +172,50 @@ void main() {
           fondo: AppColors.background,
         );
         expect(find.text(etiqueta), findsOneWidget);
-        expect(colorDeTexto(tester, find.text(etiqueta)), color);
+        // W-10: destructive labels use onSurface in light too; the icon
+        // keeps the status color. The rest keep the spec color on both.
+        final destructivo =
+            entrada.key == AppStatus.cancelled ||
+            entrada.key == AppStatus.rejected;
+        final contexto = tester.element(find.text(etiqueta));
+        expect(
+          colorDeTexto(tester, find.text(etiqueta)),
+          destructivo ? Theme.of(contexto).colorScheme.onSurface : color,
+        );
         expect(tester.widget<Icon>(find.byType(Icon)).color, color);
       });
     }
+
+    testWidgets('light: No aceptada / Cancelada label is onSurface (W-10)', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppStatusChip(status: AppStatus.rejected),
+            AppStatusChip(status: AppStatus.cancelled),
+          ],
+        ),
+        tema: AppTheme.light,
+        fondo: AppColors.background,
+      );
+      final onSurface = Theme.of(
+        tester.element(find.text('Cancelada')),
+      ).colorScheme.onSurface;
+      for (final etiqueta in ['No aceptada', 'Cancelada']) {
+        expect(colorDeTexto(tester, find.text(etiqueta)), onSurface);
+        esperarContrasteAA(
+          tester,
+          find.text(etiqueta),
+          base: AppColors.background,
+        );
+      }
+      for (final icono in tester.widgetList<Icon>(find.byType(Icon))) {
+        expect(icono.color, AppColors.destructive);
+      }
+    });
   });
 
   group('AppStatus requested / rejected (Fase 9)', () {
