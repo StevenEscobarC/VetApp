@@ -5969,9 +5969,18 @@ grant execute on function public.guardar_resena(uuid, int, text) to authenticate
 revoke all on function public.logo_visible_para_mi(text) from public, anon;
 grant execute on function public.logo_visible_para_mi(text) to authenticated;
 
--- 8. Vinculación (DIR-06, D-10). Cada intento queda registrado; 5 fallos en la última hora bloquean incluso
--- un código válido. Los fallos esperados devuelven jsonb y nunca hacen raise (un raise revertiría el registro
--- del intento, Pitfall 1). Vencido, usado, inexistente y ya vinculado dan el mismo 'invalido' (sin oráculo).
+-- 8. Vinculación (DIR-06, D-10). Los fallos esperados devuelven jsonb y nunca hacen raise (un raise revertiría
+-- el registro del intento, Pitfall 1). Garantías reales:
+--  * El código es de un solo uso: la misma sentencia vincula y lo borra. Vencido, usado e inexistente dan el
+--    mismo 'invalido' (sin oráculo).
+--  * Un código de un registro ya vinculado a otro perfil no se puede reclamar (perfiles_id is null en el update).
+--  * El mismo perfil sí puede quedar vinculado a dos registros de clientes de una clínica cuando el veterinario
+--    creó duplicados (IN-05); mis_mascotas los junta por clínica.
+--  * 5 fallos propios en la última hora bloquean incluso un código válido; los intentos bloqueados no se
+--    registran, así que el bloqueo termina 1 hora después del quinto fallo (WR-06).
+--  * Límite global: con 20 fallos en la última hora entre todos los perfiles la respuesta es 'saturado', sin
+--    registrar el intento (WR-05). Acota los intentos de adivinar códigos con muchas cuentas desechables; el
+--    riesgo residual y las mitigaciones de fondo siguen en VET-118.
 create table if not exists public.vinculacion_intentos (
   id bigint generated always as identity primary key,
   perfil_id uuid not null references public.perfiles(id) on delete cascade,
@@ -5980,6 +5989,9 @@ create table if not exists public.vinculacion_intentos (
 );
 create index if not exists vinculacion_intentos_perfil_idx
   on public.vinculacion_intentos (perfil_id, created_at desc);
+-- Conteo del límite global de fallos (WR-05).
+create index if not exists vinculacion_intentos_fallos_idx
+  on public.vinculacion_intentos (created_at) where not exito;
 -- Sin políticas: solo la RPC (definer) lee y escribe.
 alter table public.vinculacion_intentos enable row level security;
 revoke all on public.vinculacion_intentos from public, anon, authenticated;
@@ -6010,9 +6022,15 @@ begin
   select count(*) into v_fallos from public.vinculacion_intentos
    where perfil_id = v_uid and not exito and created_at > now() - interval '1 hour';
 
+  -- Bloqueado: no se registra el intento (WR-06), así el bloqueo no se alarga con cada toque.
   if v_fallos >= 5 then
-    insert into public.vinculacion_intentos (perfil_id, exito) values (v_uid, false);
     return jsonb_build_object('ok', false, 'motivo', 'bloqueado', 'intentos_restantes', 0);
+  end if;
+
+  -- Límite global de fallos de todos los perfiles (WR-05); tampoco se registra.
+  if (select count(*) from public.vinculacion_intentos
+       where not exito and created_at > now() - interval '1 hour') >= 20 then
+    return jsonb_build_object('ok', false, 'motivo', 'saturado', 'intentos_restantes', 0);
   end if;
 
   -- Un solo uso: la misma sentencia vincula y borra el código.
@@ -6044,6 +6062,10 @@ $$;
 alter table public.citas add column if not exists solicitada_por uuid references public.perfiles(id) on delete set null;
 alter table public.citas add column if not exists franja_preferida text;
 alter table public.citas add column if not exists motivo_rechazo text;
+-- WR-02: momento del rechazo. Solo lo escribe citas_validar_update (§13) en solicitada -> cancelada y lo limpia
+-- cuando la cita sale de 'cancelada'; nunca se escribe directo. Sin backfill (las citas rechazadas antes de este
+-- delta, solo datos de QA, dejan de mostrarse como "No aceptada").
+alter table public.citas add column if not exists rechazada_at timestamptz;
 alter table public.citas drop constraint if exists citas_franja_preferida_check;
 alter table public.citas add constraint citas_franja_preferida_check
   check (franja_preferida is null or franja_preferida in ('manana', 'tarde'));
@@ -6054,8 +6076,11 @@ create index if not exists citas_solicitadas_idx on public.citas (clinica_id, cr
 
 -- 10. Mis mascotas (D-11): agrupado por clínica vinculada, en lista blanca. Cada subconsulta filtra por
 -- clientes.perfiles_id = auth.uid() (la función salta la RLS, Pitfall 4). Sin notas, email, cédula, consultas
--- ni cobros. Citas: futuras solicitada|pendiente|confirmada y solicitudes rechazadas de los últimos 7 días,
--- hasta 5 por clínica.
+-- ni cobros. Citas, hasta 5 por clínica: solicitudes vivas (día preferido desde hoy), pendiente|confirmada
+-- futuras, solicitudes rechazadas en los últimos 7 días (rechazada_at, WR-02) y solicitudes aceptadas que la
+-- clínica canceló después, mientras sigan en el futuro y se hayan tocado en los últimos 7 días. 'rechazada'
+-- distingue el rechazo de esa cancelación. Orden: primero las que siguen en pie y después las canceladas o
+-- rechazadas, cada grupo por fecha (WR-04: un rechazo viejo nunca saca la próxima cita del límite de 5).
 drop function if exists public.mis_mascotas();
 create or replace function public.mis_mascotas()
 returns jsonb
@@ -6108,6 +6133,7 @@ begin
               'franja_preferida', t.franja_preferida,
               'motivo', t.motivo,
               'motivo_rechazo', t.motivo_rechazo,
+              'rechazada', (t.estado = 'cancelada' and t.rechazada_at is not null),
               'es_solicitud', t.solicitada_por is not null,
               'mascotas', coalesce((
                 select jsonb_agg(m.nombre order by m.nombre)
@@ -6116,10 +6142,11 @@ begin
                 where cm.cita_id = t.id
               ), '[]'::jsonb)
             )
-            order by t.fecha_hora, t.id
+            order by (t.estado = 'cancelada'), t.fecha_hora, t.id
           )
           from (
-            select ci.id, ci.fecha_hora, ci.estado, ci.franja_preferida, ci.motivo, ci.motivo_rechazo, ci.solicitada_por
+            select ci.id, ci.fecha_hora, ci.estado, ci.franja_preferida, ci.motivo, ci.motivo_rechazo, ci.solicitada_por,
+                   ci.rechazada_at
             from public.citas ci
             join public.clientes cl on cl.id = ci.cliente_id and cl.clinica_id = ci.clinica_id
             where cl.perfiles_id = v_uid
@@ -6127,10 +6154,11 @@ begin
               and (
                 (ci.estado = 'solicitada' and ci.fecha_hora >= v_ini_hoy)
                 or (ci.estado in ('pendiente', 'confirmada') and ci.fecha_hora >= now())
-                or (ci.estado = 'cancelada' and ci.solicitada_por is not null
-                    and ci.updated_at >= now() - interval '7 days')
+                or (ci.estado = 'cancelada' and ci.rechazada_at >= now() - interval '7 days')
+                or (ci.estado = 'cancelada' and ci.solicitada_por is not null and ci.rechazada_at is null
+                    and ci.fecha_hora >= now() and ci.updated_at >= now() - interval '7 days')
               )
-            order by ci.fecha_hora, ci.id
+            order by (ci.estado = 'cancelada'), ci.fecha_hora, ci.id
             limit 5
           ) t
         ), '[]'::jsonb)
@@ -6243,6 +6271,7 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_hoy date := public._hoy_bogota();
+  v_ini_hoy timestamptz := (v_hoy::timestamp) at time zone 'America/Bogota';
   v_mascota public.mascotas;
   v_motivo text := nullif(btrim(coalesce(p_motivo, '')), '');
   v_abiertas int;
@@ -6273,10 +6302,12 @@ begin
     raise exception 'Esta veterinaria no está recibiendo solicitudes.' using errcode = 'check_violation';
   end if;
 
-  -- Anti-spam: máximo 3 solicitudes abiertas por dueño y clínica (serializado por dueño y clínica).
+  -- Anti-spam: máximo 3 solicitudes abiertas por dueño y clínica (serializado por dueño y clínica). Solo cuentan
+  -- las vivas, con día preferido desde hoy en Bogotá: las vencidas que nadie atendió no bloquean (WR-03).
   perform pg_advisory_xact_lock(hashtextextended('solicitar:' || v_uid::text || ':' || v_mascota.clinica_id::text, 0));
   select count(*) into v_abiertas from public.citas
-   where clinica_id = v_mascota.clinica_id and solicitada_por = v_uid and estado = 'solicitada';
+   where clinica_id = v_mascota.clinica_id and solicitada_por = v_uid and estado = 'solicitada'
+     and fecha_hora >= v_ini_hoy;
   if v_abiertas >= 3 then
     raise exception 'Ya tienes 3 solicitudes pendientes en esta veterinaria.' using errcode = 'check_violation';
   end if;
@@ -6313,10 +6344,12 @@ begin
 end;
 $$;
 
--- 13. citas_validar_update endurecido (D-09): el mismo cuerpo de la Fase 4.1 más dos reglas de solicitudes.
+-- 13. citas_validar_update endurecido (D-09): el mismo cuerpo de la Fase 4.1 más tres reglas de solicitudes.
 --  * solicitada_por y franja_preferida son inmutables (la acción on delete set null de la FK, que corre como
 --    trigger anidado, sí puede poner solicitada_por en null al borrar el perfil).
 --  * motivo_rechazo solo se registra en la transición solicitada -> cancelada.
+--  * rechazada_at (WR-02) no se escribe directo: el trigger lo pone en now() en solicitada -> cancelada (rechazo)
+--    y lo limpia cuando la cita sale de 'cancelada' (reabrir). Una cita aceptada y luego cancelada queda sin él.
 -- El trigger citas_validar_update ya apunta a esta función por nombre; no hace falta recrearlo.
 create or replace function public.citas_validar_update()
 returns trigger
@@ -6344,6 +6377,11 @@ begin
   if new.motivo_rechazo is distinct from old.motivo_rechazo
      and not (old.estado = 'solicitada' and new.estado = 'cancelada') then
     raise exception 'El motivo de rechazo solo se registra al rechazar una solicitud.'
+      using errcode = 'check_violation';
+  end if;
+
+  if new.rechazada_at is distinct from old.rechazada_at then
+    raise exception 'La fecha de rechazo la registra el sistema.'
       using errcode = 'check_violation';
   end if;
 
@@ -6380,6 +6418,13 @@ begin
   ) then
     raise exception 'Cambio de estado no permitido: % -> %.', old.estado, new.estado
       using errcode = 'check_violation';
+  end if;
+
+  -- WR-02: el rechazo queda registrado explícitamente; reabrir lo limpia.
+  if old.estado = 'solicitada' and new.estado = 'cancelada' then
+    new.rechazada_at := now();
+  elsif old.estado = 'cancelada' and new.estado is distinct from 'cancelada' then
+    new.rechazada_at := null;
   end if;
 
   return new;

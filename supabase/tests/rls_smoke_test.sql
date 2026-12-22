@@ -37,7 +37,8 @@
 -- Fase 6 (bloque S, 23 checks): inventario — aislamiento, solo-append, mover_stock atómico sin negativos, deshacer (solo de ajustes), conteo con cantidad esperada (IN004), solo admin, resumen de stock bajo, solo lectura, autoría.
 -- Fase 7 (bloque T, 32 checks): facturación — numeración por clínica sin huecos, idempotencia, descuento y devolución de stock, anular solo admin/autor, pagos, cotizaciones y conversión, visita ya cobrada, solo lectura, autoría; parte B: editar cotización, resumen de Cobros, datos del PDF, servicios guardados, NIT de la clínica, cédula; 07-17: reintento con la misma clave antes de BC002/BC003 y NIT conservado con la firma de 5 argumentos.
 -- Fase 8 (bloque T33..T40, 8 checks): Inicio — inicio_resumen con mes de Bogotá (borde 00:00), consultas por mascotas.clinica_id, ingresos con la regla de cobros_resumen (paridad), pacientes nuevos, clínica vacía en ceros, aislamiento, privilegios y colega en solo lectura. 8 checks.
--- Fase 9 (bloque T41..T66, 26 checks): directorio público por RPC en lista blanca, visibilidad, logo por plan y política de Storage, reseñas (unicidad, propiedad, promedio), vinculación de un solo uso con límite de intentos, Mis mascotas y carné del dueño, solicitudes de cita, aceptar/rechazar solo por veterinario de la clínica, retirar_miembro, actualizar_clinica. Total esperado: 327.
+-- Fase 9 (bloque T41..T66, 26 checks): directorio público por RPC en lista blanca, visibilidad, logo por plan y política de Storage, reseñas (unicidad, propiedad, promedio), vinculación de un solo uso con límite de intentos, Mis mascotas y carné del dueño, solicitudes de cita, aceptar/rechazar solo por veterinario de la clínica, retirar_miembro, actualizar_clinica.
+-- Fase 9 brechas (bloque T67..T71, 5 checks; T55 ajustado): rechazo explícito (rechazada_at), tope de solicitudes solo vivas, orden de Mis mascotas, límite global de vinculación ('saturado'), bloqueo sin ventana deslizante. Total esperado: 332.
 
 do $$
 declare
@@ -290,6 +291,14 @@ declare
   d_ts2 timestamptz;
   d_row record;
   d_ids uuid[];
+  -- Fase 9 brechas (bloque T67..T71)
+  d_rech uuid;
+  d_acep uuid;
+  d_reab uuid;
+  d_pend uuid;
+  d_ids2 uuid[];
+  d_n3 int;
+  d_nueva uuid;
 begin
   -------------------------------------------------------------------------
   -- Setup (como postgres, sin RLS): 3 cuentas via insert directo en
@@ -7580,8 +7589,8 @@ begin
     failures := failures || ('T54 error inesperado: ' || sqlerrm);
   end;
 
-  -- T55 Límite de intentos: 5 fallos y el sexto, con un código válido, da 'bloqueado' sin vincular; quedan 6
-  -- intentos registrados del perfil; el CLIENTE B no queda bloqueado.
+  -- T55 Límite de intentos: 5 fallos y el sexto, con un código válido, da 'bloqueado' sin vincular; quedan 5
+  -- intentos registrados del perfil (el intento bloqueado no se registra, WR-06); el CLIENTE B no queda bloqueado.
   checks := checks + 1;
   begin
     perform set_config('role', 'postgres', true);
@@ -7605,8 +7614,8 @@ begin
       failures := failures || 'T55 un perfil bloqueado logró vincular'::text;
     end if;
     select count(*) into d_n from public.vinculacion_intentos where perfil_id = d_cli_c;
-    if d_n <> 6 then
-      failures := failures || format('T55 esperaba 6 intentos registrados, hay %s', d_n);
+    if d_n <> 5 then
+      failures := failures || format('T55 esperaba 5 intentos registrados, hay %s', d_n);
     end if;
     perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
@@ -8078,6 +8087,226 @@ begin
     end loop;
   exception when others then
     failures := failures || ('T66 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T67 Bloqueo sin ventana deslizante (WR-06): C, ya bloqueado, vuelve a intentar -> 'bloqueado' y siguen 5
+  -- intentos registrados; con sus fallos envejecidos 61 minutos, un código errado da 'invalido' con 4 restantes
+  -- (el bloqueo termina 1 hora después del quinto fallo, no del último toque).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_c, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.vincular_cliente(d_cods[3]);
+    if (d_json->>'ok')::boolean is distinct from false or (d_json->>'motivo') is distinct from 'bloqueado'
+       or (d_json->>'intentos_restantes')::int is distinct from 0 then
+      failures := failures || ('T67 el perfil bloqueado no recibió bloqueado: ' || coalesce(d_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if exists (select 1 from public.clientes where id = d_cl_c and perfiles_id is not null) then
+      failures := failures || 'T67 un perfil bloqueado logró vincular'::text;
+    end if;
+    select count(*) into d_n from public.vinculacion_intentos where perfil_id = d_cli_c;
+    if d_n <> 5 then
+      failures := failures || format('T67 el intento bloqueado se registró: esperaba 5 intentos, hay %s', d_n);
+    end if;
+    update public.vinculacion_intentos set created_at = created_at - interval '61 minutes' where perfil_id = d_cli_c;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_c, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.vincular_cliente(d_cods[12]);
+    if (d_json->>'ok')::boolean is distinct from false or (d_json->>'motivo') is distinct from 'invalido'
+       or (d_json->>'intentos_restantes')::int is distinct from 4 then
+      failures := failures || ('T67 pasada la hora del quinto fallo el perfil sigue bloqueado: ' || coalesce(d_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T67 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T68 Límite global (WR-05): con 20 fallos en la última hora entre todos los perfiles, el CLIENTE B (sin
+  -- bloqueo propio) recibe {ok:false, motivo:'saturado', intentos_restantes:0} aun con un código válido; el
+  -- registro sigue sin vincular y el intento de B no se registra. Desde aquí ningún check llama
+  -- vincular_cliente (el límite queda saturado hasta el rollback final).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.vinculacion_intentos (perfil_id, exito, created_at)
+      select d_cli_c, false, now() from generate_series(1, 20);
+    update public.clientes set codigo_expira_en = now() + interval '1 hour'
+     where id = d_cl_vencido and perfiles_id is null and codigo_vinculacion = d_cods[2];
+    get diagnostics d_n = row_count;
+    if d_n <> 1 then
+      failures := failures || format('T68 no se pudo renovar el código del registro libre (%s filas)', d_n);
+    end if;
+    select count(*) into d_n2 from public.vinculacion_intentos where perfil_id = d_cli_b;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.vincular_cliente(d_cods[2]);
+    if d_json is distinct from '{"ok": false, "motivo": "saturado", "intentos_restantes": 0}'::jsonb then
+      failures := failures || ('T68 con el límite global alcanzado no llegó saturado: ' || coalesce(d_json::text, 'null'));
+    end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if exists (select 1 from public.clientes where id = d_cl_vencido and perfiles_id is not null) then
+      failures := failures || 'T68 se vinculó un registro con el límite global saturado'::text;
+    end if;
+    select count(*) into d_n3 from public.vinculacion_intentos where perfil_id = d_cli_b;
+    if d_n3 <> d_n2 then
+      failures := failures || format('T68 el intento saturado se registró (%s -> %s intentos de B)', d_n2, d_n3);
+    end if;
+  exception when others then
+    failures := failures || ('T68 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T69 Tope solo de solicitudes vivas (WR-03): 3 solicitudes de A cuyo día preferido ya pasó (ayer 09:00
+  -- Bogotá) no cuentan para el tope de 3 abiertas; A vuelve a solicitar en Beta y las 3 vencidas siguen
+  -- 'solicitada' (no hay job de expiración).
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    -- T65 sacó Beta del directorio; vuelve a recibir solicitudes.
+    update public.clinicas set visible_en_directorio = true where id = d_c_beta;
+    d_ts := (d_hoy::timestamp) at time zone 'America/Bogota';
+    select count(*) into d_n from public.citas
+     where clinica_id = d_c_beta and solicitada_por = d_cli_a and estado = 'solicitada' and fecha_hora >= d_ts;
+    if d_n >= 3 then
+      perform set_config('request.jwt.claims', json_build_object('sub', d_vet_beta, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      update public.citas set estado = 'cancelada'
+       where clinica_id = d_c_beta and solicitada_por = d_cli_a and estado = 'solicitada' and fecha_hora >= d_ts;
+      perform set_config('role', 'postgres', true);
+      perform set_config('request.jwt.claims', '', true);
+    end if;
+    d_ts2 := ((d_hoy - 1) + time '09:00') at time zone 'America/Bogota';
+    with ins as (
+      insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+      select d_c_beta, d_cl_beta_a, d_vet_beta, d_ts2, 'solicitada', d_cli_a, 'manana' from generate_series(1, 3)
+      returning id
+    )
+    select array_agg(id) into d_ids2 from ins;
+    d_nueva := null;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      d_nueva := public.solicitar_cita(d_m_a1, d_hoy + 5, 'tarde');
+    exception when others then
+      failures := failures || ('T69 las solicitudes vencidas bloquearon una nueva: ' || sqlstate || ': ' || sqlerrm);
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if d_nueva is not null
+       and not exists (select 1 from public.citas where id = d_nueva and estado = 'solicitada' and solicitada_por = d_cli_a) then
+      failures := failures || 'T69 la solicitud nueva no quedó guardada'::text;
+    end if;
+    select count(*) into d_n from public.citas where id = any(d_ids2) and estado = 'solicitada';
+    if d_n <> 3 then
+      failures := failures || format('T69 las 3 solicitudes vencidas cambiaron (quedan %s en solicitada)', d_n);
+    end if;
+  exception when others then
+    failures := failures || ('T69 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T70 Rechazo explícito (WR-02), en Oculta: rechazar una solicitud deja rechazada_at con valor; aceptar otra
+  -- a 'pendiente' y luego cancelarla la deja con rechazada_at nulo; reabrir una rechazada a 'pendiente' limpia
+  -- rechazada_at; escribir rechazada_at directo da 23514. Para A, mis_mascotas marca la rechazada con
+  -- rechazada = true y muestra la aceptada y cancelada (futura) como 'cancelada' con rechazada = false.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+      values (d_c_oculta, d_cl_oculta_a, d_vet_oculta, ((d_hoy + 6) + time '09:00') at time zone 'America/Bogota',
+              'solicitada', d_cli_a, 'manana')
+      returning id into d_rech;
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+      values (d_c_oculta, d_cl_oculta_a, d_vet_oculta, ((d_hoy + 7) + time '09:00') at time zone 'America/Bogota',
+              'solicitada', d_cli_a, 'manana')
+      returning id into d_acep;
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida)
+      values (d_c_oculta, d_cl_oculta_a, d_vet_oculta, ((d_hoy + 8) + time '09:00') at time zone 'America/Bogota',
+              'solicitada', d_cli_a, 'manana')
+      returning id into d_reab;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_oculta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.citas set estado = 'cancelada', motivo_rechazo = 'Smoke D sin cupo' where id = d_rech and estado = 'solicitada';
+    update public.citas set estado = 'pendiente' where id = d_acep and estado = 'solicitada';
+    update public.citas set estado = 'cancelada' where id = d_acep and estado = 'pendiente';
+    update public.citas set estado = 'cancelada' where id = d_reab and estado = 'solicitada';
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.citas where id = d_rech and estado = 'cancelada' and rechazada_at is not null) then
+      failures := failures || 'T70 el rechazo no registró rechazada_at'::text;
+    end if;
+    if not exists (select 1 from public.citas where id = d_acep and estado = 'cancelada' and rechazada_at is null) then
+      failures := failures || 'T70 la solicitud aceptada y luego cancelada quedó como rechazada'::text;
+    end if;
+    if not exists (select 1 from public.citas where id = d_reab and estado = 'cancelada' and rechazada_at is not null) then
+      failures := failures || 'T70 el segundo rechazo no registró rechazada_at'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_vet_oculta, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    update public.citas set estado = 'pendiente' where id = d_reab and estado = 'cancelada';
+    begin
+      update public.citas set rechazada_at = now() where id = d_reab;
+      failures := failures || 'T70 se escribió rechazada_at directo'::text;
+    exception when others then
+      if sqlstate <> '23514' or sqlerrm <> 'La fecha de rechazo la registra el sistema.' then
+        failures := failures || ('T70 rechazada_at directo: ' || sqlstate || ': ' || sqlerrm);
+      end if;
+    end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    if not exists (select 1 from public.citas where id = d_reab and estado = 'pendiente' and rechazada_at is null) then
+      failures := failures || 'T70 reabrir una rechazada no limpió rechazada_at'::text;
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.mis_mascotas();
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    select g->'citas' into d_json2 from jsonb_array_elements(d_json) g where (g->'clinica'->>'id')::uuid = d_c_oculta;
+    if not exists (select 1 from jsonb_array_elements(coalesce(d_json2, '[]'::jsonb)) x
+                    where (x->>'id')::uuid = d_rech and (x->>'estado') = 'cancelada' and (x->>'rechazada')::boolean is true) then
+      failures := failures || ('T70 la solicitud rechazada no salió con rechazada = true: ' || coalesce(d_json2::text, 'null'));
+    end if;
+    if not exists (select 1 from jsonb_array_elements(coalesce(d_json2, '[]'::jsonb)) x
+                    where (x->>'id')::uuid = d_acep and (x->>'estado') = 'cancelada' and (x->>'rechazada')::boolean is false) then
+      failures := failures || ('T70 la aceptada y luego cancelada no salió como cancelada sin rechazo: ' || coalesce(d_json2::text, 'null'));
+    end if;
+  exception when others then
+    failures := failures || ('T70 error inesperado: ' || sqlerrm);
+  end;
+
+  -- T71 Orden de Mis mascotas (WR-04), en Oculta: con 5 solicitudes rechazadas de días pasados y una cita
+  -- 'pendiente' dentro de una hora, la pendiente es el primer elemento de 'citas' y hay como mucho 5.
+  checks := checks + 1;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado, solicitada_por, franja_preferida, rechazada_at)
+      select d_c_oculta, d_cl_oculta_a, d_vet_oculta, now() - make_interval(days => g), 'cancelada', d_cli_a, 'manana', now()
+        from generate_series(1, 5) g;
+    insert into public.citas (clinica_id, cliente_id, veterinario_id, fecha_hora, estado)
+      values (d_c_oculta, d_cl_oculta_a, d_vet_oculta, now() + interval '1 hour', 'pendiente')
+      returning id into d_pend;
+    perform set_config('request.jwt.claims', json_build_object('sub', d_cli_a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    d_json := public.mis_mascotas();
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    d_json2 := null;
+    select g->'citas' into d_json2 from jsonb_array_elements(d_json) g where (g->'clinica'->>'id')::uuid = d_c_oculta;
+    if d_json2 is null or jsonb_array_length(d_json2) > 5 or (d_json2->0->>'id')::uuid is distinct from d_pend then
+      failures := failures || format('T71 la próxima cita no encabeza Mis mascotas (%s elementos, primero %s)',
+        coalesce(jsonb_array_length(d_json2), 0), coalesce(d_json2->0->>'id', 'ninguno'));
+    end if;
+  exception when others then
+    failures := failures || ('T71 error inesperado: ' || sqlerrm);
   end;
 
   -------------------------------------------------------------------------
