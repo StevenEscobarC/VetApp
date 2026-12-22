@@ -20,7 +20,8 @@ String get _conFranja => '$_dia · Mañana';
 CitaCliente _cita({
   required String estado,
   bool esSolicitud = true,
-  bool? rechazada,
+  bool rechazada = false,
+  bool vencida = false,
   String? motivoRechazo,
 }) => CitaCliente(
   id: 'c',
@@ -31,8 +32,12 @@ CitaCliente _cita({
   motivoRechazo: motivoRechazo,
   esSolicitud: esSolicitud,
   rechazada: rechazada,
+  vencida: vencida,
   nombresMascotas: const ['Luna'],
 );
+
+const _lineaVencida =
+    'Vencida sin respuesta. Si aún la necesitas, pide otra cita.';
 
 /// [oscuro] elige el tema dentro del test: `AppTheme` carga fuentes y no
 /// puede crearse antes de que exista el binding.
@@ -73,6 +78,34 @@ void main() {
         expect(find.text(_conFranja), findsOneWidget);
         expect(find.text(_conHora), findsNothing);
         expect(find.text('Solicitada'), findsOneWidget);
+        expect(find.text(_lineaVencida), findsNothing);
+      });
+
+      testWidgets('vencida: franja, chip Vencida y la línea sin respuesta '
+          '(09-24)', (tester) async {
+        await _pump(tester, _cita(estado: 'solicitada', vencida: true), tema);
+        expect(find.text(_conFranja), findsOneWidget);
+        expect(find.text('Vencida'), findsOneWidget);
+        expect(find.byIcon(Icons.hourglass_disabled), findsOneWidget);
+        expect(find.text(_lineaVencida), findsOneWidget);
+        expect(find.text('Solicitada'), findsNothing);
+      });
+
+      testWidgets('rechazada gana sobre vencida (09-24)', (tester) async {
+        await _pump(
+          tester,
+          _cita(
+            estado: 'cancelada',
+            rechazada: true,
+            vencida: true,
+            motivoRechazo: 'Sin agenda',
+          ),
+          tema,
+        );
+        expect(find.text('No aceptada'), findsOneWidget);
+        expect(find.text('Motivo: Sin agenda'), findsOneWidget);
+        expect(find.text('Vencida'), findsNothing);
+        expect(find.text(_lineaVencida), findsNothing);
       });
 
       testWidgets('rechazada muestra la franja, No aceptada y el motivo', (

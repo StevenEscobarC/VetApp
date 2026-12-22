@@ -10,9 +10,10 @@ import '../../domain/mis_mascotas.dart';
 
 /// Estado visual de una cita o solicitud del dueño. Se mapea aquí, desde el
 /// texto crudo de la RPC, y nunca pasa por `EstadoCita` (que no conoce
-/// 'solicitada' ni el rechazo).
+/// 'solicitada' ni el rechazo). El rechazo gana sobre la vencida.
 AppStatus estadoClienteUi(CitaCliente c) {
   if (c.rechazada) return AppStatus.rejected;
+  if (c.vencida) return AppStatus.expired;
   return switch (c.estado) {
     'solicitada' => AppStatus.requested,
     'confirmada' => AppStatus.confirmed,
@@ -20,6 +21,10 @@ AppStatus estadoClienteUi(CitaCliente c) {
     _ => AppStatus.pending,
   };
 }
+
+/// Línea de una solicitud sin respuesta cuyo día preferido ya pasó (09-24).
+const String kSolicitudVencida =
+    'Vencida sin respuesta. Si aún la necesitas, pide otra cita.';
 
 String? _franja(String? f) => switch (f) {
   'manana' => 'Mañana',
@@ -32,7 +37,9 @@ String? _franja(String? f) => switch (f) {
 /// pendiente muestra la franja pedida, nunca una hora (la hora es un
 /// marcador del servidor); una vez aceptada se muestra la hora real que
 /// puso la clínica. Una rechazada conserva la franja y muestra el motivo si
-/// la clínica lo dio.
+/// la clínica lo dio. Una solicitud vencida (su día pasó sin respuesta)
+/// conserva la franja, lleva el chip "Vencida" y la línea
+/// [kSolicitudVencida].
 class CitaClienteFila extends StatelessWidget {
   const CitaClienteFila({super.key, required this.cita, required this.hoy});
 
@@ -63,6 +70,7 @@ class CitaClienteFila extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final secundario = ColoresTema.textoSecundario(context);
     final motivoRechazo = cita.rechazada ? cita.motivoRechazo : null;
+    final vencida = cita.vencida && !cita.rechazada;
 
     return MergeSemantics(
       child: AppCard(
@@ -101,6 +109,15 @@ class CitaClienteFila extends StatelessWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Motivo: $motivoRechazo',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyLarge?.copyWith(color: secundario),
+              ),
+            ],
+            if (vencida) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                kSolicitudVencida,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodyLarge?.copyWith(color: secundario),

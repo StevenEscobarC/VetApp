@@ -24,8 +24,10 @@ class GrupoClinica extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final clinica = grupo.clinica;
-    final citas = [...grupo.citas]
-      ..sort((a, b) => a.fechaHora.compareTo(b.fechaHora));
+    // Orden del servidor: primero las vivas y después canceladas, rechazadas y
+    // vencidas (WR-04, 09-24). Reordenar por fecha subiría una vencida de
+    // ayer por encima de la próxima cita.
+    final citas = grupo.citas;
     final secundario = ColoresTema.textoSecundario(context);
     final tenue = ColoresTema.textoTenue(context);
 
