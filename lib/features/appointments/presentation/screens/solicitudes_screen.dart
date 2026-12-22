@@ -131,7 +131,6 @@ class _SinSolicitudes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
       child: Column(
@@ -146,7 +145,7 @@ class _SinSolicitudes extends StatelessWidget {
             child: Icon(
               Icons.inbox_outlined,
               size: AppSpacing.xl,
-              color: scheme.primary,
+              color: ColoresTema.textoSecundario(context),
             ),
           ),
           const SizedBox(height: AppSpacing.md),

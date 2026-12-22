@@ -257,7 +257,11 @@ class _AceptarSolicitudSheetState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Aceptar solicitud', style: t.headlineSmall),
+              Semantics(
+                header: true,
+                container: true,
+                child: Text('Aceptar solicitud', style: t.headlineSmall),
+              ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 '${s.nombresMascotas} · ${s.clienteNombre} · prefiere '
@@ -364,8 +368,9 @@ class _AceptarSolicitudSheetState
 }
 
 /// Error en línea de las hojas de solicitud (UI-SPEC §5.3): ícono
-/// `error_outline` y el texto en el color de error del tema, legible en
-/// claro y en oscuro.
+/// `error_outline` y el texto en textoSecundario del tema, legible en claro
+/// y en oscuro. El rojo queda reservado para `AppButton.destructive`
+/// (excepción E-4/I-01).
 class ErrorEnLinea extends StatelessWidget {
   const ErrorEnLinea({super.key, required this.mensaje});
 
@@ -373,7 +378,7 @@ class ErrorEnLinea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.error;
+    final color = ColoresTema.textoSecundario(context);
     return Semantics(
       liveRegion: true,
       child: Row(
