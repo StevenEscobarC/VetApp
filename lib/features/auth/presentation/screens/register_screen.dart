@@ -9,6 +9,7 @@ import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../team/domain/codigo_invitacion.dart';
 import '../../../team/presentation/widgets/codigo_invitacion_field.dart';
 import '../../domain/auth_failure.dart';
+import '../../domain/reglas_contrasena.dart';
 import '../providers/auth_providers.dart';
 import 'auth_scaffold.dart';
 
@@ -52,7 +53,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     if (_name.text.trim().isEmpty ||
         _email.text.trim().isEmpty ||
-        _password.text.length < 8) {
+        !contrasenaValida(_password.text)) {
       setState(
         () => _error =
             'Completa nombre, correo y una contraseña de 8 caracteres.',
