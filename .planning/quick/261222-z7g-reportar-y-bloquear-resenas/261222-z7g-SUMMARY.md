@@ -14,9 +14,11 @@ Cada reseña ajena tiene un menú para reportarla o bloquear a su autor. "Califi
 - `flutter test` completo con las ramas integradas: 2616 pasan. `flutter analyze` sin hallazgos.
 - Emulador, modo claro, contra el servidor real: aviso de clínica oculta, reseña antigua oculta y reemplazo tras una visita, reportar y repetir el reporte, bloquear y desbloquear, lista del veterinario y su menú.
 
+- Modo oscuro y letra al 130 % en la versión web contra el servidor real: detalle de la veterinaria, menú, hoja de reporte y diálogo de bloqueo.
+
 ## Sin comprobar
 
-- Modo oscuro y letra grande en el emulador: el emulador se cerró antes. Las pruebas automáticas cubren contraste en los dos temas y texto al 200 %.
+- Lista de reseñas del veterinario en modo oscuro. Las pruebas automáticas cubren contraste en los dos temas y texto al 200 %.
 
 ## Límites
 
