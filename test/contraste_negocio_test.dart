@@ -19,7 +19,11 @@ import 'package:vetapp/core/widgets/status/dosis_estado_chip.dart';
 import 'package:vetapp/features/appointments/domain/entities/cita.dart';
 import 'package:vetapp/features/appointments/presentation/providers/recordatorios_providers.dart';
 import 'package:vetapp/features/auth/data/repositories/supabase_auth_repository.dart';
+import 'package:vetapp/features/auth/domain/cierre_cuenta.dart';
 import 'package:vetapp/features/auth/presentation/providers/auth_providers.dart';
+import 'package:vetapp/features/auth/presentation/providers/cierre_cuenta_providers.dart';
+import 'package:vetapp/features/auth/presentation/screens/cuenta_eliminada_screen.dart';
+import 'package:vetapp/features/auth/presentation/screens/eliminar_cuenta_screen.dart';
 import 'package:vetapp/features/billing/domain/cobro_failure.dart';
 import 'package:vetapp/features/billing/domain/entities/cobro.dart';
 import 'package:vetapp/features/billing/domain/entities/cobro_item.dart';
@@ -94,6 +98,7 @@ import 'package:vetapp/features/vaccination/presentation/providers/vacuna_provid
 import 'helpers/auditoria_contraste.dart';
 import 'helpers/contraste.dart';
 import 'helpers/fake_auth.dart';
+import 'helpers/fake_cierre.dart';
 import 'helpers/fake_citas.dart';
 import 'helpers/fake_clientes.dart';
 import 'helpers/fake_clinica.dart';
@@ -1304,6 +1309,86 @@ void main() {
       ]) {
         expect(razonContraste(color, fondo), greaterThanOrEqualTo(3));
       }
+    });
+  });
+
+  group('eliminar cuenta', () {
+    _enAmbos('cerrar la clínica, con error', (tester, tema) async {
+      await _pantalla(
+        tester,
+        tema,
+        const EliminarCuentaScreen(),
+        overrides: [
+          ..._overrides(),
+          ...cierreOverrides(
+            FakeCierreRepository(
+                const ResumenCuenta(
+                  caso: CasoCierre.cierraClinica,
+                  clinica: 'Clínica Patitas',
+                  pacientes: 12,
+                ),
+              )
+              ..errorEliminar = const CierreFailure(
+                'La contraseña no es correcta.',
+                MotivoCierre.contrasena,
+              ),
+          ),
+        ],
+      );
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.enterText(find.byType(TextFormField), 'x');
+      await tester.pump();
+      await _tocar(tester, 'Mostrar contraseña');
+      auditarContraste(tester, minimo: 20);
+      await _tocar(tester, 'Eliminar mi cuenta');
+      expect(find.text('La contraseña no es correcta.'), findsOneWidget);
+      auditarContraste(tester, minimo: 20);
+    });
+
+    _enAmbos('único administrador', (tester, tema) async {
+      await _pantalla(
+        tester,
+        tema,
+        const EliminarCuentaScreen(),
+        overrides: [
+          ..._overrides(),
+          ...cierreOverrides(
+            FakeCierreRepository(
+              const ResumenCuenta(caso: CasoCierre.adminUnico, colegas: 2),
+            ),
+          ),
+        ],
+      );
+      auditarContraste(tester, minimo: 5);
+    });
+
+    _enAmbos('aviso de cuenta eliminada', (tester, tema) async {
+      await _pantalla(
+        tester,
+        tema,
+        const CuentaEliminadaScreen(),
+        overrides: [
+          ..._overrides(),
+          soporteWhatsappProvider.overrideWithValue('570000000000'),
+          ...cierreOverrides(FakeCierreRepository()..accesoQuitado = false),
+        ],
+      );
+      await tester.runAsync(
+        () =>
+            ProviderScope.containerOf(
+                  tester.element(find.byType(CuentaEliminadaScreen)),
+                )
+                .read(cierreCuentaProvider.notifier)
+                .terminar(
+                  const ResultadoCierre(
+                    accesoPendiente: true,
+                    clinicaCerrada: true,
+                  ),
+                ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Escribir a soporte'), findsOneWidget);
+      auditarContraste(tester, minimo: 8);
     });
   });
 
