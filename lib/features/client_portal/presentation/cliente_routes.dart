@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../auth/presentation/screens/eliminar_cuenta_screen.dart';
 import '../../directory/presentation/screens/autores_bloqueados_screen.dart';
 import '../../directory/presentation/screens/clinica_detalle_screen.dart';
 import '../../directory/presentation/screens/directorio_screen.dart';
@@ -92,5 +93,9 @@ final List<GoRoute> clienteRutasPantallaCompleta = [
   GoRoute(
     path: '/cliente/bloqueados',
     builder: (_, _) => const AutoresBloqueadosScreen(),
+  ),
+  GoRoute(
+    path: '/cliente/cuenta/eliminar',
+    builder: (_, _) => const EliminarCuentaScreen(),
   ),
 ];

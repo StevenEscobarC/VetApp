@@ -25,6 +25,21 @@ class FakeGotrue {
   /// Se espera antes de responder a la ruta dada.
   final esperas = <String, Future<void>>{};
 
+  /// Cuerpo JSON de la última petición a cada ruta.
+  final cuerpos = <String, Map<String, dynamic>>{};
+
+  /// Rutas cuyo efecto se aplica pero cuya respuesta se pierde (una vez).
+  final respuestasPerdidas = <String>{};
+
+  // Eliminar la cuenta (`eliminar_mi_cuenta`, `borrar-acceso`).
+  String caso = 'colega';
+
+  /// Es autora de registros: el perfil se conserva cerrado (`pendiente`).
+  bool conRegistros = true;
+  bool activo = true;
+  String? cerradaAt;
+  bool existe = true;
+
   int veces(String peticion) => peticiones.where((p) => p == peticion).length;
 
   void fallar(String ruta, Object respuesta) =>
@@ -45,18 +60,72 @@ class FakeGotrue {
 
   Future<http.Response> _responder(http.Request request) async {
     final ruta = request.url.path.replaceFirst(RegExp(r'^/(auth|rest)/v1'), '');
+    final respuesta = await _procesar(request);
+    if (respuestasPerdidas.remove(ruta)) {
+      throw http.ClientException('conexión perdida');
+    }
+    return respuesta;
+  }
+
+  Future<http.Response> _procesar(http.Request request) async {
+    final ruta = request.url.path.replaceFirst(RegExp(r'^/(auth|rest)/v1'), '');
     peticiones.add('${request.method} $ruta');
     await esperas[ruta];
     final cola = forzadas[ruta];
     if (cola != null && cola.isNotEmpty) {
       final forzada = cola.removeAt(0);
-      if (forzada is http.Response) return forzada;
+      if (forzada is http.Response) {
+        // postgrest lee `response.request`, que un MockClient no pone.
+        return http.Response.bytes(
+          forzada.bodyBytes,
+          forzada.statusCode,
+          headers: forzada.headers,
+          request: request,
+        );
+      }
       throw forzada;
     }
     final cuerpo = request.method == 'GET' || request.body.isEmpty
         ? const <String, dynamic>{}
-        : jsonDecode(request.body) as Map<String, dynamic>;
+        : jsonDecode(request.body) as Map<String, dynamic>? ?? const {};
+    cuerpos[ruta] = cuerpo;
     switch (ruta) {
+      case '/rpc/mi_cuenta_resumen':
+        if (!existe) return errorSql('42501', request);
+        return _json(
+          {
+            'caso': cerradaAt != null ? 'cerrada' : caso,
+            'dias_conservacion': 30,
+            'clinica': 'Clínica Patitas',
+            'pacientes': 12,
+            'colegas': 1,
+            'mis_citas_futuras': 0,
+            'resenas': 0,
+            'veterinarias_vinculadas': 0,
+          },
+          200,
+          request,
+        );
+      case '/rpc/eliminar_mi_cuenta':
+        if (!existe) return errorSql('42501', request);
+        if (conRegistros) {
+          cerradaAt = '2026-12-22T15:00:00Z';
+          activo = false;
+        } else {
+          existe = false;
+        }
+        return _json(
+          {
+            'resultado': conRegistros ? 'pendiente' : 'eliminada',
+            'clinica_cerrada': caso == 'cierra_clinica',
+          },
+          200,
+          request,
+        );
+      case '/functions/v1/borrar-acceso':
+        // Texto y no JSON: functions_client decodifica el JSON en un isolate,
+        // que nunca responde bajo el reloj falso de los widget tests.
+        return http.Response('ok', 200, request: request);
       case '/recover':
         return _json({});
       case '/verify':
@@ -77,6 +146,13 @@ class FakeGotrue {
       case '/logout':
         return http.Response('', 204);
       case '/perfiles':
+        if (!existe) {
+          return _json(
+            {'code': 'PGRST116', 'message': 'no rows', 'details': null},
+            406,
+            request,
+          );
+        }
         return _json(
           {
             'id': _usuario['id'],
@@ -85,7 +161,8 @@ class FakeGotrue {
             'telefono': '',
             'clinica_id': rol == 'VETERINARIO' ? 'cli-1' : null,
             'rol_clinica': rol == 'VETERINARIO' ? 'admin' : null,
-            'activo': true,
+            'activo': activo,
+            'cerrada_at': ?cerradaAt,
             'matricula': null,
             'clinicas': null,
           },
@@ -95,6 +172,14 @@ class FakeGotrue {
     }
     return http.Response('ruta inesperada', 404);
   }
+
+  /// Error de una función SQL tal como lo entrega PostgREST.
+  static http.Response errorSql(String codigo, [http.Request? request]) =>
+      _json(
+        {'code': codigo, 'message': 'x', 'details': null, 'hint': null},
+        codigo == '42501' ? 403 : 400,
+        request,
+      );
 
   static http.Response _json(
     Object cuerpo, [

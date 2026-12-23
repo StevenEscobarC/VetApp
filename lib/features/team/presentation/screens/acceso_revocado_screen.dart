@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/colores_tema.dart';
@@ -162,6 +163,12 @@ class _AccesoRevocadoScreenState extends ConsumerState<AccesoRevocadoScreen> {
                       variant: AppButtonVariant.text,
                       onPressed: () =>
                           ref.read(authProfileProvider.notifier).signOut(),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppButton(
+                      label: 'Eliminar cuenta',
+                      variant: AppButtonVariant.destructive,
+                      onPressed: () => context.push('/eliminar-cuenta'),
                     ),
                   ],
                 ),

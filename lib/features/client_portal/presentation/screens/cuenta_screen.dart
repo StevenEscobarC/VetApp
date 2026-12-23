@@ -96,6 +96,12 @@ class CuentaScreen extends ConsumerWidget {
             variant: AppButtonVariant.text,
             onPressed: () => ref.read(authProfileProvider.notifier).signOut(),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          AppButton(
+            label: 'Eliminar cuenta',
+            variant: AppButtonVariant.destructive,
+            onPressed: () => context.push('/cliente/cuenta/eliminar'),
+          ),
         ],
       ),
     );

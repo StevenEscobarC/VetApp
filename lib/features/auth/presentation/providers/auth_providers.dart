@@ -5,6 +5,8 @@ import '../../../../core/data/al_reanudar.dart';
 import '../../../../core/data/supabase_client_provider.dart';
 import '../../data/repositories/supabase_auth_repository.dart';
 import '../../domain/auth_failure.dart';
+import '../../domain/cierre_cuenta.dart';
+import 'cierre_cuenta_providers.dart';
 
 final authRepositoryProvider = Provider<SupabaseAuthRepository>((ref) {
   return SupabaseAuthRepository(ref.watch(supabaseClientProvider));
@@ -60,12 +62,35 @@ class AuthProfileNotifier extends AsyncNotifier<AuthProfile?> {
       if (!repo.recuperando) await repo.cancelarRecuperacion();
       return null;
     }
+
+    // Eliminar la cuenta vuelve a iniciar sesión, y eso relee el perfil justo
+    // mientras se borra. Durante el envío se conserva el que ya había; el
+    // resultado lo decide [CierreCuenta].
+    final cierre = ref.read(cierreCuentaProvider.notifier);
+    final anterior = state.value;
+    bool enCierre() =>
+        cierre.eliminada || (cierre.enviando && anterior != null);
+    AuthProfile? durante() => cierre.eliminada ? null : anterior;
+    if (enCierre()) return durante();
+
+    final usuarioId = repo.currentSession!.user.id;
+    var accesoPendiente = true;
     try {
-      return await repo.profileForCurrentUser();
-    } on AuthFailure {
-      await repo.signOut();
-      return null;
+      final perfil = await repo.profileForCurrentUser();
+      if (enCierre()) return durante();
+      if (!perfil.cerrada) return perfil;
+    } on AuthFailure catch (error) {
+      if (enCierre()) return durante();
+      if (!error.sinPerfil || !cierre.sinConfirmar(usuarioId)) {
+        await repo.signOut();
+        return null;
+      }
+      accesoPendiente = false;
     }
+    // Antes que cualquier otra pantalla: sin perfil, el router solo puede
+    // mostrar el aviso de cuenta eliminada.
+    await cierre.terminar(ResultadoCierre(accesoPendiente: accesoPendiente));
+    return null;
   }
 
   Future<void> refrescar() async => ref.invalidateSelf();

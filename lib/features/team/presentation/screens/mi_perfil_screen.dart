@@ -134,6 +134,12 @@ class _MiPerfilScreenState extends ConsumerState<MiPerfilScreen> {
           variant: AppButtonVariant.text,
           onPressed: () => context.push('/mas/perfil/bloqueados'),
         ),
+        const SizedBox(height: AppSpacing.sm),
+        AppButton(
+          label: 'Eliminar cuenta',
+          variant: AppButtonVariant.destructive,
+          onPressed: () => context.push('/eliminar-cuenta'),
+        ),
       ],
     ),
   );

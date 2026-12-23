@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/appointments/presentation/agenda_routes.dart';
 import '../../features/auth/presentation/providers/auth_providers.dart';
+import '../../features/auth/presentation/providers/cierre_cuenta_providers.dart';
+import '../../features/auth/presentation/screens/cuenta_eliminada_screen.dart';
+import '../../features/auth/presentation/screens/eliminar_cuenta_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
@@ -32,6 +35,10 @@ const _publicPaths = {'/login', '/register', '/reset-password'};
 class _AuthRefreshNotifier extends ChangeNotifier {
   _AuthRefreshNotifier(Ref ref) {
     ref.listen(authProfileProvider, (previous, next) => notifyListeners());
+    ref.listen(
+      cierreCuentaProvider.select((c) => c.fase == FaseCierre.eliminada),
+      (previous, next) => notifyListeners(),
+    );
   }
 }
 
@@ -46,6 +53,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authProfileProvider);
       final location = state.matchedLocation;
+
+      // Cuenta eliminada: antes que el perfil, la clínica o el acceso
+      // retirado, y también sin sesión.
+      if (ref.read(cierreCuentaProvider).fase == FaseCierre.eliminada) {
+        return location == '/cuenta-eliminada' ? null : '/cuenta-eliminada';
+      }
 
       // Only network errors escape AuthProfileNotifier.build (see its doc):
       // the session is kept and /sin-perfil (no bar: the role is unknown) offers
@@ -75,7 +88,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
 
       if (!profile.activo) {
-        return location == '/acceso-revocado' ? null : '/acceso-revocado';
+        return location == '/acceso-revocado' || location == '/eliminar-cuenta'
+            ? null
+            : '/acceso-revocado';
       }
       if (location == '/acceso-revocado') return '/inicio';
 
@@ -85,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         '/login',
         '/register',
         '/reset-password',
+        '/cuenta-eliminada',
       };
       if (vetExitPaths.contains(location)) return '/inicio';
       if (rutaDeCliente) return '/inicio';
@@ -110,6 +126,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/acceso-revocado',
         builder: (_, _) => const AccesoRevocadoScreen(),
+      ),
+      GoRoute(
+        path: '/eliminar-cuenta',
+        builder: (_, _) => const EliminarCuentaScreen(),
+      ),
+      GoRoute(
+        path: '/cuenta-eliminada',
+        builder: (_, _) => const CuentaEliminadaScreen(),
       ),
       ...vacunacionRoutes,
       ...inventarioRoutes,
