@@ -200,7 +200,7 @@ class AppTheme {
           return selected ? colorScheme.primary : colorScheme.surface;
         }),
         checkColor: WidgetStatePropertyAll(colorScheme.onPrimary),
-        side: BorderSide(color: colorScheme.outline),
+        side: BorderSide(color: colorScheme.onSurfaceVariant, width: 2),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
         ),

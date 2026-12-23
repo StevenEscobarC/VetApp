@@ -171,7 +171,7 @@ void main() {
         final c = theme.checkboxTheme;
         expect(c.fillColor?.resolve(sel), cs.primary);
         expect(c.checkColor?.resolve(sel), cs.onPrimary);
-        expect(c.side?.color, cs.outline);
+        expect(c.side?.color, cs.onSurfaceVariant);
         final shape = c.shape as RoundedRectangleBorder;
         expect(shape.borderRadius, radio(AppSpacing.radiusSm));
       }
@@ -307,6 +307,25 @@ void main() {
               reason: '${theme.brightness} sobre $fondo',
             );
           }
+        }
+      }
+    });
+
+    testWidgets('an unticked checkbox is visible on every surface', (
+      tester,
+    ) async {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        final cs = theme.colorScheme;
+        for (final fondo in [
+          theme.scaffoldBackgroundColor,
+          cs.surface,
+          cs.surfaceContainerHighest,
+        ]) {
+          expect(
+            razonContraste(theme.checkboxTheme.side!.color, fondo),
+            greaterThanOrEqualTo(3),
+            reason: '${theme.brightness} sobre $fondo',
+          );
         }
       }
     });
