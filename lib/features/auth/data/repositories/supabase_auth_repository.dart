@@ -17,11 +17,15 @@ class AuthProfile {
     this.rolClinica,
     this.activo = true,
     this.matricula,
+    this.cerrada = false,
   });
 
   final String? rolClinica;
   final bool activo;
   final String? matricula;
+
+  /// La cuenta fue eliminada, pero su acceso aún no se ha quitado.
+  final bool cerrada;
 
   /// Administrador activo de la clínica; la UI lo usa solo como comodidad,
   /// la autoridad real la imponen las RPC y RLS.
@@ -211,12 +215,11 @@ class SupabaseAuthRepository {
 
   Future<AuthProfile> _profileFor(String userId) async {
     try {
+      // `*` y no una lista: la app puede llegar antes que la migración que
+      // agrega `cerrada_at`, y pedir una columna que no existe es un error.
       final data = await _client
           .from('perfiles')
-          .select(
-            'id, nombre, rol, telefono, clinica_id, rol_clinica, activo, '
-            'matricula, clinicas(nombre)',
-          )
+          .select('*, clinicas(nombre)')
           .eq('id', userId)
           .single();
       final clinic = data['clinicas'] as Map<String, dynamic>?;
@@ -231,6 +234,7 @@ class SupabaseAuthRepository {
         rolClinica: data['rol_clinica'] as String?,
         activo: data['activo'] as bool? ?? true,
         matricula: data['matricula'] as String?,
+        cerrada: data['cerrada_at'] != null,
       );
     } catch (error, stack) {
       Error.throwWithStackTrace(errorAlLeerPerfil(error), stack);
@@ -249,7 +253,10 @@ class SupabaseAuthRepository {
 /// forma inesperada) sí es un problema real del perfil.
 Object errorAlLeerPerfil(Object error) {
   if (esErrorDeRed(error)) return error;
-  return const AuthFailure('No encontramos tu perfil. Intenta de nuevo.');
+  return AuthFailure(
+    'No encontramos tu perfil. Intenta de nuevo.',
+    sinPerfil: error is PostgrestException && error.code == 'PGRST116',
+  );
 }
 
 /// Arma la metadata de `auth.signUp`. Con código de invitación (solo
