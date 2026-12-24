@@ -135,6 +135,7 @@ Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del m�
 | 261222-z7g | Reportar reseñas, bloquear autores y "Reseñas de tu clínica" (VET-133) | 2026-12-22 | (merge) | [261222-z7g-reportar-y-bloquear-resenas](./quick/261222-z7g-reportar-y-bloquear-resenas/) |
 | 261222-z8h | Cruces a la misma hora, recordatorios, citas que pasan de medianoche y relectura al volver (VET-7, 8, 9, 14) | 2026-12-22 | (merge) | [261222-z8h-pendientes-de-agenda](./quick/261222-z8h-pendientes-de-agenda/) |
 | 261222-z9j | Eliminar la cuenta desde la app: servidor y pantallas (VET-132) | 2026-12-22 | (merge) | [261222-z9j-eliminar-cuenta](./quick/261222-z9j-eliminar-cuenta/) |
+| 261223-a1k | Un código de equipo gastado no vuelve a servir al borrarse la cuenta que lo usó | 2026-12-23 | 73bf6c0 | [261223-a1k-codigo-de-equipo-gastado](./quick/261223-a1k-codigo-de-equipo-gastado/) |
 
 ## Deferred Items
 

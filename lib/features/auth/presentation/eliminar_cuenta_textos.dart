@@ -62,7 +62,7 @@ List<BloqueCierre> bloquesCierre(ResumenCuenta r) {
             if (r.misCitasFuturas > 0)
               '${r.misCitasFuturas == 1 ? 'Tu cita futura pasa' : 'Tus ${r.misCitasFuturas} citas futuras pasan'} '
                   'a otro veterinario activo de la clínica. Si hay un '
-                  'administrador, le quedan a él.',
+                  'administrador, le ${r.misCitasFuturas == 1 ? 'queda' : 'quedan'} a él.',
           ],
         ),
       ];

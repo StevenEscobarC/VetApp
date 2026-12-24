@@ -132,6 +132,13 @@ void main() {
       final t = texto(CasoCierre.colega);
       expect(t, contains('Tu nombre y tu matrícula siguen como autor'));
       expect(t, contains('Tus 3 citas futuras pasan a otro veterinario'));
+      expect(t, contains('le quedan a él'));
+      expect(
+        bloquesCierre(
+          const ResumenCuenta(caso: CasoCierre.colega, misCitasFuturas: 1),
+        ).expand((b) => b.puntos).join(),
+        allOf(contains('Tu cita futura pasa'), contains('le queda a él')),
+      );
       expect(
         bloquesCierre(
           const ResumenCuenta(caso: CasoCierre.colega),
