@@ -33,6 +33,6 @@ Decisión del usuario: si se va el único veterinario, la clínica se congela 30
 
 ## Límites
 
-- Falta la página web para pedir la eliminación, que exige Google Play.
+- La página web que exige Google Play está en el quick 261223-b2p.
 - No hay aviso automático: soporte revisa cada semana.
 - Las copias de seguridad y la auditoría de Supabase conservan datos hasta que vencen.
