@@ -21,4 +21,4 @@ date: 2026-12-23
 
 ## Sin comprobar
 
-- El smoke completo de 370 checks: la sesión del panel de Supabase estaba cerrada. El último completo es `PASS (369 checks)`, antes de este cambio.
+- El smoke completo de 370 checks. La primera corrida falló solo en T109, por repetir correos de prueba que ya usa otro check; corregido en el smoke y pendiente de repetir.

@@ -10041,7 +10041,7 @@ begin
     perform set_config('role', 'postgres', true);
     perform set_config('request.jwt.claims', '', true);
     insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-      values (t_adm, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t-admin@vetapp.invalid',
+      values (t_adm, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t109-admin@vetapp.invalid',
               jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke T Admin', 'clinica_nombre', 'Smoke T'), now(), now());
     select clinica_id into t_c from public.perfiles where id = t_adm;
     insert into public.clinica_planes (clinica_id) values (t_c) on conflict (clinica_id) do nothing;
@@ -10049,7 +10049,7 @@ begin
     insert into public.clinica_invitaciones (clinica_id, codigo, creada_por, expira_en)
       values (t_c, 'SMKTAAAA', t_adm, now() + interval '1 day') returning id into t_inv;
     insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-      values (t_col, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t-colega@vetapp.invalid',
+      values (t_col, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t109-colega@vetapp.invalid',
               jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke T Colega', 'codigo_invitacion', 'SMKTAAAA'), now(), now());
     delete from auth.users where id = t_col;
     if not exists (select 1 from public.clinica_invitaciones where id = t_inv and usada_por is null and usada_en is not null) then
@@ -10057,7 +10057,7 @@ begin
     end if;
     begin
       insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-        values (t_otro, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t-otro@vetapp.invalid',
+        values (t_otro, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t109-otro@vetapp.invalid',
                 jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke T Otro', 'codigo_invitacion', 'SMKTAAAA'), now(), now());
       failures := failures || 'T109 un código gastado dejó entrar a otra cuenta'::text;
     exception when sqlstate 'P0001' then
