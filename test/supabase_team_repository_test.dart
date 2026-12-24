@@ -50,4 +50,14 @@ void main() {
       expect(q['fecha_hora'], 'gte.2026-12-03T14:00:00.000Z');
     });
   });
+
+  test(
+    'un código gastado no sale como vigente aunque su dueño se borre',
+    () async {
+      final peticiones = <http.BaseRequest>[];
+      await _repoQueGuarda(peticiones).invitacionVigente('clinica-1');
+      // Al borrar la cuenta que lo usó, el servidor vacía usada_por.
+      expect(peticiones.single.url.queryParameters['usada_en'], 'is.null');
+    },
+  );
 }

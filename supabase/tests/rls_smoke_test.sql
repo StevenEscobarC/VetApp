@@ -10028,6 +10028,53 @@ begin
     failures := failures || ('T108 error inesperado: ' || sqlstate || ' ' || sqlerrm);
   end;
 
+  -- T109 Un código de equipo gastado no revive cuando se elimina la cuenta que lo usó: ese borrado vacía usada_por.
+  -- Sin esto, un veterinario retirado eliminaba su cuenta y volvía a la clínica con el mismo código.
+  checks := checks + 1;
+  declare
+    t_adm uuid := gen_random_uuid();
+    t_col uuid := gen_random_uuid();
+    t_otro uuid := gen_random_uuid();
+    t_c uuid;
+    t_inv uuid;
+  begin
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (t_adm, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t-admin@vetapp.invalid',
+              jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke T Admin', 'clinica_nombre', 'Smoke T'), now(), now());
+    select clinica_id into t_c from public.perfiles where id = t_adm;
+    insert into public.clinica_planes (clinica_id) values (t_c) on conflict (clinica_id) do nothing;
+    update public.clinica_planes set prueba_clinica_hasta = public._hoy_bogota() + 30, prueba_clinica_usada = true where clinica_id = t_c;
+    insert into public.clinica_invitaciones (clinica_id, codigo, creada_por, expira_en)
+      values (t_c, 'SMKTAAAA', t_adm, now() + interval '1 day') returning id into t_inv;
+    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+      values (t_col, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t-colega@vetapp.invalid',
+              jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke T Colega', 'codigo_invitacion', 'SMKTAAAA'), now(), now());
+    delete from auth.users where id = t_col;
+    if not exists (select 1 from public.clinica_invitaciones where id = t_inv and usada_por is null and usada_en is not null) then
+      failures := failures || 'T109 fixture: el código no quedó gastado y sin dueño'::text;
+    end if;
+    begin
+      insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+        values (t_otro, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'smoke-t-otro@vetapp.invalid',
+                jsonb_build_object('rol', 'VETERINARIO', 'nombre', 'Smoke T Otro', 'codigo_invitacion', 'SMKTAAAA'), now(), now());
+      failures := failures || 'T109 un código gastado dejó entrar a otra cuenta'::text;
+    exception when sqlstate 'P0001' then
+      if sqlerrm not like '%ya fue utilizado%' then failures := failures || ('T109 motivo inesperado: ' || sqlerrm); end if;
+    end;
+    perform set_config('request.jwt.claims', json_build_object('sub', t_adm, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.revocar_invitacion(t_inv);
+      failures := failures || 'T109 se revocó un código ya gastado'::text;
+    exception when check_violation then null; end;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+  exception when others then
+    failures := failures || ('T109 error inesperado: ' || sqlstate || ' ' || sqlerrm);
+  end;
+
   -------------------------------------------------------------------------
   -- Volver a postgres y reportar. SIEMPRE se lanza una excepción para
   -- revertir todo lo insertado (auth.users incluido) -- cero residuo.

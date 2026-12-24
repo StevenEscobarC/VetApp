@@ -52,7 +52,7 @@ class SupabaseTeamRepository {
           .from('clinica_invitaciones')
           .select('id, codigo, expira_en')
           .eq('clinica_id', clinicaId)
-          .isFilter('usada_por', null)
+          .isFilter('usada_en', null)
           .eq('revocada', false)
           .gt('expira_en', DateTime.now().toUtc().toIso8601String())
           .order('created_at', ascending: false)

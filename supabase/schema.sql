@@ -1182,7 +1182,8 @@ begin
     raise exception 'Ese código no es válido. Revísalo e inténtalo de nuevo.' using errcode = 'P0001';
   end if;
 
-  if v_inv.usada_por is not null then
+  -- usada_en y no usada_por: borrar la cuenta que lo usó vacía usada_por y el código reviviría.
+  if v_inv.usada_en is not null then
     raise exception 'Ese código ya fue utilizado. Pídele al administrador uno nuevo.' using errcode = 'P0001';
   end if;
 
@@ -1330,7 +1331,8 @@ begin
     raise exception 'La invitación no existe en tu clínica.' using errcode = '23503';
   end if;
 
-  if v_inv.usada_por is not null then
+  -- usada_en y no usada_por: borrar la cuenta que lo usó vacía usada_por y el código reviviría.
+  if v_inv.usada_en is not null then
     raise exception 'Esa invitación ya fue utilizada.' using errcode = 'check_violation';
   end if;
 
@@ -3964,7 +3966,8 @@ begin
     raise exception 'Ese código no es válido. Revísalo e inténtalo de nuevo.' using errcode = 'P0001';
   end if;
 
-  if v_inv.usada_por is not null then
+  -- usada_en y no usada_por: borrar la cuenta que lo usó vacía usada_por y el código reviviría.
+  if v_inv.usada_en is not null then
     raise exception 'Ese código ya fue utilizado. Pídele al administrador uno nuevo.' using errcode = 'P0001';
   end if;
 
