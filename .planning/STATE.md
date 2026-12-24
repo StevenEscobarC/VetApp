@@ -71,12 +71,11 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-5 pendientes en `.planning/todos/pending/` (de la auditoría competitiva del 02/10/2026):
+4 pendientes en `.planning/todos/pending/` (de la auditoría competitiva del 02/10/2026):
 
 - Decidir marca antes del lanzamiento público (bloquea registro público / Play)
 - Política de tratamiento, términos y autorización en registro (Ley 1581; bloquea cobro)
 - Carné público con aviso de privacidad y minimización
-- Empaquetar fuentes y quitar la descarga de google_fonts
 - Landing con precios y cookies sin trackers previos
 
 Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del móvil v1).
@@ -139,7 +138,8 @@ Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del m�
 | 261223-c3d | El aviso de error con "Reintentar" ya no se desborda con texto grande | 2026-12-23 | 485d9aa | — |
 | 261223-b2p | Página web para eliminar la cuenta sin la app (VET-132) | 2026-12-23 | c9b82ae | [261223-b2p-pagina-eliminar-cuenta](./quick/261223-b2p-pagina-eliminar-cuenta/) |
 | 261223-d4e | Los avisos de plan remiten a Mi plan en vez de a un WhatsApp que el build puede no traer | 2026-12-23 | a9b6cc4 | — |
-| 261223-e5f | Textos para el dueño: carné vacío y clínica que salió del directorio (VET-122, VET-123) | 2026-12-23 | (este commit) | — |
+| 261223-e5f | Textos para el dueño: carné vacío y clínica que salió del directorio (VET-122, VET-123) | 2026-12-23 | 7bd9f97 | — |
+| 261223-f6g | Fuentes incluidas en la app: sin descargas de Google al abrir ni en los PDF del carné y de cobros (VET-135) | 2026-12-23 | (este commit) | — |
 
 ## Deferred Items
 
