@@ -156,7 +156,7 @@ void main() {
       );
       final admin = avisoPlanPara(pagado, esAdmin: true)!;
       expect(admin.titulo, 'Tu plan termina en 3 días');
-      expect(admin.mensaje, 'Escríbenos por WhatsApp para renovarlo.');
+      expect(admin.mensaje, 'Mira en Mi plan cómo renovarlo.');
       final vet = avisoPlanPara(pagado, esAdmin: false)!;
       expect(
         vet.mensaje,
@@ -178,8 +178,8 @@ void main() {
       expect(admin.titulo, 'Tu acceso Beta termina en 5 días');
       expect(
         admin.mensaje,
-        'Después pasarás al plan Gratis. No pierdes ningún dato. Escríbenos '
-        'por WhatsApp para activar tu plan.',
+        'Después pasarás al plan Gratis. No pierdes ningún dato. Mira en '
+        'Mi plan cómo activar uno.',
       );
       expect(admin.descartable, isTrue);
 
@@ -203,7 +203,7 @@ void main() {
       final cuatro = avisoPlanPara(_clinica5(4), esAdmin: true)!;
       expect(cuatro.tipo, TipoAviso.miembros80);
       expect(cuatro.titulo, 'Vas en 4 de 5 veterinarios');
-      expect(cuatro.mensaje, 'Escríbenos por WhatsApp si necesitan más cupos.');
+      expect(cuatro.mensaje, 'Mira en Mi plan cómo tener más cupos.');
       expect(cuatro.descartable, isTrue);
       expect(
         avisoPlanPara(_clinica5(5), esAdmin: false)!.mensaje,

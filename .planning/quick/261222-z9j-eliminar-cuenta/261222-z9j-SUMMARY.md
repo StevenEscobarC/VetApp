@@ -23,13 +23,13 @@ Decisión del usuario: si se va el único veterinario, la clínica se congela 30
 - `flutter test` completo: 2679 pasan. `flutter analyze` sin hallazgos.
 - Versión web contra el servidor real, con cuentas desechables: único veterinario (modo oscuro; contraseña errada, luego correcta, aviso, sesión local vacía e ingreso rechazado) y dueño vinculado (modo claro; conserva su mascota con la clínica congelada y luego se elimina). Sin restos en la base.
 - 2026-12-23, web contra el servidor real: el veterinario retirado se elimina desde Acceso revocado; el único administrador con un colega ve "Primero nombra a otro administrador" y el botón abre Equipo; el colega se elimina, su cita futura pasa al administrador y su consulta conserva la autoría.
+- Dos eliminaciones simultáneas en vivo, 4 rondas (dos administradores; administrador y colega): siempre gana una y la otra recibe CU002 o CU003. Nunca quedó una clínica sin administrador.
 - Esa prueba encontró que un código de equipo gastado volvía a servir. Corregido en el quick 261223-a1k.
 - La revisión encontró que una casilla sin marcar casi no se veía (1,25:1). Corregida en el tema para toda la app, con prueba.
 
 ## Sin comprobar
 
 - Android: el emulador no arranca en este equipo (WHPX, acceso denegado). Falta ver el borrado de la caché y de los recordatorios.
-- Dos eliminaciones simultáneas en la misma clínica.
 
 ## Límites
 

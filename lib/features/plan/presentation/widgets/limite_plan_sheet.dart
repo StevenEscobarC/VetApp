@@ -91,7 +91,7 @@ class LimitePlanSheet extends StatelessWidget {
       LimitePlan.miembros =>
         plan != null && plan!.plan == PlanTipo.clinica && plan!.sinCupoMiembros
             ? 'Tu plan Clínica ya tiene sus ${plan!.miembrosMax} veterinarios '
-                  'activos. Escríbenos para pasar a un tramo mayor.'
+                  'activos. Para sumar a otro necesitas un tramo mayor.'
             : 'Tu plan incluye 1 veterinario activo. Con el plan Clínica '
                   'trabajan juntos 2, 3 o 5 veterinarios según el tramo.',
       LimitePlan.soloLectura =>

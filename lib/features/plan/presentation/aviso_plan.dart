@@ -53,7 +53,8 @@ String _diasGracia(int dias) => switch (dias) {
 
 /// Aviso que corresponde a [plan] o `null` si no hay ninguno. Los únicos
 /// cálculos son los umbrales de presentación (80 % de pacientes, 80 % de
-/// cupos desde 5, 7 días); fechas y días vienen del servidor.
+/// cupos desde 5, 7 días); fechas y días vienen del servidor. Ningún aviso
+/// nombra WhatsApp: el build puede no traer número, y Mi plan ya lo resuelve.
 AvisoPlan? avisoPlanPara(MiPlan plan, {required bool esAdmin}) {
   // 1. Solo lectura.
   if (!plan.puedeEscribir) {
@@ -131,7 +132,7 @@ AvisoPlan? avisoPlanPara(MiPlan plan, {required bool esAdmin}) {
       tipo: TipoAviso.miembros80,
       titulo: 'Vas en ${plan.veterinariosActivos} de $cupos veterinarios',
       mensaje: esAdmin
-          ? 'Escríbenos por WhatsApp si necesitan más cupos.'
+          ? 'Mira en Mi plan cómo tener más cupos.'
           : 'Avisa al administrador si necesitan más cupos.',
       descartable: true,
       icono: Icons.info_outline,
@@ -155,7 +156,7 @@ AvisoPlan _ultimosDias(MiPlan plan, int dias, bool esAdmin) {
         ? 'Después pasarás al plan Gratis y tus colegas quedarán en solo '
               'lectura. No pierdes ningún dato.'
         : 'Después pasarás al plan Gratis. No pierdes ningún dato. '
-              'Escríbenos por WhatsApp para activar tu plan.';
+              'Mira en Mi plan cómo activar uno.';
   } else if (plan.origen == OrigenPlan.pruebaClinica) {
     titulo = 'Tu prueba Clínica $cuando';
     mensaje = plan.hayColegas
@@ -168,7 +169,7 @@ AvisoPlan _ultimosDias(MiPlan plan, int dias, bool esAdmin) {
   } else {
     titulo = 'Tu plan $cuando';
     mensaje = esAdmin
-        ? 'Escríbenos por WhatsApp para renovarlo.'
+        ? 'Mira en Mi plan cómo renovarlo.'
         : 'Avisa al administrador de tu clínica para renovarlo.';
   }
   return AvisoPlan(
