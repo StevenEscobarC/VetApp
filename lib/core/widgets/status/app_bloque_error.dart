@@ -34,38 +34,48 @@ class AppBloqueError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = ColoresTema.textoSecundario(context);
+    // Con texto grande el botón baja: al lado dejaba el mensaje sin ancho.
+    final apilar = MediaQuery.textScalerOf(context).scale(10) >= 13;
+    final boton = AppButton(
+      label: 'Reintentar',
+      variant: AppButtonVariant.text,
+      expand: false,
+      isLoading: cargando,
+      onPressed: onReintentar,
+    );
+    final fila = Row(
+      children: [
+        ExcludeSemantics(
+          child: Icon(
+            offline ? Icons.wifi_off : Icons.error_outline,
+            size: 20,
+            color: color,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              mensaje,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: color),
+            ),
+          ),
+        ),
+        if (!apilar) boton,
+      ],
+    );
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          ExcludeSemantics(
-            child: Icon(
-              offline ? Icons.wifi_off : Icons.error_outline,
-              size: 20,
-              color: color,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Semantics(
-              liveRegion: true,
-              child: Text(
-                mensaje,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyLarge?.copyWith(color: color),
-              ),
-            ),
-          ),
-          AppButton(
-            label: 'Reintentar',
-            variant: AppButtonVariant.text,
-            expand: false,
-            isLoading: cargando,
-            onPressed: onReintentar,
-          ),
-        ],
-      ),
+      child: apilar
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [fila, boton],
+            )
+          : fila,
     );
   }
 }

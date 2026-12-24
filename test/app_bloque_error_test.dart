@@ -116,6 +116,22 @@ void main() {
         base: AppColors.surfaceDark,
       );
     });
+
+    for (final escala in [1.0, 1.3, 1.5, 2.0]) {
+      testWidgets('a 320 px y texto x$escala no se desborda', (tester) async {
+        tester.view.physicalSize = const Size(320, 700);
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = escala;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await _pump(tester);
+        expect(tester.takeException(), isNull);
+        // El mensaje no queda en una columna de una palabra por línea.
+        if (escala > 1) {
+          expect(tester.getSize(find.text(_mensaje)).width, greaterThan(100));
+        }
+      });
+    }
   });
 
   group('vinculacionRevisionProvider', () {
