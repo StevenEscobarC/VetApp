@@ -1,0 +1,24 @@
+/* Se suma a ../c/carne.css (colores, fuentes y .tarjeta). */
+main { display: grid; gap: 16px; }
+#paso { display: grid; gap: 16px; }
+#paso:focus { outline: none; }
+.banda { margin-bottom: 0; }
+h1.titulo { font-size: 28px; line-height: 1.2; }
+form { display: grid; gap: 8px; }
+form[hidden] { display: none; }
+label { font-size: 14px; font-weight: 600; color: var(--texto); }
+input[type="email"], input[type="password"] {
+  width: 100%; min-height: 48px; padding: 0 16px; margin-bottom: 8px; border: 1px solid var(--tenue); border-radius: 12px;
+  background: var(--muted); color: var(--texto); font: 400 16px "Figtree", system-ui, sans-serif;
+}
+input:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+ul { margin: 8px 0 0; padding-left: 20px; color: var(--secundario); }
+li + li { margin-top: 8px; }
+.casilla { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; font-weight: 400; min-height: 48px; }
+.casilla input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--texto-chip); }
+.boton { color: var(--texto-chip); margin-top: 0; }
+.boton.lleno { background: var(--texto-chip); border-color: var(--texto-chip); color: #fff; }
+.boton.peligro { background: #B91C1C; border-color: #B91C1C; color: #fff; }
+.boton:disabled { background: var(--muted); border-color: var(--borde); color: var(--tenue); cursor: default; }
+.error { color: #B91C1C; font-weight: 600; }
+.error:empty { display: none; }

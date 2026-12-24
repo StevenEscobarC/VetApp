@@ -124,6 +124,8 @@ La app llama la RPC `eliminar_mi_cuenta` y, si responde `pendiente`, la Edge Fun
 2. Desplegar `supabase/functions/borrar-acceso/index.ts` **con** verificación de JWT: `supabase functions deploy borrar-acceso` (sin `--no-verify-jwt`; `config.toml` ya trae `verify_jwt = true`). `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los inyecta el runtime.
 3. Una llamada `POST` sin cabecera `Authorization` debe responder `401`.
 
+**Sin la app:** `public_carne/eliminar-cuenta/` pide correo y contraseña y usa las mismas RPC. Se publica con el carné en `https://stevenescobarc.github.io/VetApp/eliminar-cuenta/`; esa es la dirección que pide Google Play. El workflow necesita la variable de repositorio `SUPABASE_PUBLISHABLE_KEY` (la clave publicable de la app, nunca la secreta). Sin ella, el despliegue falla y queda la versión anterior. Pruebas: `node --test test/web/*.mjs`.
+
 Una clínica sin veterinarios queda congelada 30 días. Para reabrirla o purgarla: [`SOPORTE.md`](.planning/quick/261222-z9j-eliminar-cuenta/SOPORTE.md).
 
 ## Ejecutar Flutter

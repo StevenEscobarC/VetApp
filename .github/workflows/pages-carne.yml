@@ -2,6 +2,8 @@
 # public_carne/c/config.js se genera aqui en tiempo de despliegue a partir de la
 # variable de repositorio CARNE_FUNCTION_URL (la URL de la funcion no es secreta).
 # Nunca debe versionarse. La service role vive solo en Supabase, no aqui.
+# public_carne/eliminar-cuenta/config.js se genera igual: el origen sale de la misma URL y la clave publicable
+# (la que ya lleva la app; no da acceso sin sesion) de la variable SUPABASE_PUBLISHABLE_KEY.
 name: Carné público (GitHub Pages)
 
 on:
@@ -36,6 +38,20 @@ jobs:
             exit 1
           fi
           printf 'window.CARNE_CONFIG = { functionUrl: %s };\n' '${{ toJSON(vars.CARNE_FUNCTION_URL) }}' > public_carne/c/config.js
+
+      - name: Generar config.js de eliminar-cuenta
+        env:
+          CARNE_FUNCTION_URL: ${{ vars.CARNE_FUNCTION_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node -e '
+            const { CARNE_FUNCTION_URL: u, SUPABASE_PUBLISHABLE_KEY: clave } = process.env;
+            // Una clave secreta publicada aqui daria acceso a toda la base.
+            const rol = clave.startsWith("eyJ") ? JSON.parse(Buffer.from(clave.split(".")[1], "base64url")).role : null;
+            if (!clave.startsWith("sb_publishable_") && rol !== "anon") throw new Error("SUPABASE_PUBLISHABLE_KEY falta o no es una clave publica");
+            const cfg = JSON.stringify({ url: new URL(u).origin, clave });
+            require("fs").writeFileSync("public_carne/eliminar-cuenta/config.js", `window.ELIMINAR_CONFIG = ${cfg};\n`);
+          '
 
       - uses: actions/configure-pages@v5
 

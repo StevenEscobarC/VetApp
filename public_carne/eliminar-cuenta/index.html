@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Eliminar tu cuenta de VetApp</title>
+  <link rel="stylesheet" href="../c/carne.css">
+  <link rel="stylesheet" href="eliminar.css">
+  <!-- config.js lo genera el workflow de Pages en el despliegue; nunca se versiona. -->
+  <script src="config.js"></script>
+  <script type="module" src="eliminar.js"></script>
+</head>
+<body>
+  <main>
+    <header class="banda"><p class="encabezado">VetApp</p></header>
+    <div id="paso" tabindex="-1">
+      <h1 class="titulo">Eliminar tu cuenta de VetApp</h1>
+      <p class="cuerpo">Entra con tu correo y tu contraseña. Antes de borrar nada te mostramos qué se borra y qué se conserva en tu caso.</p>
+      <noscript><p class="error">Activa JavaScript para eliminar la cuenta desde esta página.</p></noscript>
+      <form id="ingreso" hidden>
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label for="clave">Contraseña</label>
+        <input id="clave" type="password" autocomplete="current-password" required>
+        <p id="error" class="error" role="alert"></p>
+        <button class="boton lleno" type="submit">Continuar</button>
+      </form>
+      <p class="cuerpo">¿Olvidaste tu contraseña? En la app, toca "Olvidé mi contraseña" en la pantalla de ingreso y vuelve aquí con la nueva.</p>
+    </div>
+
+    <section class="tarjeta">
+      <h2 class="encabezado">También desde la app</h2>
+      <ul>
+        <li>Dueño de mascota: abre Cuenta y toca "Eliminar cuenta".</li>
+        <li>Veterinario: abre Más, luego Mi perfil, y toca "Eliminar cuenta".</li>
+      </ul>
+    </section>
+    <section class="tarjeta">
+      <h2 class="encabezado">Qué pasa con tus datos</h2>
+      <ul>
+        <li>Se borran tu correo, tu teléfono y tu contraseña. Si eres dueño de mascota, también tu nombre, tus reseñas y tus vínculos con las veterinarias.</li>
+        <li>La historia clínica se conserva porque es el archivo de la veterinaria que atendió. Si eres veterinario, tu nombre y tu matrícula siguen como autor de lo que registraste.</li>
+        <li>Si eres el único veterinario de la clínica, sus datos se guardan 30 días y después se borran para siempre.</li>
+        <li>Las copias de seguridad del servidor conservan datos hasta que vencen.</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
