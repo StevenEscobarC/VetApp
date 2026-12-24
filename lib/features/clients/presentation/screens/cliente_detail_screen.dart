@@ -462,7 +462,9 @@ class _ClienteDetailScreenState extends ConsumerState<ClienteDetailScreen> {
                       child: Text(mascota.nombre, style: textTheme.bodyLarge),
                     ),
                     Text(
-                      mascota.especie.etiqueta,
+                      mascota.fallecida
+                          ? '${mascota.especie.etiqueta} · Falleció'
+                          : mascota.especie.etiqueta,
                       style: textTheme.bodyMedium?.copyWith(
                         color: ColoresTema.textoSecundario(context),
                       ),

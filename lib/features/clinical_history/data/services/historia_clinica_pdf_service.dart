@@ -153,6 +153,8 @@ class HistoriaClinicaPdfService {
                   pw.Text(
                     textoParaPdf('${seccion.etiqueta}: ${seccion.valor}'),
                     style: estiloRegular,
+                    // Un texto más largo que la hoja sigue en la siguiente.
+                    overflow: pw.TextOverflow.span,
                   ),
                 pw.Divider(),
               ],

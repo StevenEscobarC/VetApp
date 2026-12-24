@@ -7,7 +7,7 @@ App móvil en Flutter para veterinarios independientes y clínicas pequeñas en 
 El proyecto ya existe en la nube (`apjonrmhkpyzbofupokb`). Para dejarlo listo desde cero (o verificar que sigue correcto):
 
 1. En **SQL Editor**, pega y ejecuta [`supabase/schema.sql`](supabase/schema.sql).
-2. En una consulta nueva, pega y ejecuta [`supabase/tests/rls_smoke_test.sql`](supabase/tests/rls_smoke_test.sql). Es intencional que termine en un mensaje de error: espera un texto que empiece con `RLS SMOKE: PASS` (hoy `RLS SMOKE: PASS (385 checks)`; el script fuerza una excepción al final para revertir automáticamente todos los datos de prueba que creó — no deja residuos).
+2. En una consulta nueva, pega y ejecuta [`supabase/tests/rls_smoke_test.sql`](supabase/tests/rls_smoke_test.sql). Es intencional que termine en un mensaje de error: espera un texto que empiece con `RLS SMOKE: PASS` (hoy `RLS SMOKE: PASS (391 checks)`; el script fuerza una excepción al final para revertir automáticamente todos los datos de prueba que creó — no deja residuos).
 3. Corre `bash supabase/tests/verify_live_schema.sh` — debe terminar con `LIVE_SCHEMA_OK` (prueba con la clave `anon` que las 4 tablas multi-tenant responden y que un insert anónimo es rechazado).
 4. En **Authentication > Providers > Email**, revisa el estado de **"Confirm email"**. Por defecto está en ON: un registro nuevo exige abrir el correo de confirmación antes de poder iniciar sesión. Para desarrollo puedes apagarlo temporalmente (los registros hechos desde la app inician sesión de inmediato), pero **debe volver a estar en ON antes de tener usuarios reales**.
 5. En **Authentication > URL Configuration**, agrega la URL de redirección de la aplicación para recuperación de contraseña.

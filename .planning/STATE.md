@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: verifying
-stopped_at: "Fase 10 (trabajo sin conexión) etapa 1 en código y en Supabase; falta QA en Android"
+stopped_at: "Fases 10 (trabajo sin conexión) y 11 (mejoras de valor) en código y en Supabase; falta QA en Android"
 last_updated: "2026-12-23T00:00:00.000Z"
-last_activity: "2026-12-23 -- Fase 10 etapa 1 (2740 pruebas, QA web con cortes de señal)"
+last_activity: "2026-12-23 -- Fase 11 (mascota fallecida, cómo pagar, fórmula en PDF)"
 progress:
-  total_phases: 12
+  total_phases: 13
   completed_phases: 11
-  total_plans: 144
-  completed_plans: 144
-  percent: 92
+  total_plans: 145
+  completed_plans: 145
+  percent: 85
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-24)
 
 **Core value:** El veterinario puede llevar toda su consulta — pacientes, historia clínica, agenda — desde el celular, sin depender de un computador ni de una recepcionista.
-**Current focus:** Phase 10 (trabajo sin conexión): falta la prueba en Android
+**Current focus:** Phases 10 y 11: falta la prueba en Android
 
 ## Current Position
 
-Phase: 10 (trabajo sin conexión) — QA ANDROID PENDIENTE
+Phase: 11 (mejoras de valor) — QA ANDROID PENDIENTE
 Plan: 1 of 1
 Status: Etapa 1 en código y en Supabase; falta probar en Android
-Last activity: 2026-12-23 -- Fase 10 etapa 1
+Last activity: 2026-12-23 -- Fase 11
 
-Progress: [█████████░] 92% (11 de 12 fases completas)
+Progress: [████████░░] 85% (11 de 13 fases completas)
 
 ## Performance Metrics
 

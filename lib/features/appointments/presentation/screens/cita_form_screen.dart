@@ -502,7 +502,10 @@ class _CitaFormScreenState extends ConsumerState<CitaFormScreen> {
         ? null
         : ref.watch(mascotasDeClienteProvider(clienteId));
     final cliente = clienteAsync?.asData?.value;
-    final mascotas = mascotasAsync?.asData?.value;
+    // Las fallecidas no se agendan; la que ya estaba en la cita sí se ve.
+    final mascotas = mascotasAsync?.asData?.value
+        .where((m) => !m.fallecida || (_mascotasSel?.contains(m.id) ?? false))
+        .toList();
     final seleccion = _seleccionEfectiva(mascotas);
     final hora = _hora(semana);
     final minutos = hora.minutos;

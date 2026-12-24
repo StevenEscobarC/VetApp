@@ -273,6 +273,26 @@ class SupabaseMascotaRepository {
     }
   }
 
+  /// Marca la mascota como fallecida en [fecha], o quita la marca con null.
+  Future<void> marcarFallecida(String mascotaId, DateTime? fecha) async {
+    try {
+      await _client
+          .from('mascotas')
+          .update({
+            'fallecida_en': fecha == null ? null : _formatoIso.format(fecha),
+          })
+          .eq('id', mascotaId)
+          .select('id')
+          .single();
+    } on PostgrestException catch (e) {
+      throw MascotaFailure(_messageFor(e), limite: limitePlanDe(e));
+    } catch (_) {
+      throw const MascotaFailure(
+        'No pudimos guardar los datos. Intenta de nuevo.',
+      );
+    }
+  }
+
   /// Una sola mascota por [id], con el mismo embed de dueño que [buscar] —
   /// usada por `mascotaProvider` (ficha, Plan 08).
   Future<Mascota> obtener(String id) async {
@@ -355,6 +375,10 @@ class SupabaseMascotaRepository {
           : DateTime.parse(fechaNacimiento),
       fotoPath: row['foto_path'] as String?,
       duenoNombre: clientes?['nombre'] as String?,
+      fallecidaEn: switch (row['fallecida_en']) {
+        final String s => DateTime.parse(s),
+        _ => null,
+      },
     );
   }
 
@@ -380,6 +404,10 @@ class SupabaseMascotaRepository {
       case '23503':
         return 'El dueño seleccionado no existe en tu clínica.';
       case '23514':
+        if (e.message.contains('fallecimiento')) {
+          return 'Revisa la fecha: no puede ser futura ni anterior al '
+              'nacimiento.';
+        }
         return 'Revisa los datos ingresados.';
       case 'PGRST116':
         return 'No encontramos la mascota.';

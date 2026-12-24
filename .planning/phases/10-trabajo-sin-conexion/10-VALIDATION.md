@@ -12,7 +12,7 @@ updated: 2026-12-23
 | `flutter test` completo | ✅ | 2736 pruebas; después se agregaron 4 más, en verde |
 | Smoke en Postgres 17 local | ✅ | 385 comprobaciones; aislado de la fase, 15 |
 | Delta aplicado en producción | ✅ | Las 4 funciones coinciden con `schema.sql`; `anon` no puede ejecutarlas |
-| Smoke completo en producción | ⏳ | Se corre después de subir este commit |
+| Smoke completo en producción | ⏳ | Espera el inicio de sesión del usuario en el panel de Supabase |
 | APK de depuración | ✅ | Compila con el manifiesto y las reglas de respaldo nuevas |
 | Revisión visual y de fallos silenciosos | ✅ | Hallazgos corregidos, salvo los límites del SUMMARY |
 | QA en Android (emulador o celular) | ❌ Pendiente | El emulador no arranca hasta un reinicio real de Windows |

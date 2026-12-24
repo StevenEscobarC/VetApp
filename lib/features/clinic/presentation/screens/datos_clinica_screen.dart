@@ -138,6 +138,7 @@ class _SoloLectura extends StatelessWidget {
         fila('Teléfono', clinica.telefono),
         if (clinica.horario != null)
           fila('Horario de atención', clinica.horario!),
+        if (clinica.comoPagar != null) fila('Cómo pagar', clinica.comoPagar!),
         const _TituloDirectorio(),
         const SizedBox(height: AppSpacing.sm),
         // Deshabilitado (onChanged null) pero con su valor: solo el
@@ -173,6 +174,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
   late final TextEditingController _telefono;
   late final TextEditingController _nit;
   late final TextEditingController _horario;
+  late final TextEditingController _comoPagar;
   late Clinica _actual;
   late bool _visible;
   Uint8List? _preview;
@@ -192,6 +194,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
     _telefono = TextEditingController(text: _actual.telefono);
     _nit = TextEditingController(text: _nitParaMostrar(_actual.nit));
     _horario = TextEditingController(text: _actual.horario ?? '');
+    _comoPagar = TextEditingController(text: _actual.comoPagar ?? '');
     _visible = _actual.visibleEnDirectorio;
   }
 
@@ -203,6 +206,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
     _telefono.dispose();
     _nit.dispose();
     _horario.dispose();
+    _comoPagar.dispose();
     super.dispose();
   }
 
@@ -262,6 +266,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
             nit: nit.valor,
             visibleEnDirectorio: _visible,
             horario: _horario.text,
+            comoPagar: _comoPagar.text,
           );
       messenger.showSnackBar(
         const SnackBar(content: Text('Datos de la clínica guardados')),
@@ -271,6 +276,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         _actual = nueva;
         _nit.text = _nitParaMostrar(nueva.nit);
         _horario.text = nueva.horario ?? '';
+        _comoPagar.text = nueva.comoPagar ?? '';
         _visible = nueva.visibleEnDirectorio;
         _preview = null;
         _quitar = false;
@@ -428,6 +434,20 @@ class _FormularioState extends ConsumerState<_Formulario> {
           ],
           helperText: 'Aparece en tus cotizaciones y cuentas de cobro.',
           errorText: _errorNit,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppTextField(
+          label: 'Cómo pagar (opcional)',
+          controller: _comoPagar,
+          hintText:
+              'Llave Bre-B, Nequi o cuenta de ahorros y a nombre de quién',
+          helperText:
+              'Aparece en tus cuentas de cobro pendientes y en el mensaje de '
+              'WhatsApp.',
+          maxLength: 300,
+          maxLines: 4,
+          mostrarContador: true,
+          textCapitalization: TextCapitalization.sentences,
         ),
         const SizedBox(height: AppSpacing.lg),
         const _TituloDirectorio(),

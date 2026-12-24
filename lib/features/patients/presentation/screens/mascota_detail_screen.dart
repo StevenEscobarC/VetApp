@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/data/clock_provider.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/colores_tema.dart';
 import '../../../../core/utils/captura_foto.dart';
 import '../../../../core/utils/formato.dart';
+import '../../../../core/utils/zona_bogota.dart';
 import '../../../../core/widgets/app_bar/app_top_bar.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
@@ -70,9 +72,7 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
     if (_exportando) return;
     setState(() => _exportando = true);
     try {
-      final mascota = await ref.read(
-        mascotaProvider(widget.mascotaId).future,
-      );
+      final mascota = await ref.read(mascotaProvider(widget.mascotaId).future);
       final consultas = await ref.read(
         consultasProvider(widget.mascotaId).future,
       );
@@ -179,6 +179,76 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
     );
   }
 
+  /// Marca (con fecha y confirmación) o quita la marca de fallecida.
+  Future<void> _cambiarFallecida(Mascota mascota) async {
+    if (!await asegurarEscritura(
+      context,
+      ref,
+      plan: ref.read(miPlanProvider).value,
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    DateTime? fecha;
+    if (!mascota.fallecida) {
+      final hoy = aBogota(ref.read(clockProvider)());
+      final ultimo = DateTime(hoy.year, hoy.month, hoy.day);
+      fecha = await showDatePicker(
+        context: context,
+        initialDate: ultimo,
+        firstDate: mascota.fechaNacimiento ?? DateTime(2000),
+        lastDate: ultimo,
+        helpText: 'Fecha de fallecimiento',
+      );
+      if (fecha == null || !mounted) return;
+    }
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: Text(
+          fecha == null
+              ? '¿Quitar la marca de fallecida?'
+              : '¿Marcar a ${mascota.nombre} como fallecida?',
+        ),
+        content: Text(
+          fecha == null
+              ? 'Volverá a recibir avisos de vacunas y podrás agendarle citas.'
+              : 'Fecha: ${formatearFecha(fecha)}. No tendrá más avisos de '
+                    'vacunas ni citas nuevas. Su historia se conserva. Si '
+                    'tiene citas pendientes, cancélalas en la agenda.',
+        ),
+        actions: [
+          AppButton(
+            label: 'Volver',
+            variant: AppButtonVariant.text,
+            expand: false,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+          AppButton(
+            label: fecha == null ? 'Quitar marca' : 'Marcar',
+            expand: false,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !mounted) return;
+    final refrescar = ref.read(refrescarFichasProvider);
+    try {
+      await ref
+          .read(mascotaRepositoryProvider)
+          .marcarFallecida(widget.mascotaId, fecha);
+      refrescar.trasEditarMascota(mascota);
+    } on MascotaFailure catch (e) {
+      if (!mounted || await manejarLimitePlan(context, ref, e)) return;
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final mascotaAsync = ref.watch(mascotaProvider(widget.mascotaId));
@@ -246,7 +316,8 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
               textAlign: TextAlign.center,
             ),
           ),
-          CarneBadge(mascotaId: widget.mascotaId, rutaBase: rutaBase),
+          if (!mascota.fallecida)
+            CarneBadge(mascotaId: widget.mascotaId, rutaBase: rutaBase),
           const SizedBox(height: AppSpacing.lg),
           _controlEscritura(
             puedeEscribir: puedeEscribir,
@@ -278,6 +349,8 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
                 : '${formatearFecha(fechaNacimiento)} · '
                       '${formatearEdad(mascota.edadEnAnios)}',
           ),
+          if (mascota.fallecidaEn case final f?)
+            _FichaRow(label: 'Falleció', valor: formatearFecha(f)),
           _FichaRow(
             label: 'Dueño',
             valor: mascota.duenoNombre ?? 'Sin registrar',
@@ -322,32 +395,43 @@ class _MascotaDetailScreenState extends ConsumerState<MascotaDetailScreen> {
           const SizedBox(height: AppSpacing.lg),
           CarneResumenSection(mascotaId: widget.mascotaId, rutaBase: rutaBase),
           const SizedBox(height: AppSpacing.sm),
-          // `go` (no push): el destino vive en la rama Agenda del shell y,
-          // al guardar, el formulario regresa a la AgendaScreen (D-07).
+          if (!mascota.fallecida)
+            // `go` (no push): el destino vive en la rama Agenda del shell y,
+            // al guardar, el formulario regresa a la AgendaScreen (D-07).
+            _controlEscritura(
+              puedeEscribir: puedeEscribir,
+              label: 'Agendar cita',
+              icono: Icons.event_outlined,
+              variante: AppButtonVariant.outline,
+              accion: () async {
+                if (!await asegurarEscritura(
+                  context,
+                  ref,
+                  plan: ref.read(miPlanProvider).value,
+                )) {
+                  return;
+                }
+                if (!context.mounted) return;
+                context.go(
+                  Uri(
+                    path: '/agenda/nueva',
+                    queryParameters: {
+                      'clienteId': mascota.duenoId,
+                      'mascotaId': mascota.id,
+                    },
+                  ).toString(),
+                );
+              },
+            ),
+          const SizedBox(height: AppSpacing.sm),
           _controlEscritura(
             puedeEscribir: puedeEscribir,
-            label: 'Agendar cita',
-            icono: Icons.event_outlined,
-            variante: AppButtonVariant.outline,
-            accion: () async {
-              if (!await asegurarEscritura(
-                context,
-                ref,
-                plan: ref.read(miPlanProvider).value,
-              )) {
-                return;
-              }
-              if (!context.mounted) return;
-              context.go(
-                Uri(
-                  path: '/agenda/nueva',
-                  queryParameters: {
-                    'clienteId': mascota.duenoId,
-                    'mascotaId': mascota.id,
-                  },
-                ).toString(),
-              );
-            },
+            label: mascota.fallecida
+                ? 'Quitar marca de fallecida'
+                : 'Marcar como fallecida',
+            icono: mascota.fallecida ? Icons.undo : Icons.event_busy_outlined,
+            variante: AppButtonVariant.text,
+            accion: () => _cambiarFallecida(mascota),
           ),
         ],
       ),

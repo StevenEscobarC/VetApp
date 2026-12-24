@@ -15,6 +15,7 @@ import '../../domain/autor_consulta.dart';
 import '../../domain/entities/consulta.dart';
 import '../../domain/formato_consulta.dart';
 import '../providers/consultas_providers.dart';
+import 'formula_boton.dart';
 
 /// Línea de tiempo de historia clínica (HIST-02) en la ficha del paciente:
 /// más reciente primero, ordenada de forma defensiva por [Consulta.fecha]
@@ -273,6 +274,7 @@ class _ConsultaCardState extends State<_ConsultaCard> {
               : null,
         ),
       ),
+      FormulaBoton(consulta: consulta),
       if (widget.duenoId case final duenoId?
           when consulta.subida == SubidaConsulta.hecha) ...[
         const SizedBox(height: AppSpacing.sm),

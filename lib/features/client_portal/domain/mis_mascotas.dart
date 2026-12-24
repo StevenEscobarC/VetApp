@@ -51,6 +51,7 @@ class MascotaCliente {
     required this.especie,
     this.raza,
     this.fechaNacimiento,
+    this.fallecidaEn,
   });
 
   final String id;
@@ -59,12 +60,19 @@ class MascotaCliente {
   final String? raza;
   final DateTime? fechaNacimiento;
 
+  /// Día en que falleció; null si vive.
+  final DateTime? fallecidaEn;
+
   factory MascotaCliente.desdeJson(Map<String, dynamic> j) => MascotaCliente(
     id: j['id'] as String,
     nombre: (j['nombre'] as String?) ?? '',
     especie: (j['especie'] as String?) ?? '',
     raza: _textoONull(j['raza']),
     fechaNacimiento: switch (j['fecha_nacimiento']) {
+      final String s when s.isNotEmpty => DateTime.parse(s),
+      _ => null,
+    },
+    fallecidaEn: switch (j['fallecida_en']) {
       final String s when s.isNotEmpty => DateTime.parse(s),
       _ => null,
     },

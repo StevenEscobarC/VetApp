@@ -40,6 +40,7 @@ class FakeClinicaRepository implements SupabaseClinicaRepository {
     String? logoPath,
     String? nit,
     String? horario,
+    String? comoPagar,
   }) async {
     llamadasActualizar.add({
       'nombre': nombre,
@@ -50,6 +51,7 @@ class FakeClinicaRepository implements SupabaseClinicaRepository {
       'nit': nit,
       'visibleEnDirectorio': visibleEnDirectorio,
       'horario': horario,
+      'comoPagar': comoPagar,
     });
     if (error != null) throw error!;
     final h = horario?.trim();
@@ -63,6 +65,7 @@ class FakeClinicaRepository implements SupabaseClinicaRepository {
       nit: nit,
       visibleEnDirectorio: visibleEnDirectorio,
       horario: (h == null || h.isEmpty) ? null : h,
+      comoPagar: comoPagar,
     );
     return clinica;
   }

@@ -410,6 +410,9 @@ String mensajeErrorCita(PostgrestException e, {bool estado = false}) {
       if (m.contains('no se puede cambiar el cliente')) {
         return 'No se puede cambiar el cliente de una cita.';
       }
+      if (m.contains('fallecida')) {
+        return 'Esta mascota está marcada como fallecida.';
+      }
       if (m.contains('domicilio')) {
         return 'Escribe la dirección para la visita a domicilio.';
       }

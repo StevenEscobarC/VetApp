@@ -25,6 +25,7 @@ String mensajeCobroWhatsApp({
   required bool esCotizacion,
   bool pagada = false,
   DateTime? validaHasta,
+  String? comoPagar,
 }) {
   final firma = _firmaCobro(veterinario, clinica);
   final total = formatearCop(totalCop);
@@ -45,6 +46,8 @@ String mensajeCobroWhatsApp({
   }
 
   final atencion = m == null ? '' : ', por la atención de $m';
+  final p = blancoANull(comoPagar?.trim());
+  final pago = p == null ? '' : ' Cómo pagar: $p${p.endsWith('.') ? '' : '.'}';
   return 'Hola, $cliente. Le compartimos la cuenta de cobro $numero de '
-      '$clinica por $total$atencion. Quedamos atentos a su pago. — $firma';
+      '$clinica por $total$atencion.$pago Quedamos atentos a su pago. — $firma';
 }

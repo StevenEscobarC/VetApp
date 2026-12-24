@@ -237,6 +237,10 @@ class AppTheme {
         }),
         dayForegroundColor: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
+          // Un día fuera del rango no se puede tocar: se ve atenuado.
+          if (states.contains(WidgetState.disabled)) {
+            return colorScheme.onSurface.withValues(alpha: 0.38);
+          }
           return selected ? colorScheme.onPrimary : colorScheme.onSurface;
         }),
         todayForegroundColor: WidgetStateProperty.resolveWith((states) {

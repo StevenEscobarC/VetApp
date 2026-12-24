@@ -16,6 +16,7 @@ class Clinica {
     this.nit,
     this.visibleEnDirectorio = true,
     this.horario,
+    this.comoPagar,
   });
 
   factory Clinica.desdeJson(Map<String, dynamic> json) {
@@ -32,6 +33,7 @@ class Clinica {
       nit: (nit == null || nit.isEmpty) ? null : nit,
       visibleEnDirectorio: json['visible_en_directorio'] as bool? ?? false,
       horario: (horario == null || horario.trim().isEmpty) ? null : horario,
+      comoPagar: json['como_pagar'] as String?,
     );
   }
 
@@ -44,6 +46,10 @@ class Clinica {
   final String? nit;
   final bool visibleEnDirectorio;
   final String? horario;
+
+  /// Instrucciones de pago (llave, cuenta) que salen en la cuenta de cobro
+  /// pendiente. Nunca se publican en el directorio.
+  final String? comoPagar;
 
   /// [quitarLogo] permite poner [logoPath] en null (copyWith no distingue
   /// "no cambiar" de "null" por sí solo).
@@ -68,6 +74,7 @@ class Clinica {
       nit: nit ?? this.nit,
       visibleEnDirectorio: visibleEnDirectorio ?? this.visibleEnDirectorio,
       horario: horario ?? this.horario,
+      comoPagar: comoPagar,
     );
   }
 }

@@ -252,6 +252,7 @@ class ClinicaCobroPdf {
     this.telefono,
     this.nit,
     this.logoPath,
+    this.comoPagar,
   });
 
   final String nombre;
@@ -260,6 +261,7 @@ class ClinicaCobroPdf {
   final String? telefono;
   final String? nit;
   final String? logoPath;
+  final String? comoPagar;
 }
 
 /// Respuesta de crear: [yaExistia] es `true` cuando la clave de idempotencia

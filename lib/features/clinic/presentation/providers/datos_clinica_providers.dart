@@ -46,6 +46,7 @@ class GuardarDatosClinica {
     bool quitarLogo = false,
     String? nit,
     String? horario,
+    String? comoPagar,
   }) async {
     if (nuevoLogo != null && nuevoLogo.length > kMaxBytesLogo) {
       throw const ClinicaFailure(
@@ -78,6 +79,7 @@ class GuardarDatosClinica {
             nit: nit,
             visibleEnDirectorio: visibleEnDirectorio,
             horario: horario,
+            comoPagar: comoPagar,
           );
     } on ClinicaFailure {
       if (subido != null) {

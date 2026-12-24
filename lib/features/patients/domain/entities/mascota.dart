@@ -45,6 +45,7 @@ class Mascota {
     this.fechaNacimiento,
     this.fotoPath,
     this.duenoNombre,
+    this.fallecidaEn,
   });
 
   final String id;
@@ -60,9 +61,16 @@ class Mascota {
   /// `SupabaseMascotaRepository.porCliente`'s join con `clientes`).
   final String? duenoNombre;
 
+  /// Día en que falleció; null si vive. La historia se conserva, pero no
+  /// recibe avisos de vacunas ni citas nuevas (lo aplica el servidor).
+  final DateTime? fallecidaEn;
+
+  bool get fallecida => fallecidaEn != null;
+
+  /// Años completos; si falleció, los que tenía ese día.
   int? get edadEnAnios {
     if (fechaNacimiento == null) return null;
-    final now = DateTime.now();
+    final now = fallecidaEn ?? DateTime.now();
     var edad = now.year - fechaNacimiento!.year;
     if (now.month < fechaNacimiento!.month ||
         (now.month == fechaNacimiento!.month &&
@@ -88,5 +96,6 @@ class Mascota {
     fechaNacimiento: fechaNacimiento ?? this.fechaNacimiento,
     fotoPath: fotoPath ?? this.fotoPath,
     duenoNombre: duenoNombre,
+    fallecidaEn: fallecidaEn,
   );
 }

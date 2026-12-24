@@ -194,7 +194,8 @@ class _SolicitudCitaScreenState extends ConsumerState<SolicitudCitaScreen> {
     } else {
       final mascotas = [
         for (final g in grupos)
-          if (g.clinica.id == widget.clinicaId) ...g.mascotas,
+          if (g.clinica.id == widget.clinicaId)
+            ...g.mascotas.where((m) => m.fallecidaEn == null),
       ];
       cuerpo = mascotas.isEmpty
           ? _Bloque(child: _SinMascotas(clinica: detalle.clinica))

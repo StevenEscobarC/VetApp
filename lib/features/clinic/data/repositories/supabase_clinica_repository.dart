@@ -17,7 +17,7 @@ class SupabaseClinicaRepository {
   /// horario del directorio, D-05).
   static const columnasClinica =
       'id, nombre, ciudad, direccion, telefono, logo_path, nit, '
-      'visible_en_directorio, horario';
+      'visible_en_directorio, horario, como_pagar';
 
   Future<Clinica> miClinica(String clinicaId) async {
     try {
@@ -41,6 +41,7 @@ class SupabaseClinicaRepository {
     String? logoPath,
     String? nit,
     String? horario,
+    String? comoPagar,
   }) => {
     'p_nombre': nombre.trim(),
     'p_ciudad': ciudad.trim(),
@@ -54,6 +55,7 @@ class SupabaseClinicaRepository {
     // llamador los omite. Horario en blanco -> null, que lo borra.
     'p_visible_en_directorio': visibleEnDirectorio,
     'p_horario': blancoANull(horario?.trim()),
+    'p_como_pagar': blancoANull(comoPagar?.trim()),
   };
 
   /// Reemplazo completo: [logoPath] con la ruta actual la conserva, null la
@@ -67,6 +69,7 @@ class SupabaseClinicaRepository {
     String? logoPath,
     String? nit,
     String? horario,
+    String? comoPagar,
   }) async {
     try {
       final r = await _client.rpc(
@@ -80,6 +83,7 @@ class SupabaseClinicaRepository {
           nit: nit,
           visibleEnDirectorio: visibleEnDirectorio,
           horario: horario,
+          comoPagar: comoPagar,
         ),
       );
       return Clinica.desdeJson(Map<String, dynamic>.from(r as Map));

@@ -56,6 +56,7 @@ void main() {
       'p_nit',
       'p_visible_en_directorio',
       'p_horario',
+      'p_como_pagar',
     });
     expect(p['p_nombre'], 'Vet Sol');
     expect(p['p_ciudad'], 'Cali');
@@ -223,7 +224,7 @@ void main() {
       expect(p['p_visible_en_directorio'], isTrue);
       expect(p['p_horario'], isNull);
       expect(params(visible: false)['p_visible_en_directorio'], isFalse);
-      expect(p.length, 8);
+      expect(p.length, 9);
     });
 
     test('p_horario se recorta; en blanco -> null', () {

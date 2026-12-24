@@ -81,7 +81,10 @@ class FakeMascotaRepository implements SupabaseMascotaRepository {
   final List<(String, String)> busquedas = [];
 
   @override
-  Future<List<Mascota>> buscar(String query, {required String clinicaId}) async {
+  Future<List<Mascota>> buscar(
+    String query, {
+    required String clinicaId,
+  }) async {
     busquedas.add((query, clinicaId));
     if (error != null) throw error!;
     final q = query.trim().toLowerCase();
@@ -168,6 +171,28 @@ class FakeMascotaRepository implements SupabaseMascotaRepository {
     ));
     if (error != null) throw error!;
     return 'm-creada';
+  }
+
+  /// (id, fecha) de cada llamada a [marcarFallecida].
+  final List<(String, DateTime?)> fallecidas = [];
+
+  @override
+  Future<void> marcarFallecida(String mascotaId, DateTime? fecha) async {
+    if (error != null) throw error!;
+    fallecidas.add((mascotaId, fecha));
+    final i = mascotas.indexWhere((m) => m.id == mascotaId);
+    final m = mascotas[i];
+    mascotas[i] = Mascota(
+      id: m.id,
+      duenoId: m.duenoId,
+      clinicaId: m.clinicaId,
+      nombre: m.nombre,
+      especie: m.especie,
+      raza: m.raza,
+      fechaNacimiento: m.fechaNacimiento,
+      duenoNombre: m.duenoNombre,
+      fallecidaEn: fecha,
+    );
   }
 
   /// Edita una mascota existente (PAT-02) — nunca toca el historial de peso.

@@ -1265,4 +1265,48 @@ void main() {
       expect(find.textContaining('NUEVO COBRO'), findsNothing);
     });
   });
+
+  testWidgets('marcar como fallecida: fecha, confirmación y sin citas ni '
+      'avisos; se puede deshacer', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
+    final vacunas = FakeVacunaRepository(
+      carnes: {'m-1': _carneConEstado('m-1', EstadoCarne.alDia)},
+    );
+    await tester.pumpWidget(_appUnderTest(repo: repo, vacunas: vacunas));
+    await tester.pumpAndSettle();
+    expect(find.text('Agendar cita'), findsOneWidget);
+
+    await tester.tap(find.text('Marcar como fallecida'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(DatePickerDialog),
+            matching: find.byType(TextButton),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('¿Marcar a Rocky como fallecida?'), findsOneWidget);
+    expect(repo.fallecidas, isEmpty);
+    await tester.tap(find.text('Marcar'));
+    await tester.pumpAndSettle();
+
+    expect(repo.fallecidas.single.$1, 'm-1');
+    expect(repo.fallecidas.single.$2, isNotNull);
+    expect(find.text('Falleció'), findsOneWidget);
+    expect(find.text('Agendar cita'), findsNothing);
+    expect(find.text('Vacunas al día'), findsNothing);
+    expect(find.text('Historia clínica'), findsOneWidget);
+
+    await tester.tap(find.text('Quitar marca de fallecida'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quitar marca'));
+    await tester.pumpAndSettle();
+    expect(repo.fallecidas.last.$2, isNull);
+    expect(find.text('Agendar cita'), findsOneWidget);
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
+import '../../data/services/formula_pdf_service.dart';
 import '../../data/services/historia_clinica_pdf_service.dart';
 import '../../domain/consulta_failure.dart';
 
@@ -10,6 +11,10 @@ import '../../domain/consulta_failure.dart';
 /// `Provider` simple es suficiente (no necesita `autoDispose`).
 final historiaClinicaPdfServiceProvider = Provider<HistoriaClinicaPdfService>(
   (ref) => HistoriaClinicaPdfService(),
+);
+
+final formulaPdfServiceProvider = Provider<FormulaPdfService>(
+  (ref) => FormulaPdfService(),
 );
 
 /// Entrega los bytes de un PDF al share sheet nativo del sistema operativo

@@ -32,6 +32,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 8: Dashboard y Diseño Visual** - Resumen operativo real y diseño terracota/crema aplicado a toda la app
 - [x] **Phase 9: Directorio de Veterinarias** - El cliente explora, busca y califica las clínicas de la plataforma, con reseñas públicas (completed 2026-12-22)
 - [ ] **Phase 10: Trabajo sin conexión** - Consultar pacientes y registrar consultas sin señal; etapa 1 en código, falta la prueba en Android
+- [ ] **Phase 11: Mejoras de valor** - Mascota fallecida, cómo pagar y fórmula en PDF; en código, falta verlas en un dispositivo
 
 ## Phase Details
 
@@ -475,6 +476,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 8. Dashboard y Diseño Visual | 21/21 | Complete    | 2026-11-30 |
 | 9. Directorio de Veterinarias | 25/25 | Complete    | 2026-12-22 |
 | 10. Trabajo sin conexión | 1/1 | QA Android pendiente | - |
+| 11. Mejoras de valor | 1/1 | QA Android pendiente | - |
 
 ### Phase 9: Directorio de Veterinarias
 
@@ -537,3 +539,18 @@ Plans:
 Plans:
 
 - [x] 10-01 — Copia local, cola de consultas y servidor repetible (ver 10-01-SUMMARY.md)
+
+### Phase 11: Mejoras de valor
+
+**Goal:** El veterinario resuelve en la app tres situaciones diarias que antes quedaban por fuera: una mascota que fallece, decirle al dueño cómo pagar y entregar la fórmula.
+**Mode:** mvp
+**Depends on:** Phase 3 (historia clínica), Phase 5 (carné), Phase 7 (cobros)
+**Success Criteria** (what must be TRUE):
+
+  1. Una mascota fallecida conserva su historia, no genera avisos y no admite citas nuevas
+  2. La cuenta de cobro pendiente dice cómo pagar, en el PDF y en WhatsApp
+  3. Quien atendió puede compartir la fórmula en PDF sin exponer el diagnóstico
+
+Plans:
+
+- [x] 11-01 — Servidor, app y pruebas (ver 11-01-SUMMARY.md)

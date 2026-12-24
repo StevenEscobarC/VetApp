@@ -64,6 +64,7 @@ class _EnviarCobroSheetState extends ConsumerState<_EnviarCobroSheet> {
       esCotizacion: c.esCotizacion,
       pagada: c.pagada,
       validaHasta: c.validaHasta,
+      comoPagar: clinica.comoPagar,
     );
   }
 

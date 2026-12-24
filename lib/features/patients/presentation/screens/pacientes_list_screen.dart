@@ -171,7 +171,9 @@ class _PacientesBody extends ConsumerWidget {
           final mascota = visibles[index];
           final partesSecundarias = [
             if (mascota.raza != null && mascota.raza!.isNotEmpty) mascota.raza!,
-            if (formatearEdad(mascota.edadEnAnios).isNotEmpty)
+            if (mascota.fallecida)
+              'Falleció'
+            else if (formatearEdad(mascota.edadEnAnios).isNotEmpty)
               formatearEdad(mascota.edadEnAnios),
           ];
           final secundaria = partesSecundarias.isEmpty

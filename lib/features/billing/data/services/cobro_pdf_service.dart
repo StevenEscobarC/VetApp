@@ -8,7 +8,7 @@ import '../../../../core/utils/formato.dart';
 import '../../../../core/utils/formato_hora.dart';
 import '../../../../core/utils/zona_bogota.dart';
 import '../../../clinical_history/data/services/historia_clinica_pdf_service.dart'
-    show CargarFuentesPdf;
+    show CargarFuentesPdf, textoParaPdf;
 import '../../../vaccination/data/services/carne_pdf_service.dart'
     show
         CargarFuenteDisplayPdf,
@@ -152,6 +152,10 @@ class CobroPdfService {
       );
     } else {
       estado.add('Estado: Pendiente de pago');
+      final pagar = _lleno(clinica.comoPagar);
+      if (pagar != null) {
+        estado.add('Cómo pagar: ${textoParaPdf(pagar)}');
+      }
     }
 
     final autor = _lleno(c.autorNombre);

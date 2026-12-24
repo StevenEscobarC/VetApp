@@ -72,7 +72,8 @@ class SupabaseCobrosRepository {
         .select('id, numero')
         .inFilter('id', ids);
     final numeros = {
-      for (final f in _filas(r)) f['id'] as String: (f['numero'] as num).toInt(),
+      for (final f in _filas(r))
+        f['id'] as String: (f['numero'] as num).toInt(),
     };
     completarNumerosVinculados(filas, numeros);
     return filas;
@@ -336,6 +337,7 @@ class SupabaseCobrosRepository {
             telefono: c['telefono'] as String?,
             nit: c['nit'] as String?,
             logoPath: c['logo_path'] as String?,
+            comoPagar: c['como_pagar'] as String?,
           ),
         );
       }, 'No pudimos preparar el PDF. Intenta de nuevo.');
@@ -431,7 +433,8 @@ int? _numeroEmbed(Object? embed) =>
 @visibleForTesting
 List<String> idsVinculados(List<Map<String, dynamic>> filas) => {
   for (final f in filas) ...[
-    if (f['cotizacion_origen_id'] is String) f['cotizacion_origen_id'] as String,
+    if (f['cotizacion_origen_id'] is String)
+      f['cotizacion_origen_id'] as String,
     if (f['convertida_en_id'] is String) f['convertida_en_id'] as String,
   ],
 }.toList();

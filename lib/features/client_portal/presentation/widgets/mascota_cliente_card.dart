@@ -25,7 +25,10 @@ class MascotaClienteCard extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final especie = mascota.especieEtiqueta;
-    final edad = formatearEdad(mascota.edadEnAnios);
+    final fallecidaEn = mascota.fallecidaEn;
+    final edad = fallecidaEn == null
+        ? formatearEdad(mascota.edadEnAnios)
+        : 'Falleció el ${formatearFecha(fallecidaEn)}';
     final meta = edad.isEmpty ? especie : '$especie · $edad';
     final semantica = edad.isEmpty
         ? '${mascota.nombre}, $especie. Abre el carné de vacunas'

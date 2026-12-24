@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vetapp/features/clinical_history/data/services/historia_clinica_pdf_service.dart';
 import 'package:vetapp/features/clinical_history/domain/consulta_failure.dart';
+import 'package:vetapp/features/clinical_history/domain/entities/consulta.dart';
 
 import 'helpers/fake_consultas.dart';
 import 'helpers/fake_mascotas.dart';
@@ -136,5 +137,23 @@ void main() {
 
   test('los símbolos que la fuente no trae se escriben de otra forma', () {
     expect(textoParaPdf('5 μg ≈ 2 ♂ ♀ ✓ ñ'), '5 µg ~ 2 (macho) (hembra) sí ñ');
+  });
+
+  test('una consulta más larga que la hoja no rompe el PDF', () async {
+    final servicio = HistoriaClinicaPdfService(cargarFuentes: fuentesDePrueba);
+    final bytes = await servicio.generar(
+      mascota: mascotaRocky,
+      consultas: [
+        Consulta(
+          id: 'c',
+          mascotaId: 'm-1',
+          veterinarioId: 'v',
+          fecha: DateTime(2026, 5, 1),
+          diagnostico: 'x',
+          tratamiento: 'dosis larga ' * 900,
+        ),
+      ],
+    );
+    expect(bytes, isNotEmpty);
   });
 }
