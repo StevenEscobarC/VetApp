@@ -6,6 +6,7 @@ import {
   formatearFecha,
   edadTexto,
   etiquetaEstado,
+  eventoIcs,
   aplicoTexto,
   modeloVista,
 } from '../../public_carne/c/carne_logica.js';
@@ -93,6 +94,34 @@ test('modeloVista agrupa, ordena y toma el peor estado', () => {
   assert.equal(rabia.dosis[1].aplico, 'Aplicada en otra clínica');
   assert.equal(m.mascota.nombre, 'Firulais');
   assert.equal(m.mascota.edad, '1 año 6 meses');
+});
+
+test('solo la dosis vigente con fecha futura va al calendario', () => {
+  const m = modeloVista(base());
+  const fechas = Object.fromEntries(
+    m.grupos.map((g) => [g.nombre, g.dosis.map((d) => d.fechaCalendario)]),
+  );
+  assert.deepEqual(fechas, {
+    Parvovirus: [''],
+    Antiparasitario: ['2026-10-10'],
+    Rabia: ['2027-01-01', '', ''],
+  });
+});
+
+test('eventoIcs cruza el fin de mes y escapa el texto', () => {
+  const ics = eventoIcs({
+    mascota: 'Luna, la\r\nBEGIN:VEVENT',
+    biologico: 'Rabia; anual',
+    clinica: 'Vet Sol',
+    fecha: '2026-12-31',
+    creado: new Date('2026-10-01T10:20:30.123Z'),
+  });
+  const lineas = ics.split('\r\n');
+  assert.ok(lineas.includes('DTSTART;VALUE=DATE:20261231'));
+  assert.ok(lineas.includes('DTEND;VALUE=DATE:20270101'));
+  assert.ok(lineas.includes('DTSTAMP:20261001T102030Z'));
+  assert.ok(lineas.includes('SUMMARY:Rabia\\; anual de Luna\\, la BEGIN:VEVENT'));
+  assert.equal(lineas.filter((l) => l === 'BEGIN:VEVENT').length, 1);
 });
 
 test('modeloVista no expone claves fuera del contrato', () => {

@@ -2,7 +2,7 @@
 // textContent + setAttribute: ningun texto de la base de datos se interpreta
 // como HTML (T-05-16). El token se lee unicamente del fragmento (#) y viaja en
 // el cuerpo del POST (D-16).
-import { leerToken, modeloVista } from './carne_logica.js';
+import { eventoIcs, leerToken, modeloVista } from './carne_logica.js';
 
 const raiz = document.getElementById('carne');
 const cfg = window.CARNE_CONFIG || {};
@@ -90,7 +90,32 @@ function campo(dl, rotulo, valor) {
   dl.appendChild(fila);
 }
 
-function dosisCard(d) {
+function botonCalendario(d, biologico, modelo) {
+  const b = el('button', 'boton', 'Agregar al calendario');
+  b.setAttribute('type', 'button');
+  b.setAttribute('aria-label', `Agregar al calendario: ${biologico}, ${d.proxima}`);
+  b.addEventListener('click', () => {
+    const ics = eventoIcs({
+      mascota: modelo.mascota.nombre,
+      biologico,
+      clinica: modelo.clinica.nombre,
+      fecha: d.fechaCalendario,
+      creado: new Date(),
+    });
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    const a = el('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', 'recordatorio.ics');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Safari lee el archivo despues del clic.
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
+  return b;
+}
+
+function dosisCard(d, biologico, modelo) {
   const card = el('article', 'dosis' + (d.vigente ? '' : ' historial'));
   const dl = el('dl');
   campo(dl, 'Fecha de aplicación', d.fecha + (d.etiquetaDosis ? ' · ' + d.etiquetaDosis : ''));
@@ -104,6 +129,7 @@ function dosisCard(d) {
     fila.appendChild(chip(d.estado, d.estadoEtiqueta));
     card.appendChild(fila);
   }
+  if (d.fechaCalendario) card.appendChild(botonCalendario(d, biologico, modelo));
   if (d.externa) card.appendChild(el('span', 'etiqueta-externa', 'Otra clínica'));
   if (d.aplico) card.appendChild(el('p', 'etiqueta', d.aplico));
   return card;
@@ -180,7 +206,7 @@ function render(modelo) {
     for (const g of modelo.grupos) {
       const sec = el('section', 'grupo');
       sec.appendChild(el('h2', 'encabezado', g.nombre));
-      for (const d of g.dosis) sec.appendChild(dosisCard(d));
+      for (const d of g.dosis) sec.appendChild(dosisCard(d, g.nombre, modelo));
       raiz.appendChild(sec);
     }
   }
@@ -199,6 +225,13 @@ function render(modelo) {
       'p',
       'etiqueta tenue',
       'Este carné es informativo. Para trámites de viaje o certificados oficiales, solicite el documento firmado a su veterinario.',
+    ),
+  );
+  raiz.appendChild(
+    el(
+      'p',
+      'etiqueta tenue',
+      'Este carné lo comparte la veterinaria que aparece arriba, responsable de estos datos. Para corregirlos o cerrar el enlace, escríbale a ella.',
     ),
   );
   raiz.appendChild(pie());

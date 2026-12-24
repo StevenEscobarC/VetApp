@@ -56,7 +56,38 @@ export function aplicoTexto(d) {
 
 const PESO = { vencida: 0, proxima: 1, al_dia: 2, completo: 2 };
 const peso = (e) => (e in PESO ? PESO[e] : 2);
-const ESPECIE = { perro: 'Perro', gato: 'Gato', otro: 'Otro' };
+const ESPECIE = { perro: 'Perro', gato: 'Gato', caballo: 'Caballo', bovino: 'Bovino', otro: 'Otro' };
+
+const textoIcs = (s) => s.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+
+/** Evento de todo el dia, con aviso el dia anterior. `creado` es un Date. */
+export function eventoIcs({ mascota, biologico, clinica, fecha, creado }) {
+  const inicio = fecha.replaceAll('-', '');
+  const fin = new Date(`${fecha}T00:00:00Z`);
+  fin.setUTCDate(fin.getUTCDate() + 1);
+  const titulo = textoIcs(`${biologico} de ${mascota}`);
+  const sello = creado.toISOString().replace(/[-:]|\.\d+/g, '');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//VetApp//Carne//ES',
+    'BEGIN:VEVENT',
+    `UID:${creado.getTime()}-${inicio}@vetapp`,
+    `DTSTAMP:${sello}`,
+    `DTSTART;VALUE=DATE:${inicio}`,
+    `DTEND;VALUE=DATE:${fin.toISOString().slice(0, 10).replaceAll('-', '')}`,
+    `SUMMARY:${titulo}`,
+    ...(clinica ? [`DESCRIPTION:${textoIcs(`Pida la cita en ${clinica}.`)}`] : []),
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${titulo}`,
+    'TRIGGER:-PT15H',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+}
 
 const txt = (v) => (typeof v === 'string' ? v : '');
 
@@ -101,6 +132,11 @@ export function modeloVista(json) {
           vigente,
           etiquetaProxima: vigente ? txt(b.etiqueta_proxima) : '',
           proxima: vigente ? formatearFecha(b.proxima_fecha) : '',
+          // Solo una fecha por venir sirve en el calendario.
+          fechaCalendario:
+            vigente && formatearFecha(b.proxima_fecha) && hoy && txt(b.proxima_fecha) > hoy
+              ? b.proxima_fecha.slice(0, 10)
+              : '',
           estado: vigente ? estado : '',
           estadoEtiqueta: vigente ? etiquetaEstado(estado) : '',
         };
