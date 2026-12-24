@@ -16,6 +16,7 @@ import '../../../billing/presentation/cobros_rutas.dart';
 import '../../../patients/presentation/providers/mascotas_providers.dart';
 import '../../../plan/presentation/limite_plan_gate.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
+import '../../../offline/presentation/providers/offline_providers.dart';
 import '../../domain/consulta_failure.dart';
 import '../providers/consultas_providers.dart';
 
@@ -181,11 +182,21 @@ class _ConsultaFormScreenState extends ConsumerState<ConsultaFormScreen> {
           .read(mascotaProvider(widget.mascotaId))
           .value
           ?.duenoId;
-      final puedeCobrar = ref.read(puedeEscribirProvider) && duenoId != null;
+      final porSubir = (ref.read(pendientesProvider).value ?? const []).any(
+        (r) => r.id == consultaId,
+      );
+      // Un cobro necesita que la consulta ya exista en el servidor.
+      final puedeCobrar =
+          !porSubir && ref.read(puedeEscribirProvider) && duenoId != null;
       final mascotaId = widget.mascotaId;
       messenger.showSnackBar(
         SnackBar(
-          content: const Text('Consulta guardada'),
+          content: Text(
+            porSubir
+                ? 'Consulta guardada en este celular. Se sube cuando '
+                      'tengas la app abierta y con señal.'
+                : 'Consulta guardada',
+          ),
           duration: const Duration(seconds: 6),
           action: puedeCobrar
               ? SnackBarAction(

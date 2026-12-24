@@ -1,9 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/data/error_de_red.dart';
 import '../../../../core/data/limite_plan_postgrest.dart';
 import '../../../../core/errors/limite_plan.dart';
 import '../../../vaccination/domain/fecha_bd.dart';
@@ -11,6 +9,8 @@ import '../../domain/entities/movimiento_stock.dart';
 import '../../domain/entities/producto.dart';
 import '../../domain/inventario_failure.dart';
 import '../../domain/stock.dart';
+
+export '../../../../core/data/error_de_red.dart';
 
 const String kMensajeSinConexion =
     'Sin conexión. No se guardaron los cambios. Inténtalo de nuevo cuando tengas señal.';
@@ -319,15 +319,4 @@ String mensajeErrorInventario(PostgrestException e) {
       'Revisa los datos: las cantidades deben ser enteros válidos.',
     _ => 'No pudimos completar la operación. Intenta de nuevo.',
   };
-}
-
-/// Fallos de conectividad. `http.ClientException` se reconoce por tipo, así
-/// que cubre sus subclases privadas (`_ClientSocketException` de `IOClient`,
-/// el caso típico de "sin señal") y sobrevive a `--obfuscate`. Sin importar la
-/// librería de IO (el target web debe compilar), un `SocketException` suelto
-/// se reconoce porque su tipo contiene ese nombre. Lo comparten los
-/// repositorios de inventario y de cobros (una sola regla de red).
-bool esErrorDeRed(Object e) {
-  if (e is TimeoutException || e is http.ClientException) return true;
-  return e.runtimeType.toString().contains('SocketException');
 }

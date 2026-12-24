@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: completed
-stopped_at: "Phase 9 complete (25/25 plans, smoke 334 PASS, QA en emulador PASS, R1 omitido, signed off 2026-12-22) — next: auditar el milestone v1.0"
-last_updated: "2026-12-22T00:00:00.000Z"
-last_activity: "2026-12-22 -- Phase 9 closed (smoke 334 PASS, +2232 tests, usuario: Apruebo la Fase 9; R1 omitido)"
+status: verifying
+stopped_at: "Fase 10 (trabajo sin conexión) etapa 1 en código y en Supabase; falta QA en Android"
+last_updated: "2026-12-23T00:00:00.000Z"
+last_activity: "2026-12-23 -- Fase 10 etapa 1 (2740 pruebas, QA web con cortes de señal)"
 progress:
-  total_phases: 11
+  total_phases: 12
   completed_phases: 11
-  total_plans: 143
-  completed_plans: 143
-  percent: 100
+  total_plans: 144
+  completed_plans: 144
+  percent: 92
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-09-24)
 
 **Core value:** El veterinario puede llevar toda su consulta — pacientes, historia clínica, agenda — desde el celular, sin depender de un computador ni de una recepcionista.
-**Current focus:** Phase 9 complete — todas las fases del roadmap v1.0 cerradas; siguiente: auditoría del milestone
+**Current focus:** Phase 10 (trabajo sin conexión): falta la prueba en Android
 
 ## Current Position
 
-Phase: 09 (directorio de veterinarias) — COMPLETE
-Plan: 25 of 25 (17 originales + 8 de corrección)
-Status: Fase 9 cerrada y aprobada; el flujo con cuenta real de dueño (R1) se omitió por decisión del usuario
-Last activity: 2026-12-22 -- Phase 9 closed (smoke 334 PASS, +2232 tests, usuario: "Apruebo la Fase 9")
+Phase: 10 (trabajo sin conexión) — QA ANDROID PENDIENTE
+Plan: 1 of 1
+Status: Etapa 1 en código y en Supabase; falta probar en Android
+Last activity: 2026-12-23 -- Fase 10 etapa 1
 
-Progress: [██████████] 100% (11 de 11 fases completas)
+Progress: [█████████░] 92% (11 de 12 fases completas)
 
 ## Performance Metrics
 

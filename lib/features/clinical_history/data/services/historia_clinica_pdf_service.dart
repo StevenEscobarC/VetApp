@@ -9,17 +9,34 @@ import '../../domain/consulta_failure.dart';
 import '../../domain/entities/consulta.dart';
 import '../../domain/formato_consulta.dart';
 
-/// Carga las fuentes Unicode usadas por el PDF — inyectable para que los
-/// tests nunca disparen la descarga real (`PdfGoogleFonts` va sobre HTTPS
-/// en el primer uso). Mismo seam de test que [CapturadorFoto]
-/// (lib/core/utils/captura_foto.dart) y `capturadorFotoProvider`.
+/// Carga las fuentes del PDF — inyectable para que los tests usen otras.
+/// Figtree va incluida en la app (`google_fonts/`), así que el PDF se genera
+/// igual sin señal.
 typedef CargarFuentesPdf = Future<({pw.Font regular, pw.Font bold})> Function();
 
 Future<({pw.Font regular, pw.Font bold})> _cargarFuentesReales() async {
-  final regular = await PdfGoogleFonts.notoSansRegular();
-  final bold = await PdfGoogleFonts.notoSansBold();
+  final regular = await PdfGoogleFonts.figtreeRegular();
+  final bold = await PdfGoogleFonts.figtreeSemiBold();
   return (regular: regular, bold: bold);
 }
+
+/// Símbolos que un veterinario puede escribir y Figtree no trae: sin el
+/// cambio saldrían como un cuadro vacío en un documento clínico.
+const _sinGlifo = {
+  'μ': 'µ',
+  '≈': '~',
+  '♂': '(macho)',
+  '♀': '(hembra)',
+  'α': 'alfa',
+  'β': 'beta',
+  '✓': 'sí',
+};
+
+/// [texto] con cada símbolo sin glifo cambiado por su equivalente escrito.
+String textoParaPdf(String texto) => texto.replaceAllMapped(
+  RegExp('[${_sinGlifo.keys.join()}]'),
+  (m) => _sinGlifo[m[0]]!,
+);
 
 /// Genera el PDF de TODA la historia clínica de un paciente (HIST-03,
 /// D-04) — nunca una consulta individual: cada llamada a [generar]
@@ -95,7 +112,7 @@ class HistoriaClinicaPdfService {
       doc.addPage(
         pw.MultiPage(
           header: (context) => pw.Text(
-            'Historia clínica: ${mascota.nombre}',
+            textoParaPdf('Historia clínica: ${mascota.nombre}'),
             style: estiloBold.copyWith(fontSize: 16),
           ),
           footer: (context) => pw.Text(
@@ -134,7 +151,7 @@ class HistoriaClinicaPdfService {
                 pw.Text(entrada.fecha, style: estiloBold),
                 for (final seccion in entrada.secciones)
                   pw.Text(
-                    '${seccion.etiqueta}: ${seccion.valor}',
+                    textoParaPdf('${seccion.etiqueta}: ${seccion.valor}'),
                     style: estiloRegular,
                   ),
                 pw.Divider(),

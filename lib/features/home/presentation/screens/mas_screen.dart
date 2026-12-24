@@ -13,6 +13,8 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 import '../../../billing/presentation/cobros_rutas.dart';
 import '../../../inventory/presentation/inventario_routes.dart';
 import '../../../inventory/presentation/providers/inventario_providers.dart';
+import '../../../offline/presentation/providers/offline_providers.dart';
+import '../../../offline/presentation/widgets/aviso_conexion.dart';
 import '../../../plan/presentation/plan_textos.dart';
 import '../../../plan/presentation/providers/plan_providers.dart';
 import '../../../plan/presentation/widgets/plan_insignia.dart';
@@ -63,10 +65,59 @@ class _PillBajos extends StatelessWidget {
   }
 }
 
-/// Sign-out lives here (no confirmation dialog — out of scope per
-/// 01-UI-SPEC.md) so the human checkpoint in Plan 06 can switch accounts.
+/// Sign-out lives here (confirmation only when something is still waiting to
+/// be uploaded) so the human checkpoint in Plan 06 can switch accounts.
 class MasScreen extends ConsumerWidget {
   const MasScreen({super.key});
+
+  /// Se avisa antes de salir si eso deja al veterinario sin algo: registros sin
+  /// subir, o sin señal, porque la copia se borra y no podría volver a entrar.
+  Future<void> _cerrarSesion(BuildContext context, WidgetRef ref) async {
+    final sesion = ref.read(authProfileProvider.notifier);
+    final cola = ref.read(pendientesProvider);
+    final registros = cola.value ?? const [];
+    final rechazados = registros.where((r) => r.rechazado).length;
+    final esperan = registros.length - rechazados;
+    final avisos = [
+      if (cola.hasError)
+        'No pudimos revisar si te falta algo por subir. Mejor cierra y vuelve '
+            'a abrir la app antes de salir.',
+      if (rechazados > 0)
+        rechazados == 1
+            ? '1 registro no se pudo subir: revísalo antes de salir.'
+            : '$rechazados registros no se pudieron subir: revísalos antes de '
+                  'salir.',
+      if (esperan > 0)
+        '${textoPorSubir(esperan)}. Se conserva en este celular y se sube '
+            'cuando vuelvas a entrar aquí con esta misma cuenta. Si '
+            'desinstalas la app antes, se pierde.',
+      if (ref.read(conexionProvider).sinSenal)
+        'No tienes señal: se borran los pacientes guardados en este celular y '
+            'no podrás volver a entrar hasta tener conexión.',
+    ];
+    if (avisos.isNotEmpty) {
+      final si = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('¿Cerrar sesión ahora?'),
+          content: Text(avisos.join('\n\n')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Seguir aquí'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Cerrar sesión'),
+            ),
+          ],
+        ),
+      );
+      if (si != true) return;
+    }
+    await sesion.signOut();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -285,6 +336,26 @@ class MasScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             AppCard(
+              onTap: () => context.push(rutaSinConexion),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 56),
+                child: Row(
+                  children: [
+                    const Icon(Icons.cloud_off_outlined),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Trabajo sin conexión',
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(
               onTap: () => context.push('/mas/protocolos'),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 56),
@@ -308,7 +379,7 @@ class MasScreen extends ConsumerWidget {
               label: 'Cerrar sesión',
               icon: Icons.logout,
               variant: AppButtonVariant.outline,
-              onPressed: () => ref.read(authProfileProvider.notifier).signOut(),
+              onPressed: () => _cerrarSesion(context, ref),
             ),
           ],
         ),

@@ -159,6 +159,34 @@ class _ConsultaCardState extends State<_ConsultaCard> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          if (consulta.subida != SubidaConsulta.hecha) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  consulta.subida == SubidaConsulta.rechazada
+                      ? Icons.error_outline
+                      : Icons.cloud_upload_outlined,
+                  size: 16,
+                  color: ColoresTema.iconoAviso(context),
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    consulta.subida == SubidaConsulta.rechazada
+                        ? 'No se pudo subir. Revísala en Más, Trabajo sin '
+                              'conexión.'
+                        : 'Solo en este celular. Se sube con la app abierta y con '
+                              'señal.',
+                    style: textTheme.labelLarge?.copyWith(
+                      color: ColoresTema.textoAviso(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           if (_expandida) ..._detalle(textTheme, consulta),
           if (widget.mostrarAutor) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -245,7 +273,8 @@ class _ConsultaCardState extends State<_ConsultaCard> {
               : null,
         ),
       ),
-      if (widget.duenoId case final duenoId?) ...[
+      if (widget.duenoId case final duenoId?
+          when consulta.subida == SubidaConsulta.hecha) ...[
         const SizedBox(height: AppSpacing.sm),
         CobroVinculadoFila(
           consultaId: consulta.id,

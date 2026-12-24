@@ -9,7 +9,10 @@ import '../../domain/cierre_cuenta.dart';
 import 'cierre_cuenta_providers.dart';
 
 final authRepositoryProvider = Provider<SupabaseAuthRepository>((ref) {
-  return SupabaseAuthRepository(ref.watch(supabaseClientProvider));
+  return SupabaseAuthRepository(
+    ref.watch(sesionClientProvider),
+    datos: ref.watch(supabaseClientProvider),
+  );
 });
 
 /// Single long-lived subscription to gotrue's `onAuthStateChange`

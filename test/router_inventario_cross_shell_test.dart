@@ -269,7 +269,7 @@ void main() {
 
     testWidgets('sin bajos no hay pill', (tester) async {
       await _abrirMas(tester, inventario: FakeInventarioRepository());
-      expect(find.textContaining('bajo'), findsNothing);
+      expect(find.textContaining(RegExp(r'\bbajos?\b')), findsNothing);
       expect(find.byIcon(Icons.trending_down), findsNothing);
     });
 
@@ -288,7 +288,7 @@ void main() {
       final producto = productoDePrueba(id: 'a', cantidad: 2, minimo: 2);
       final repo = FakeInventarioRepository(productos: [producto]);
       await _abrirMas(tester, inventario: repo);
-      expect(find.textContaining('bajo'), findsNothing);
+      expect(find.textContaining(RegExp(r'\bbajos?\b')), findsNothing);
 
       await _container(tester)
           .read(inventarioActionsProvider)

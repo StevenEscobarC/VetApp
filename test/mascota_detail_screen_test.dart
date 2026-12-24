@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetapp/core/errors/limite_plan.dart';
 import 'package:vetapp/core/utils/captura_foto.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
@@ -153,9 +154,7 @@ Widget _appUnderTest({
               GoRoute(
                 path: 'consultas/nueva',
                 builder: (_, state) => formularioReal
-                    ? ConsultaFormScreen(
-                        mascotaId: state.pathParameters['id']!,
-                      )
+                    ? ConsultaFormScreen(mascotaId: state.pathParameters['id']!)
                     : Text('FORM CONSULTA ${state.pathParameters['id']}'),
               ),
             ],
@@ -185,10 +184,7 @@ Widget _appUnderTest({
       vacunaRepositoryProvider.overrideWithValue(
         vacunas ??
             FakeVacunaRepository(
-              carnes: {
-                'm-1': _carneVacia('m-1'),
-                'm-2': _carneVacia('m-2'),
-              },
+              carnes: {'m-1': _carneVacia('m-1'), 'm-2': _carneVacia('m-2')},
             ),
       ),
       mascotaFotoDatasourceProvider.overrideWithValue(
@@ -212,6 +208,9 @@ Widget _appUnderTest({
 }
 
 void main() {
+  // Registrar una consulta la escribe antes en el celular.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets('sin dosis: sección Carné vacía y sin insignia', (tester) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1.0;
@@ -309,9 +308,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(
-          'nueva-cita clienteId=${mascotaRocky.duenoId}&mascotaId=m-1',
-        ),
+        find.text('nueva-cita clienteId=${mascotaRocky.duenoId}&mascotaId=m-1'),
         findsOneWidget,
       );
     },
@@ -462,30 +459,27 @@ void main() {
     expect(find.text('FICHA CLIENTE c-1'), findsOneWidget);
   });
 
-  testWidgets(
-    "muestra 'Historia clínica', demota 'Editar' a outline, y 'Nueva "
-    "consulta' es el único botón primario de la ficha",
-    (tester) async {
-      final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
-      await tester.pumpWidget(_appUnderTest(repo: repo));
-      await tester.pumpAndSettle();
+  testWidgets("muestra 'Historia clínica', demota 'Editar' a outline, y 'Nueva "
+      "consulta' es el único botón primario de la ficha", (tester) async {
+    final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
+    await tester.pumpWidget(_appUnderTest(repo: repo));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Historia clínica'), findsOneWidget);
+    expect(find.text('Historia clínica'), findsOneWidget);
 
-      final editar = tester.widget<AppButton>(
-        find.widgetWithText(AppButton, 'Editar'),
-      );
-      expect(editar.variant, AppButtonVariant.outline);
+    final editar = tester.widget<AppButton>(
+      find.widgetWithText(AppButton, 'Editar'),
+    );
+    expect(editar.variant, AppButtonVariant.outline);
 
-      final botonesPrimarios = tester
-          .widgetList<AppButton>(find.byType(AppButton))
-          .where((b) => b.variant == AppButtonVariant.primary);
-      expect(botonesPrimarios, hasLength(1));
-      expect(botonesPrimarios.single.label, 'Nueva consulta');
+    final botonesPrimarios = tester
+        .widgetList<AppButton>(find.byType(AppButton))
+        .where((b) => b.variant == AppButtonVariant.primary);
+    expect(botonesPrimarios, hasLength(1));
+    expect(botonesPrimarios.single.label, 'Nueva consulta');
 
-      expect(find.text('Grabar nota de voz'), findsNothing);
-    },
-  );
+    expect(find.text('Grabar nota de voz'), findsNothing);
+  });
 
   testWidgets(
     "tocar 'Nueva consulta' navega al formulario de consulta para esa "
@@ -591,25 +585,22 @@ void main() {
     },
   );
 
-  testWidgets(
-    'las tarjetas de consulta empiezan colapsadas: sin Anamnesis ni '
-    'Tratamiento visibles, con el chevron hacia abajo',
-    (tester) async {
-      final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
-      final consultaRepo = FakeConsultaRepository(consultas: consultasRocky);
-      await tester.pumpWidget(
-        _appUnderTest(repo: repo, consultaRepo: consultaRepo),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('las tarjetas de consulta empiezan colapsadas: sin Anamnesis ni '
+      'Tratamiento visibles, con el chevron hacia abajo', (tester) async {
+    final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
+    final consultaRepo = FakeConsultaRepository(consultas: consultasRocky);
+    await tester.pumpWidget(
+      _appUnderTest(repo: repo, consultaRepo: consultaRepo),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.text('Anamnesis'), findsNothing);
-      expect(find.text('Tratamiento'), findsNothing);
-      expect(
-        find.byIcon(Icons.keyboard_arrow_down),
-        findsNWidgets(consultasRocky.length),
-      );
-    },
-  );
+    expect(find.text('Anamnesis'), findsNothing);
+    expect(find.text('Tratamiento'), findsNothing);
+    expect(
+      find.byIcon(Icons.keyboard_arrow_down),
+      findsNWidgets(consultasRocky.length),
+    );
+  });
 
   testWidgets(
     'expandir la tarjeta de Otitis muestra el registro completo con signos '
@@ -674,10 +665,7 @@ void main() {
       // for its own blank fields (e.g. "Fecha de nacimiento"), which is
       // unrelated to this card.
       expect(
-        find.descendant(
-          of: timeline,
-          matching: find.text('Sin registrar'),
-        ),
+        find.descendant(of: timeline, matching: find.text('Sin registrar')),
         findsNWidgets(2),
       );
       expect(find.textContaining('Peso:'), findsNothing);
@@ -1024,30 +1012,31 @@ void main() {
       expect(fotos.uploads, isEmpty);
     });
 
-    testWidgets('"Elegir de galería" en solo lectura abre la hoja y no captura', (
-      tester,
-    ) async {
-      pantallaAlta(tester);
-      var capturas = 0;
-      final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
-      await tester.pumpWidget(
-        _appUnderTest(
-          repo: repo,
-          plan: planSoloLectura,
-          capturador: (context, fuente) async {
-            capturas++;
-            return kFotoPrueba;
-          },
-        ),
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      '"Elegir de galería" en solo lectura abre la hoja y no captura',
+      (tester) async {
+        pantallaAlta(tester);
+        var capturas = 0;
+        final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
+        await tester.pumpWidget(
+          _appUnderTest(
+            repo: repo,
+            plan: planSoloLectura,
+            capturador: (context, fuente) async {
+              capturas++;
+              return kFotoPrueba;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Elegir de galería'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Elegir de galería'));
+        await tester.pumpAndSettle();
 
-      expect(find.text(hoja), findsOneWidget);
-      expect(capturas, 0);
-    });
+        expect(find.text(hoja), findsOneWidget);
+        expect(capturas, 0);
+      },
+    );
 
     testWidgets('Exportar historia clínica a PDF sigue funcionando', (
       tester,
@@ -1211,42 +1200,39 @@ void main() {
       },
     );
 
-    testWidgets(
-      'guardar una consulta y tocar "Cobrar" en el snackbar abre el '
-      'formulario ligado a la consulta nueva',
-      (tester) async {
-        pantallaAlta(tester);
-        final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
-        final consultaRepo = FakeConsultaRepository(idResultado: 'con-55');
-        await tester.pumpWidget(
-          _appUnderTest(
-            repo: repo,
-            consultaRepo: consultaRepo,
-            formularioReal: true,
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('guardar una consulta y tocar "Cobrar" en el snackbar abre el '
+        'formulario ligado a la consulta nueva', (tester) async {
+      pantallaAlta(tester);
+      final repo = FakeMascotaRepository(mascotas: [mascotaRocky]);
+      final consultaRepo = FakeConsultaRepository(idResultado: 'con-55');
+      await tester.pumpWidget(
+        _appUnderTest(
+          repo: repo,
+          consultaRepo: consultaRepo,
+          formularioReal: true,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('Nueva consulta'));
-        await tester.tap(find.text('Nueva consulta'));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextFormField).at(0), 'Otitis');
-        await tester.enterText(find.byType(TextFormField).at(1), 'Gotas');
-        await tester.pump();
-        await tester.ensureVisible(find.text('Guardar consulta'));
-        await tester.tap(find.text('Guardar consulta'));
-        await tester.pump();
-        await tester.pump();
-        await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Nueva consulta'));
+      await tester.tap(find.text('Nueva consulta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(0), 'Otitis');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Gotas');
+      await tester.pump();
+      await tester.ensureVisible(find.text('Guardar consulta'));
+      await tester.tap(find.text('Guardar consulta'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(SnackBarAction, 'Cobrar'));
-        await tester.pumpAndSettle();
-        final query = queryDestino(tester);
-        expect(query['clienteId'], 'c-1');
-        expect(query['mascotaId'], 'm-1');
-        expect(query['consultaId'], 'con-55');
-      },
-    );
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Cobrar'));
+      await tester.pumpAndSettle();
+      final query = queryDestino(tester);
+      expect(query['clienteId'], 'c-1');
+      expect(query['mascotaId'], 'm-1');
+      expect(query['consultaId'], 'con-55');
+    });
 
     testWidgets('solo lectura: "Cobrar" de la consulta lleva candado', (
       tester,

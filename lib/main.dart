@@ -8,6 +8,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_spacing.dart';
 import 'core/theme/app_theme.dart';
 import 'features/appointments/presentation/providers/recordatorios_providers.dart';
+import 'features/offline/presentation/providers/sincronizacion_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,8 @@ class VetApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     // Mantiene los recordatorios sincronizados durante toda la sesión.
     ref.watch(recordatoriosSyncProvider);
+    // Sube lo registrado sin señal y mantiene la copia del celular.
+    ref.watch(sincronizacionOfflineProvider);
     return MaterialApp.router(
       title: 'VetApp',
       debugShowCheckedModeBanner: false,

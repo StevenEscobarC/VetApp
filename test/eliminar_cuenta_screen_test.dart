@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vetapp/core/data/supabase_client_provider.dart';
 import 'package:vetapp/core/theme/app_theme.dart';
 import 'package:vetapp/core/utils/lanzador_externo.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
@@ -21,6 +22,7 @@ import 'package:vetapp/features/plan/presentation/providers/plan_providers.dart'
 
 import 'helpers/fake_auth.dart';
 import 'helpers/fake_cierre.dart';
+import 'helpers/fake_offline.dart';
 import 'helpers/fake_recordatorios.dart';
 import 'helpers/fake_url_launcher.dart';
 import 'helpers/router_harness.dart';
@@ -58,6 +60,7 @@ List<Override> _overrides(FakeCierreRepository repo) {
       () => FakeAuthProfileNotifier(profile: vetProfile),
     ),
     recordatoriosServiceProvider.overrideWithValue(FakeRecordatoriosService()),
+    copiaLocalProvider.overrideWithValue(FakeCopiaLocal()),
   ];
 }
 
@@ -360,12 +363,16 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'aviso_directorio_descartado_cli-1': true,
       'otra_app': 'se queda',
+      'por_subir_user-1_a': '{}',
+      'por_subir_user-2_b': '{}',
     });
     final avisos = FakeRecordatoriosService();
+    final copia = FakeCopiaLocal()..datos['x'] = 'historia';
     var vaciadas = 0;
     final c = ProviderContainer(
       overrides: [
         recordatoriosServiceProvider.overrideWithValue(avisos),
+        copiaLocalProvider.overrideWithValue(copia),
         vaciarCacheProvider.overrideWithValue(() async {
           vaciadas++;
           throw StateError('sin caché');
@@ -377,12 +384,16 @@ void main() {
     await c.read(anticipacionRecordatorioProvider.future);
     await c.read(anticipacionRecordatorioProvider.notifier).cambiar(15);
 
-    await c.read(limpiezaLocalProvider)();
+    await c.read(limpiezaLocalProvider)('user-1');
 
     expect(avisos.cancelarTodoLlamadas, 1);
     expect(vaciadas, 1);
+    expect(copia.datos, isEmpty);
     expect(await c.read(anticipacionRecordatorioProvider.future), 60);
-    expect((await SharedPreferences.getInstance()).getKeys(), {'otra_app'});
+    expect((await SharedPreferences.getInstance()).getKeys(), {
+      'otra_app',
+      'por_subir_user-2_b',
+    });
   });
 
   group('aviso final', () {

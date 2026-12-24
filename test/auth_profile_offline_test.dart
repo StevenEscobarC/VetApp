@@ -35,6 +35,7 @@ void main() {
     for (final (nombre, error) in <(String, Object)>[
       ('SocketException', const SocketException('sin red')),
       ('http.ClientException', http.ClientException('sin red')),
+      ('HandshakeException', const HandshakeException('portal cautivo')),
     ]) {
       test('refresco con $nombre conserva sesión y perfil', () async {
         final repo = FakeAuthRepository();

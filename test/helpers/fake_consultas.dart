@@ -21,14 +21,18 @@ class FakeConsultaRepository implements SupabaseConsultaRepository {
   FakeConsultaRepository({
     List<Consulta> consultas = const [],
     this.error,
-    this.idResultado = 'con-nueva',
+    this.idResultado,
     this.mascotas,
   }) : consultas = List.of(consultas);
 
   final List<Consulta> consultas;
   final Object? error;
-  final String idResultado;
+  /// Id que devuelve el servidor; sin fijarlo, el que mandó el celular.
+  final String? idResultado;
   final FakeMascotaRepository? mascotas;
+
+  /// `id` que mandó cada llamada a [registrarConsulta].
+  final ids = <String?>[];
 
   /// Every call to [registrarConsulta], in call order.
   final List<
@@ -71,7 +75,9 @@ class FakeConsultaRepository implements SupabaseConsultaRepository {
     int? frecuenciaRespiratoria,
     String? mucosas,
     String? citaId,
+    String? id,
   }) async {
+    ids.add(id);
     registros.add((
       mascotaId: mascotaId,
       diagnostico: diagnostico,
@@ -89,7 +95,7 @@ class FakeConsultaRepository implements SupabaseConsultaRepository {
 
     consultas.add(
       Consulta(
-        id: idResultado,
+        id: idResultado ?? id ?? 'con-nueva',
         mascotaId: mascotaId,
         veterinarioId: 'vet-1',
         fecha: DateTime.now(),
@@ -123,7 +129,7 @@ class FakeConsultaRepository implements SupabaseConsultaRepository {
       );
     }
 
-    return idResultado;
+    return idResultado ?? id ?? 'con-nueva';
   }
 }
 

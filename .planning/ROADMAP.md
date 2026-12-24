@@ -31,6 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 7: Facturación** - Cotizaciones/facturas en PDF con descuento automático de inventario (completed 2026-11-16)
 - [x] **Phase 8: Dashboard y Diseño Visual** - Resumen operativo real y diseño terracota/crema aplicado a toda la app
 - [x] **Phase 9: Directorio de Veterinarias** - El cliente explora, busca y califica las clínicas de la plataforma, con reseñas públicas (completed 2026-12-22)
+- [ ] **Phase 10: Trabajo sin conexión** - Consultar pacientes y registrar consultas sin señal; etapa 1 en código, falta la prueba en Android
 
 ## Phase Details
 
@@ -473,6 +474,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 →
 | 7. Facturación | 17/17 | Complete    | 2026-11-16 |
 | 8. Dashboard y Diseño Visual | 21/21 | Complete    | 2026-11-30 |
 | 9. Directorio de Veterinarias | 25/25 | Complete    | 2026-12-22 |
+| 10. Trabajo sin conexión | 1/1 | QA Android pendiente | - |
 
 ### Phase 9: Directorio de Veterinarias
 
@@ -520,3 +522,18 @@ Plans:
 **UI hint**: yes
 
 **Nota de alcance:** agregada el 2026-09-24 a partir de una propuesta del usuario. Deliberadamente al final del roadmap porque depende de Agenda (Fase 4) para el flujo "Agendar cita", y porque la regla de negocio "solo puede reseñar quien tuvo una cita real" (aún no exigible sin Agenda) debe revisarse una vez ese módulo exista — por ahora las reseñas quedan abiertas a cualquier cliente registrado, con esa restricción futura documentada en el research/plan de esta fase.
+
+### Phase 10: Trabajo sin conexión
+
+**Goal:** El veterinario que atiende en campo sin señal puede ver sus pacientes y registrar consultas, que se suben al volver la señal sin duplicarse ni perderse.
+**Mode:** mvp
+**Depends on:** Phase 3 (historia clínica), Phase 5 (carné)
+**Success Criteria** (what must be TRUE):
+
+  1. Sin señal se abren agenda, pacientes, clientes, historia y carné guardados en el celular, con la fecha de los datos a la vista
+  2. Una consulta registrada sin señal se sube una sola vez al volver la señal, con su fecha original
+  3. Ningún registro pendiente se pierde sin aviso: ni por rechazo del servidor ni al cerrar sesión
+
+Plans:
+
+- [x] 10-01 — Copia local, cola de consultas y servidor repetible (ver 10-01-SUMMARY.md)

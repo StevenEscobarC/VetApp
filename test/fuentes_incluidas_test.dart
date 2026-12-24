@@ -47,7 +47,7 @@ void main() {
     expect(assets, contains('google_fonts/OFL.txt'));
   });
 
-  test('los PDF del carné y de cobros usan las fuentes incluidas', () async {
+  test('los PDF (carné, cobros e historia clínica) usan las fuentes incluidas', () async {
     for (final cargar in [
       PdfGoogleFonts.caprasimoRegular,
       PdfGoogleFonts.figtreeRegular,

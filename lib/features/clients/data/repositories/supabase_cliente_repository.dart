@@ -1,8 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/data/busqueda.dart';
+import '../../../../core/data/error_de_red.dart';
 import '../../../../core/data/limite_plan_postgrest.dart';
 import '../../../../core/errors/limite_plan.dart';
+import '../../../../core/utils/formato.dart';
 import '../../domain/cliente_failure.dart';
 import '../../domain/entities/cliente.dart';
 
@@ -28,7 +30,8 @@ class SupabaseClienteRepository {
   /// Clientes de [clinicaId] que coinciden con [query] por nombre o
   /// teléfono (`query` vacío devuelve todos, ordenados por nombre). Cada
   /// fila incluye `numeroMascotas`, un conteo de solo lectura de sus
-  /// mascotas asociadas.
+  /// mascotas asociadas. Sin señal filtra en el celular la lista completa que
+  /// quedó guardada.
   Future<List<Cliente>> buscar(
     String query, {
     required String clinicaId,
@@ -45,13 +48,22 @@ class SupabaseClienteRepository {
       if (filtro != null) {
         builder = builder.or(filtro);
       }
-      final rows = await builder.order('nombre');
+      final rows = await builder.order('nombre').retry(enabled: filtro == null);
       return (rows as List)
           .map((row) => _fromRow(row as Map<String, dynamic>))
           .toList();
     } on PostgrestException catch (e) {
       throw ClienteFailure(_messageFor(e), limite: limitePlanDe(e));
-    } catch (_) {
+    } catch (e) {
+      if (query.trim().isNotEmpty && esErrorDeRed(e)) {
+        final q = normalizarBusqueda(query);
+        return [
+          for (final c in await buscar('', clinicaId: clinicaId))
+            if (normalizarBusqueda(c.nombre).contains(q) ||
+                c.telefono.contains(query.trim()))
+              c,
+        ];
+      }
       throw const ClienteFailure(
         'No pudimos cargar la lista. Intenta de nuevo.',
       );

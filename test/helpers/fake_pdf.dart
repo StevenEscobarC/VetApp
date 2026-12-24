@@ -3,9 +3,8 @@ import 'dart:typed_data';
 import 'package:pdf/widgets.dart' as pw;
 
 /// Fuentes offline para [HistoriaClinicaPdfService] en tests: los fonts
-/// base14 (Helvetica) que trae el paquete `pdf` sin tocar la red, en vez de
-/// `PdfGoogleFonts.notoSansRegular()`/`.notoSansBold()` (que descargan sobre
-/// HTTPS en el primer uso) — mismo seam de test que `capturadorFalso`
+/// base14 (Helvetica) que trae el paquete `pdf`, en vez de las de la app —
+/// mismo seam de test que `capturadorFalso`
 /// (test/helpers/fake_fotos.dart) usa para `capturadorFotoProvider`.
 Future<({pw.Font regular, pw.Font bold})> fuentesDePrueba() async {
   return (regular: pw.Font.helvetica(), bold: pw.Font.helveticaBold());

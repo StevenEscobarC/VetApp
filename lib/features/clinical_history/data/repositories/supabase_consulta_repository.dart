@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/data/error_de_red.dart';
 import '../../../../core/data/limite_plan_postgrest.dart';
 import '../../../../core/errors/limite_plan.dart';
 import '../../../../core/utils/formato.dart';
@@ -51,6 +52,10 @@ class SupabaseConsultaRepository {
   /// `mascota_pesos` (D-02), nunca un [registrarPeso] separado. Todos los
   /// `p_` keys van siempre presentes (null permitido) para que PostgREST
   /// resuelva la firma de la función sin ambigüedad.
+  ///
+  /// [id] lo pone el celular: si la respuesta se pierde, repetir con el mismo
+  /// id no duplica la consulta. Lanza `sinConexion: true` si no se sabe qué
+  /// pasó: sin red, servidor caído o sesión por renovar.
   Future<String> registrarConsulta({
     required String mascotaId,
     required String diagnostico,
@@ -63,28 +68,43 @@ class SupabaseConsultaRepository {
     int? frecuenciaRespiratoria,
     String? mucosas,
     String? citaId,
+    String? id,
   }) async {
     try {
-      final id = await _client.rpc(
-        'registrar_consulta',
-        params: {
-          'p_mascota_id': mascotaId,
-          'p_diagnostico': diagnostico.trim(),
-          'p_tratamiento': tratamiento.trim(),
-          'p_anamnesis': blancoANull(anamnesis),
-          'p_evolucion': blancoANull(evolucion),
-          'p_peso_kg': pesoKg,
-          'p_temperatura_c': temperaturaC,
-          'p_frecuencia_cardiaca': frecuenciaCardiaca,
-          'p_frecuencia_respiratoria': frecuenciaRespiratoria,
-          'p_mucosas': blancoANull(mucosas),
-          'p_cita_id': citaId,
-        },
-      );
-      return id as String;
+      final r = await _client
+          .rpc(
+            'registrar_consulta',
+            params: parametrosConsulta(
+              mascotaId: mascotaId,
+              diagnostico: diagnostico,
+              tratamiento: tratamiento,
+              anamnesis: anamnesis,
+              evolucion: evolucion,
+              pesoKg: pesoKg,
+              temperaturaC: temperaturaC,
+              frecuenciaCardiaca: frecuenciaCardiaca,
+              frecuenciaRespiratoria: frecuenciaRespiratoria,
+              mucosas: mucosas,
+              citaId: citaId,
+              id: id,
+            ),
+          )
+          .timeout(esperaRegistro);
+      return r as String;
     } on PostgrestException catch (e) {
-      throw ConsultaFailure(_messageFor(e), limite: limitePlanDe(e));
-    } catch (_) {
+      throw ConsultaFailure(
+        _messageFor(e),
+        limite: limitePlanDe(e),
+        // Servidor caído o sesión por renovar: pudo guardarse o no.
+        sinConexion: !esRechazoDelServidor(e),
+      );
+    } catch (e) {
+      if (esErrorDeRed(e)) {
+        throw const ConsultaFailure(
+          'Sin conexión. No pudimos guardar la consulta.',
+          sinConexion: true,
+        );
+      }
       throw const ConsultaFailure(
         'No pudimos guardar la consulta. Intenta de nuevo.',
       );
@@ -94,9 +114,44 @@ class SupabaseConsultaRepository {
   String _messageFor(PostgrestException e) => mensajeErrorConsulta(e);
 }
 
+/// Cuánto se espera al servidor antes de guardar en el celular.
+const esperaRegistro = Duration(seconds: 12);
+
+/// Parámetros de `registrar_consulta`. Los usa el guardado con señal y la cola
+/// sin conexión, que además manda [fecha]: la hora real de la visita, no la de
+/// la subida.
+Map<String, dynamic> parametrosConsulta({
+  required String mascotaId,
+  required String diagnostico,
+  required String tratamiento,
+  String? anamnesis,
+  String? evolucion,
+  double? pesoKg,
+  double? temperaturaC,
+  int? frecuenciaCardiaca,
+  int? frecuenciaRespiratoria,
+  String? mucosas,
+  String? citaId,
+  String? id,
+  DateTime? fecha,
+}) => {
+  'p_mascota_id': mascotaId,
+  'p_diagnostico': diagnostico.trim(),
+  'p_tratamiento': tratamiento.trim(),
+  'p_anamnesis': blancoANull(anamnesis),
+  'p_evolucion': blancoANull(evolucion),
+  'p_peso_kg': pesoKg,
+  'p_temperatura_c': temperaturaC,
+  'p_frecuencia_cardiaca': frecuenciaCardiaca,
+  'p_frecuencia_respiratoria': frecuenciaRespiratoria,
+  'p_mucosas': blancoANull(mucosas),
+  'p_cita_id': citaId,
+  'p_id': id,
+  'p_fecha': fecha?.toUtc().toIso8601String(),
+};
+
 /// Traducciones centralizadas de `PostgrestException.code` a mensajes en
 /// español — agregar nuevos códigos aquí, nunca inline en un call site.
-@visibleForTesting
 String mensajeErrorConsulta(PostgrestException e) {
   switch (limitePlanDe(e)) {
     case LimitePlan.soloLectura:
@@ -117,6 +172,10 @@ String mensajeErrorConsulta(PostgrestException e) {
           ? 'La mascota no pertenece a esta cita.'
           : 'La mascota no existe en tu clínica.';
     case '23505':
+      // El id que puso el celular ya es de otro registro.
+      if (e.message.toLowerCase().contains('ya existe')) {
+        return 'No pudimos guardar la consulta. Intenta de nuevo.';
+      }
       return 'Ya registraste una consulta para esta mascota en esta cita.';
     case '23514':
       // registrar_consulta rechaza citas canceladas, "no asistió" o

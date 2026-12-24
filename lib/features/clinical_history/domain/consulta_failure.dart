@@ -8,12 +8,16 @@ import '../../../core/errors/limite_plan.dart';
 /// lectura, ...), [limite] lo indica y la UI abre la hoja explicativa en vez
 /// de mostrar solo [message].
 class ConsultaFailure implements Exception, ConLimitePlan {
-  const ConsultaFailure(this.message, {this.limite});
+  const ConsultaFailure(this.message, {this.limite, this.sinConexion = false});
 
   final String message;
 
   @override
   final LimitePlan? limite;
+
+  /// La petición no llegó o no volvió: se puede guardar en el celular y subir
+  /// después con el mismo id.
+  final bool sinConexion;
 
   @override
   String toString() => message;

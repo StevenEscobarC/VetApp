@@ -82,6 +82,8 @@ class SupabaseCitaRepository {
           .limit(limite);
       return (rows as List)
           .map((row) => citaDesdeFila(row as Map<String, dynamic>))
+          // Sin señal la respuesta puede ser la copia de ayer.
+          .where((c) => !c.fechaHora.isBefore(desdeUtc))
           .toList();
     } on PostgrestException catch (e) {
       throw CitaFailure(_messageFor(e), limite: limitePlanDe(e));

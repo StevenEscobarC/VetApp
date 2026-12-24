@@ -7,7 +7,7 @@ import 'auth_providers.dart';
 import 'limpieza_local.dart';
 
 final cierreRepositoryProvider = Provider<SupabaseCierreRepository>(
-  (ref) => SupabaseCierreRepository(ref.watch(supabaseClientProvider)),
+  (ref) => SupabaseCierreRepository(ref.watch(sesionClientProvider)),
 );
 
 /// Qué pasaría al eliminar la cuenta. Se relee cada vez que se abre la
@@ -128,10 +128,11 @@ class CierreCuenta extends Notifier<EstadoCierre> {
         );
     state = aviso(terminando: true);
     final repo = ref.read(cierreRepositoryProvider);
+    final usuarioId = repo.usuarioId;
     // Necesita la sesión, por eso va antes de cerrarla.
     final pendiente = resultado.accesoPendiente && !await repo.quitarAcceso();
     final salida = repo.cerrarSesionLocal();
-    await ref.read(limpiezaLocalProvider)();
+    await ref.read(limpiezaLocalProvider)(usuarioId);
     await salida;
     ref.invalidate(authProfileProvider);
     state = aviso(terminando: false, pendiente: pendiente);

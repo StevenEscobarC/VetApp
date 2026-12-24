@@ -2,8 +2,10 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/data/busqueda.dart';
+import '../../../../core/data/error_de_red.dart';
 import '../../../../core/data/limite_plan_postgrest.dart';
 import '../../../../core/errors/limite_plan.dart';
+import '../../../../core/utils/formato.dart';
 import '../../domain/entities/mascota.dart';
 import '../../domain/entities/peso_registro.dart';
 import '../../domain/mascota_failure.dart';
@@ -90,7 +92,36 @@ class SupabaseMascotaRepository {
   /// (PAT-04, D-06) — `query` vacía devuelve todas, ordenadas por nombre. Ver
   /// [buscarMascotasEnDosPasos] para la razón del enfoque de dos pasos (nunca
   /// un único `.or()` mezclando `clientes.nombre` con columnas propias).
-  Future<List<Mascota>> buscar(String query, {required String clinicaId}) {
+  ///
+  /// Sin señal filtra en el celular la lista completa que quedó guardada.
+  Future<List<Mascota>> buscar(
+    String query, {
+    required String clinicaId,
+  }) async {
+    try {
+      return await _buscarEnServidor(query, clinicaId: clinicaId);
+    } catch (e) {
+      if (!esErrorDeRed(e)) rethrow;
+      final q = normalizarBusqueda(query);
+      final todas = await _buscarEnServidor('', clinicaId: clinicaId);
+      return [
+        for (final m in todas)
+          if ([
+            m.nombre,
+            m.especie.etiqueta,
+            m.duenoNombre ?? '',
+          ].any((t) => normalizarBusqueda(t).contains(q)))
+            m,
+      ];
+    }
+  }
+
+  /// Con [query] deja pasar los errores de red, para que [buscar] filtre en
+  /// el celular; sin ella salen como [MascotaFailure].
+  Future<List<Mascota>> _buscarEnServidor(
+    String query, {
+    required String clinicaId,
+  }) {
     return buscarMascotasEnDosPasos(
       query: query,
       resolverDuenos: (q) async {
@@ -100,11 +131,13 @@ class SupabaseMascotaRepository {
               .select('id')
               .eq('clinica_id', clinicaId)
               .ilike('nombre', '%$q%')
-              .limit(50);
+              .limit(50)
+              .retry(enabled: false);
           return (rows as List).map((row) => row['id'] as String).toList();
         } on PostgrestException catch (e) {
           throw MascotaFailure(_messageFor(e), limite: limitePlanDe(e));
-        } catch (_) {
+        } catch (e) {
+          if (esErrorDeRed(e)) rethrow;
           throw const MascotaFailure(
             'No pudimos cargar la lista. Intenta de nuevo.',
           );
@@ -119,13 +152,16 @@ class SupabaseMascotaRepository {
           if (filtro != null) {
             builder = builder.or(filtro);
           }
-          final rows = await builder.order('nombre');
+          final rows = await builder
+              .order('nombre')
+              .retry(enabled: filtro == null);
           return (rows as List)
               .map((row) => _fromRow(row as Map<String, dynamic>))
               .toList();
         } on PostgrestException catch (e) {
           throw MascotaFailure(_messageFor(e), limite: limitePlanDe(e));
-        } catch (_) {
+        } catch (e) {
+          if (filtro != null && esErrorDeRed(e)) rethrow;
           throw const MascotaFailure(
             'No pudimos cargar la lista. Intenta de nuevo.',
           );

@@ -28,6 +28,10 @@ class ExamenFisico {
       (mucosas == null || mucosas!.isEmpty);
 }
 
+/// Si la consulta ya está en el servidor, espera señal en este celular, o el
+/// servidor la rechazó y necesita al veterinario.
+enum SubidaConsulta { hecha, pendiente, rechazada }
+
 /// Entrada de historia clínica (HIST-01/04) — append-only: sin `copyWith`,
 /// a propósito, igual que [PesoRegistro] — no existe un caso de uso
 /// legítimo para "editar" una consulta ya guardada; una corrección se
@@ -47,6 +51,7 @@ class Consulta {
     this.evolucion,
     this.veterinarioNombre,
     this.veterinarioActivo,
+    this.subida = SubidaConsulta.hecha,
   });
 
   final String id;
@@ -62,4 +67,8 @@ class Consulta {
   /// Autor embebido desde `perfiles` (Fase 4.1, TEAM-03); null si no se cargó.
   final String? veterinarioNombre;
   final bool? veterinarioActivo;
+
+  /// Distinto de [SubidaConsulta.hecha] solo si la consulta está únicamente en
+  /// este celular.
+  final SubidaConsulta subida;
 }

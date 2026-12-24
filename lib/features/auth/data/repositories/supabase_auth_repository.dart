@@ -1,7 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../inventory/data/repositories/supabase_inventario_repository.dart'
-    show esErrorDeRed;
+import '../../../../core/data/error_de_red.dart';
 import '../../../team/domain/codigo_invitacion.dart';
 import '../../domain/auth_failure.dart';
 
@@ -43,9 +42,13 @@ class AuthProfile {
 }
 
 class SupabaseAuthRepository {
-  SupabaseAuthRepository(this._client);
+  /// [datos] lee el perfil con respaldo en el celular (sin señal la app abre
+  /// igual); sin él se usa el mismo cliente de la sesión.
+  SupabaseAuthRepository(this._client, {SupabaseClient? datos})
+    : _datos = datos ?? _client;
 
   final SupabaseClient _client;
+  final SupabaseClient _datos;
 
   Stream<AuthState> get authStateChanges => _client.auth.onAuthStateChange;
 
@@ -217,7 +220,7 @@ class SupabaseAuthRepository {
     try {
       // `*` y no una lista: la app puede llegar antes que la migración que
       // agrega `cerrada_at`, y pedir una columna que no existe es un error.
-      final data = await _client
+      final data = await _datos
           .from('perfiles')
           .select('*, clinicas(nombre)')
           .eq('id', userId)
@@ -249,10 +252,17 @@ class SupabaseAuthRepository {
 /// Traduce un fallo al leer `perfiles`. Un error de red (sin señal, timeout)
 /// pasa intacto: no dice nada del perfil, y convertirlo en [AuthFailure]
 /// hacía que [AuthProfileNotifier] cerrara la sesión al deslizar o reanudar
-/// sin conexión (QA F6). Cualquier otra cosa (sin fila, error de PostgREST,
-/// forma inesperada) sí es un problema real del perfil.
+/// sin conexión (QA F6), y ahora además borraría lo guardado para trabajar
+/// así. Lo mismo un servidor caído o una sesión por renovar. Cualquier otra
+/// cosa (sin fila, sin permiso, forma inesperada) sí es un problema real del
+/// perfil.
 Object errorAlLeerPerfil(Object error) {
   if (esErrorDeRed(error)) return error;
+  if (error is PostgrestException &&
+      error.code != 'PGRST116' &&
+      !esRechazoDelServidor(error)) {
+    return error;
+  }
   return AuthFailure(
     'No encontramos tu perfil. Intenta de nuevo.',
     sinPerfil: error is PostgrestException && error.code == 'PGRST116',

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vetapp/core/errors/limite_plan.dart';
 import 'package:vetapp/core/widgets/buttons/app_button.dart';
 import 'package:vetapp/features/appointments/domain/cita_failure.dart';
@@ -142,6 +143,9 @@ Widget _appConPlan({required FakeConsultaRepository repo, MiPlan? plan}) =>
     );
 
 void main() {
+  // Registrar una consulta la escribe antes en el celular.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   testWidgets(
     "'Guardar consulta' permanece deshabilitado hasta llenar Diagnóstico y "
     'Tratamiento; los campos opcionales están ocultos hasta expandir',
