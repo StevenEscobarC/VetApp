@@ -13,12 +13,9 @@ date: 2026-12-23
 
 ## Comprobado
 
+- Smoke completo en vivo el 2026-12-23: `RLS SMOKE: PASS (370 checks) - cambios revertidos`. La primera corrida falló solo en T109 porque repetía correos de prueba de otro check.
 - T109 ejecutado en vivo por separado y con reversión: antes del arreglo falla ("un código gastado dejó entrar a otra cuenta"); después, 0 fallos. Un código sin usar sigue dejando entrar.
 - Prueba de la app para la consulta de la invitación vigente: falla sin el arreglo y pasa con él.
 - `flutter test` completo en tres partes, todas verdes. La parte 0 se colgó en la primera corrida (sin proceso de pruebas) y pasó al repetirla. `flutter analyze` de lo cambiado, sin hallazgos.
 - También se corrigió la concordancia de "Tu cita futura pasa… le queda a él" en la pantalla de eliminar cuenta.
 - Los códigos de vínculo de los dueños no tienen este problema: se borran al usarse.
-
-## Sin comprobar
-
-- El smoke completo de 370 checks. La primera corrida falló solo en T109, por repetir correos de prueba que ya usa otro check; corregido en el smoke y pendiente de repetir.
