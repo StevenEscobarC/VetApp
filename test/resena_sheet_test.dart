@@ -216,7 +216,7 @@ void main() {
   testWidgets('error del servidor: queda abierta con error en línea y '
       'conserva el texto', (tester) async {
     final repo = FakeDirectorioRepository(
-      error: const DirectorioFailure(kSoloDuenosResenan),
+      error: const DirectorioFailure(kClinicaFueraDelDirectorio),
     );
     final handle = tester.ensureSemantics();
     await _abrir(tester, repo);
@@ -226,10 +226,10 @@ void main() {
     await tester.tap(find.text('Publicar reseña'));
     await tester.pumpAndSettle();
     expect(find.text('Calificar Clínica Sol'), findsOneWidget);
-    expect(find.text(kSoloDuenosResenan), findsOneWidget);
+    expect(find.text(kClinicaFueraDelDirectorio), findsOneWidget);
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
     expect(
-      tester.getSemantics(find.text(kSoloDuenosResenan)),
+      tester.getSemantics(find.text(kClinicaFueraDelDirectorio)),
       isSemantics(isLiveRegion: true),
     );
     expect(find.text('Muy amables'), findsOneWidget);

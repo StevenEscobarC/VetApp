@@ -19,8 +19,8 @@ const String kErrorResenas = 'No pudimos cargar las reseñas.';
 const String kErrorMasResenas = 'No pudimos cargar más reseñas.';
 const String kErrorGuardarResena =
     'No pudimos guardar tu reseña. Inténtalo de nuevo.';
-const String kSoloDuenosResenan =
-    'Solo los dueños de mascotas pueden dejar reseñas.';
+const String kClinicaFueraDelDirectorio =
+    'Esta veterinaria ya no está en el directorio.';
 const String kErrorBorrarResena =
     'No pudimos eliminar tu reseña. Inténtalo de nuevo.';
 const String kFaltaPrimeraVisita =
@@ -105,7 +105,8 @@ class SupabaseDirectorioRepository {
     },
     kErrorGuardarResena,
     codigos: const {
-      '42501': kSoloDuenosResenan,
+      // Solo un dueño llega aquí: la RLS lo rechaza si la clínica se ocultó.
+      '42501': kClinicaFueraDelDirectorio,
       'RE001': kFaltaPrimeraVisita,
       'RE002': kResenaModerada,
     },

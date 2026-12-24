@@ -108,7 +108,11 @@ class _CarneScreenState extends ConsumerState<CarneScreen> {
 
   void _compartirDesdeBoton(int activas) {
     if (activas == 0) {
-      _aviso('Registra al menos una dosis para compartir el carné');
+      _aviso(
+        widget.soloLectura
+            ? 'Aún no hay dosis para compartir.'
+            : 'Registra al menos una dosis para compartir el carné',
+      );
       return;
     }
     if (widget.soloLectura) {
@@ -272,8 +276,11 @@ class _Contenido extends StatelessWidget {
               Text('Sin vacunas registradas', style: textTheme.titleLarge),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Registra la primera dosis de ${carne.mascotaNombre} o la '
-                'que ya trae en su carné de papel.',
+                soloLectura
+                    ? 'Tu veterinario aún no ha registrado vacunas de '
+                          '${carne.mascotaNombre}.'
+                    : 'Registra la primera dosis de ${carne.mascotaNombre} o '
+                          'la que ya trae en su carné de papel.',
                 textAlign: TextAlign.center,
                 style: textTheme.bodyLarge?.copyWith(
                   color: ColoresTema.textoSecundario(context),

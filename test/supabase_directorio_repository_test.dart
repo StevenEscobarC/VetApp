@@ -240,11 +240,11 @@ void main() {
       expect(_cuerpo(p.single)['p_comentario'], 'Excelente');
     });
 
-    test('42501 da kSoloDuenosResenan', () async {
+    test('42501 da kClinicaFueraDelDirectorio', () async {
       final repo = _repo([], (r) => _pgError('42501', r, status: 403));
       await expectLater(
         repo.guardarResena(clinicaId: 'c', estrellas: 4),
-        throwsA(_falla(kSoloDuenosResenan)),
+        throwsA(_falla(kClinicaFueraDelDirectorio)),
       );
     });
 
@@ -464,8 +464,8 @@ void main() {
       'Sin conexión. Inténtalo de nuevo cuando tengas señal.',
     );
     expect(
-      kSoloDuenosResenan,
-      'Solo los dueños de mascotas pueden dejar reseñas.',
+      kClinicaFueraDelDirectorio,
+      'Esta veterinaria ya no está en el directorio.',
     );
   });
 }

@@ -556,6 +556,35 @@ void main() {
     );
   });
 
+  testWidgets('carné vacío del dueño: no le pide registrar nada', (
+    tester,
+  ) async {
+    _pantallaAlta(tester);
+    final servicio = _PdfFalso();
+    await tester.pumpWidget(
+      _appDueno(
+        repo: FakeVacunaRepository(
+          carnes: {'m-1': _carne(biologicos: [], dosis: [])},
+        ),
+        servicio: servicio,
+        pdf: CompartirPdfFalso(),
+        alLeerEnlace: () {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Tu veterinario aún no ha registrado vacunas de Luna.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Registra'), findsNothing);
+
+    await tester.tap(find.widgetWithText(AppButton, 'Compartir carné'));
+    await tester.pump();
+    expect(find.text('Aún no hay dosis para compartir.'), findsOneWidget);
+    expect(find.textContaining('Registra'), findsNothing);
+  });
+
   testWidgets('"+ Registrar dosis" empuja /dosis/nueva con mascotaId', (
     tester,
   ) async {

@@ -359,14 +359,14 @@ void main() {
       final fake = _fake();
       final c = _contenedor(fake);
       await _releerTodo(c);
-      fake.error = const DirectorioFailure(kSoloDuenosResenan);
+      fake.error = const DirectorioFailure(kClinicaFueraDelDirectorio);
       await expectLater(
         c.read(resenaActionsProvider).guardar(clinicaId: 'c', estrellas: 4),
         throwsA(
           isA<DirectorioFailure>().having(
             (f) => f.message,
             'message',
-            kSoloDuenosResenan,
+            kClinicaFueraDelDirectorio,
           ),
         ),
       );

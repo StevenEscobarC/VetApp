@@ -138,7 +138,8 @@ Semilla: `SEED-001` acceso web para veterinario, dueño y admin (después del m�
 | 261223-a1k | Un código de equipo gastado no vuelve a servir al borrarse la cuenta que lo usó | 2026-12-23 | 73bf6c0 | [261223-a1k-codigo-de-equipo-gastado](./quick/261223-a1k-codigo-de-equipo-gastado/) |
 | 261223-c3d | El aviso de error con "Reintentar" ya no se desborda con texto grande | 2026-12-23 | 485d9aa | — |
 | 261223-b2p | Página web para eliminar la cuenta sin la app (VET-132) | 2026-12-23 | c9b82ae | [261223-b2p-pagina-eliminar-cuenta](./quick/261223-b2p-pagina-eliminar-cuenta/) |
-| 261223-d4e | Los avisos de plan remiten a Mi plan en vez de a un WhatsApp que el build puede no traer | 2026-12-23 | (este commit) | — |
+| 261223-d4e | Los avisos de plan remiten a Mi plan en vez de a un WhatsApp que el build puede no traer | 2026-12-23 | a9b6cc4 | — |
+| 261223-e5f | Textos para el dueño: carné vacío y clínica que salió del directorio (VET-122, VET-123) | 2026-12-23 | (este commit) | — |
 
 ## Deferred Items
 
