@@ -12,7 +12,7 @@ updated: 2026-12-23
 | `flutter test` completo | ✅ | 2751 pruebas pasan (2026-12-23 23:57). Antes, la compuerta falló en 2 pruebas de textos largos en PDF; pasan con `TextOverflow.span` |
 | Smoke en Postgres 17 local | ✅ | 391 comprobaciones; aislado de la fase, 6 |
 | Delta aplicado en producción | ✅ | Las 6 funciones coinciden con `schema.sql`; `anon` no puede ejecutarlas |
-| Smoke completo en producción | ⏳ | Espera el inicio de sesión del usuario en el panel de Supabase |
+| Smoke completo en producción | ✅ | PASS 391 el 2026-12-24, cambios revertidos |
 | Fórmula en PDF | ✅ | Hoja generada y revisada a la vista, con la fuente de pruebas |
 | Pantallas nuevas en web, claro y oscuro | ✅ | Marcar fallecida, lista, calendario y "Cómo pagar", con servidor falso local |
 | Pantallas nuevas en Android | ❌ Pendiente | El emulador espera un reinicio de Windows |

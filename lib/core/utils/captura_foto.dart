@@ -1,6 +1,6 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -24,7 +24,10 @@ Future<Uint8List?> capturarFotoComprimida(
   BuildContext context,
   FuenteFoto fuente,
 ) async {
-  if (fuente == FuenteFoto.camara) {
+  // En iPhone el permiso lo pide `image_picker`: `permission_handler` responde
+  // siempre "denegado" si no se compila con una marca especial.
+  if (fuente == FuenteFoto.camara &&
+      defaultTargetPlatform != TargetPlatform.iOS) {
     var status = await Permission.camera.status;
     if (status.isDenied) {
       status = await Permission.camera.request();
@@ -40,11 +43,18 @@ Future<Uint8List?> capturarFotoComprimida(
   final source = fuente == FuenteFoto.camara
       ? ImageSource.camera
       : ImageSource.gallery;
-  final XFile? picked = await ImagePicker().pickImage(
-    source: source,
-    imageQuality: 85,
-    maxWidth: 1600,
-  );
+  final XFile? picked;
+  try {
+    picked = await ImagePicker().pickImage(
+      source: source,
+      imageQuality: 85,
+      maxWidth: 1600,
+    );
+  } on PlatformException catch (e) {
+    if (e.code != 'camera_access_denied') rethrow;
+    if (context.mounted) await _mostrarDialogoPermisoDenegado(context);
+    return null;
+  }
   if (picked == null) return null;
 
   final compressed = await FlutterImageCompress.compressWithFile(

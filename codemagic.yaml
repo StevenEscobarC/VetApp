@@ -1,0 +1,45 @@
+# Compila VetApp para iPhone y la sube a TestFlight. Guía: docs/TESTFLIGHT.md
+# Se lanza a mano desde Codemagic: los minutos gratis de Mac son limitados.
+workflows:
+  testflight:
+    name: iPhone a TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: vetapp # Nombre de la clave de API guardada en Codemagic.
+    environment:
+      flutter: 3.41.4
+      xcode: latest
+      groups:
+        - vetapp # SUPABASE_URL, SUPABASE_ANON_KEY, CERTIFICATE_PRIVATE_KEY
+      vars:
+        BUNDLE_ID: com.vetapp.vetapp
+    scripts:
+      - name: Revisar que no falten datos
+        script: |
+          for v in SUPABASE_URL SUPABASE_ANON_KEY CERTIFICATE_PRIVATE_KEY; do
+            if [ -z "${!v}" ]; then echo "Falta la variable $v en el grupo vetapp"; exit 1; fi
+          done
+      - name: Dependencias
+        script: flutter pub get
+      - name: Firma
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Compilar
+        script: |
+          flutter build ipa --release \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --export-options-plist="$HOME/export_options.plist" \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      # Los probadores internos la reciben sin más pasos. No se envía a la
+      # revisión de Apple para probadores externos ni a la App Store.
+      app_store_connect:
+        auth: integration
